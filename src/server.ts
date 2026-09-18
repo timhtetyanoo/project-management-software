@@ -2,8 +2,8 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
-  browse, createItem, deleteItem, initProject, isProject, loadProject, moveItem, readConfig,
-  rememberProject, renameItem, reorderItem, SchemaError, updateItem,
+  browse, createItem, deleteItem, initProject, isProject, loadProject, readConfig,
+  rememberProject, SchemaError, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -55,12 +55,6 @@ function applyEdit(body: any): { id?: string } {
     case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
     case 'create': return { id: createItem(projectPath, body.itemType, body.afterId) };
     case 'delete': deleteItem(projectPath, body.id); return {};
-    case 'move':   moveItem(projectPath, body.id, body.delta); return { id: body.id };
-    case 'reorder':
-      reorderItem(projectPath, body.id,
-        { beforeId: body.beforeId ?? null, afterId: body.afterId ?? null }, body.setLink);
-      return { id: body.id };
-    case 'rename': return { id: renameItem(projectPath, body.id, body.to) };
     case 'open': {
       const next = resolve(String(body.path ?? ''));
       if (!isProject(next)) throw new Error(`${next} is not a project — it has no .pmt/schema.yaml.`);

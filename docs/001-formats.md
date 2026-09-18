@@ -31,6 +31,7 @@ module: Needs
 
 ```yaml
 id: laden-barge-passage
+ref: 2
 status: approved
 priority: must
 originator: skipper
@@ -43,14 +44,19 @@ sits considerably deeper than a leisure craft.
 - **File frontmatter** declares the item type and the module's display name.
 - **The `##` heading is the item's title.** Free prose, change it whenever —
   nothing points at it. Not repeated in the yaml block.
-- **The fenced `yaml` block** directly under the heading holds `id`, the item's
-  trace links, and its attributes.
+- **The fenced `yaml` block** directly under the heading holds `id`, `ref`, the
+  item's trace links, and its attributes.
 - **Everything after it, until the next `##`, is the item's description.** Plain
   markdown. There is no `description:` attribute; prose is written once, in the
   body.
 
-`id` is the only universal key. Everything else an item carries is declared for its
-type in the schema — nothing is hardcoded in the engine, `status` included.
+`id` and `ref` are the only universal keys. Everything else an item carries is
+declared for its type in the schema — nothing is hardcoded in the engine,
+`status` included.
+
+`id` is identity and is never shown: it is derived from the title while it is
+still a placeholder, then frozen, so links hold. `ref` is the stable number the
+UI shows as `N-2`.
 
 ## The two item types so far
 
@@ -67,16 +73,17 @@ user). It lives in the item's yaml block, so it doesn't collide with the module'
 `originator` is the trace link to the stakeholder who raised the need, and is
 required — a need nobody holds is a defect worth reporting.
 
-## Order is document order
+## Numbers are fixed; order is presentational
 
-There is no `order` attribute. An item's position in its module *is* its order, and
-its number (`N-1`, `N-2`) is **computed** from that position at render time.
+`ref` is allocated once, stored, and never changes — not when items are
+reordered, not when an earlier item is deleted. `N-2` stays `N-2`.
 
-Reordering is moving a block. The numbers recompute. Nothing breaks, because trace
-links point at `id`, never at the number.
+Document order is left alone by the app: there is no reordering. Presentation is
+handled by sorting a column, which is a view concern and writes nothing.
 
-This is the Throughline limitation (brainstorm §13) solved by removing a mechanism
-rather than adding one.
+This is the Throughline limitation (brainstorm §13) resolved by separating the
+three jobs its `N-001` was doing at once. Identity is `id`, the label is `ref`,
+and order is a property of the view — not of the file.
 
 ## Trace links
 
@@ -154,7 +161,7 @@ Deliberately small; anything richer wants to be a linked item, not an attribute.
 
 ## Deliberately not doing
 
-- No `order` attribute — document order.
+- No `order` attribute, and no reordering — sorting is a view concern.
 - No per-item filenames, so no rename detection, no aliases, no id/filename sync.
 - No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.

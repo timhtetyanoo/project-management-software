@@ -7,9 +7,10 @@ module: Needs
 
 ```yaml
 id: passage-between-reaches
-registered: 2023-01-12
+ref: 1
 status: approved
 priority: must
+registered: 2023-01-12
 originator: skipper
 ```
 
@@ -19,22 +20,24 @@ Skippers need to move their vessels between the upper and lower reaches, which s
 
 ```yaml
 id: laden-barge-passage
-registered: 2023-01-12
+ref: 2
 status: approved
 priority: must
+registered: 2023-01-12
 originator: skipper
 ```
 
-Commercial traffic is the reason the canal earns its keep, and a laden barge sits considerably deeper than a leisure craft. A lock that only passes shallow vessels does not solve [[refines:passage-between-reaches]] for the traffic that matters.
+Commercial traffic is the reason the canal earns its keep, and a laden barge sits considerably deeper than a leisure craft. A lock that only passes shallow vessels does not solve the problem for the traffic that matters.
 
 ## Both gates never open together
 
 ```yaml
 id: gates-never-both-open
-registered: 2023-02-03
-expires: 2028-02-03
+ref: 3
 status: approved
 priority: must
+registered: 2023-02-03
+expires: 2028-02-03
 originator: safety-inspector
 ```
 
@@ -44,9 +47,10 @@ Opening both gates at once connects the two reaches directly and dumps the upper
 
 ```yaml
 id: fixed-sequence
-registered: 2023-02-18
+ref: 4
 status: reviewed
 priority: must
+registered: 2023-02-18
 originator: lock-operator
 ```
 
@@ -56,9 +60,10 @@ The operator needs the gates and valves to follow one fixed order every cycle, s
 
 ```yaml
 id: safe-stop
-registered: 2023-02-18
+ref: 5
 status: reviewed
 priority: must
+registered: 2023-02-18
 originator: lock-operator
 ```
 
@@ -68,9 +73,10 @@ The operator needs to halt the cycle at any moment — a vessel drifting, a line
 
 ```yaml
 id: single-handed-operation
-registered: 2023-06-04
+ref: 6
 status: draft
 priority: should
+registered: 2023-06-04
 originator: skipper
 ```
 
@@ -80,22 +86,24 @@ Most leisure craft arrive with one person aboard who cannot both hold the vessel
 
 ```yaml
 id: peak-throughput
-registered: 2024-05-21
-expires: 2026-12-31
+ref: 7
 status: draft
 priority: should
+registered: 2024-05-21
+expires: 2026-12-31
 originator: waterway-authority
 ```
 
-Summer weekends queue traffic at both reaches. The authority needs cycle time short enough that a queue clears rather than grows, without trading away the interlocks that [[refines:gates-never-both-open]] depends on.
+Summer weekends queue traffic at both reaches. The authority needs cycle time short enough that a queue clears rather than grows, without trading away the interlocks that safe operation depends on.
 
 ## Servicing without draining the pound
 
 ```yaml
 id: service-without-draining
-registered: 2024-09-02
+ref: 8
 status: draft
 priority: could
+registered: 2024-09-02
 originator: maintenance-engineer
 ```
 

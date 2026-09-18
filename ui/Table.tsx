@@ -1,19 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
+import type { Diagnostic, Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 
 const acceptsFrom = (l: LinkTypeDef, t: string) => l.from === '*' || l.from.includes(t);
-
-/** Marks the drop zone at the end of a group, which has no row to sit before.
- *  Ids are slugs, so this cannot collide with one. */
-const TAIL = '@@tail';
-
-export type EditFn = (op: {
-  op: 'reorder'; id: string; beforeId?: string | null; afterId?: string | null;
-  setLink?: { role: string; to: string };
-}) => Promise<void>;
 
 export function TableControls({ type, view, setView }: {
   type?: ItemTypeDef; view: View; setView: (v: View) => void;
@@ -110,20 +101,26 @@ export function TableControls({ type, view, setView }: {
   );
 }
 
-export function Table({ project, type, items, search, view, setView, onOpen, edit }: {
-  project: Project; type?: ItemTypeDef; items: Item[]; search: string;
-  view: View; setView: (v: View) => void;
-  onOpen: (id: string) => void; edit: EditFn;
-}) {
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [dropOn, setDropOn] = useState<{ id: string | null; group: string } | null>(null);
-  // A row only becomes draggable once the grip is pressed, so a drag across a
-  // title selects text rather than reordering.
-  const [gripped, setGripped] = useState<string | null>(null);
+/** An item's own problems, indexed for the row flag. Diagnostics already carry
+ *  the item they belong to, so nothing is recomputed here. */
+export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnostic[]> {
+  const out = new Map<string, Diagnostic[]>();
+  for (const d of diagnostics) {
+    if (!d.itemId) continue;
+    out.set(d.itemId, [...(out.get(d.itemId) ?? []), d]);
+  }
+  return out;
+}
 
+export function Table({ project, type, items, view, setView, onOpen }: {
+  project: Project; type?: ItemTypeDef; items: Item[];
+  view: View; setView: (v: View) => void;
+  onOpen: (id: string) => void;
+}) {
+  const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
   const allColumns = columnsFor(type);
   const columns = allColumns.filter((c) => !view.hidden.includes(c.key));
-  const grid = `18px ${columns.map((c) => c.width).join(' ')}`;
+  const grid = columns.map((c) => c.width).join(' ');
 
   const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
 
@@ -140,10 +137,6 @@ export function Table({ project, type, items, search, view, setView, onOpen, edi
     () => sortItems(applyFilters(items, view.filters, allColumns), view, allColumns),
     [items, view, allColumns],
   );
-
-  // Reordering writes document order, so it only makes sense when the rows are
-  // shown in document order and none are hidden.
-  const canReorder = !search && !view.sort && Object.values(view.filters).every((v) => v.length === 0);
 
   /** Groups follow the order of their target items in their own module, so
    *  needs list under stakeholders in stakeholder order. Unassigned sorts last. */
@@ -162,18 +155,6 @@ export function Table({ project, type, items, search, view, setView, onOpen, edi
         (a.header?.position ?? Number.MAX_SAFE_INTEGER) - (b.header?.position ?? Number.MAX_SAFE_INTEGER));
   }, [shown, link, byId]);
 
-  const drop = (target: { beforeId?: string; afterId?: string }, groupKey: string) => {
-    const id = dragId;
-    setDragId(null);
-    setDropOn(null);
-    setGripped(null);
-    if (!id || target.beforeId === id || target.afterId === id) return;
-    const dragged = project.items.find((i) => i.id === id);
-    const currentGroup = link ? dragged?.links.find((l) => l.role === link.key)?.to ?? '' : '';
-    const setLink = link && groupKey !== currentGroup ? { role: link.key, to: groupKey } : undefined;
-    void edit({ op: 'reorder', id, ...target, setLink });
-  };
-
   const sortBy = (key: string) => {
     if (view.sort?.key !== key) return setView({ ...view, sort: { key, dir: 'asc' } });
     if (view.sort.dir === 'asc') return setView({ ...view, sort: { key, dir: 'desc' } });
@@ -182,8 +163,8 @@ export function Table({ project, type, items, search, view, setView, onOpen, edi
 
   return (
     <div className="table">
+      <div className="table-inner">
       <div className="headrow" style={{ gridTemplateColumns: grid }}>
-        <div />
         {columns.map((column) => (
           <button key={column.key} className={`sorter${view.sort?.key === column.key ? ' on' : ''}`}
             onClick={() => sortBy(column.key)}>
@@ -203,11 +184,7 @@ export function Table({ project, type, items, search, view, setView, onOpen, edi
         groups.map((group) => (
           <div key={group.key}>
             {link && (
-              <div
-                className={`group${dropOn?.group === group.key && dropOn.id === group.items[0]?.id ? ' drop-into' : ''}`}
-                onDragOver={(e) => { if (!dragId) return; e.preventDefault(); setDropOn({ id: group.items[0]?.id ?? null, group: group.key }); }}
-                onDrop={(e) => { e.preventDefault(); drop({ beforeId: group.items[0]?.id }, group.key); }}
-              >
+              <div className="group">
                 <span className="name">{group.header?.title ?? 'Unassigned'}</span>
                 {group.header?.attributes.type != null && <Badge value={String(group.header.attributes.type)} />}
                 <span className="count">{group.items.length}</span>
@@ -216,45 +193,35 @@ export function Table({ project, type, items, search, view, setView, onOpen, edi
             )}
 
             {group.items.map((item) => (
-              <button key={item.id}
-                className={`row${dragId === item.id ? ' dragging' : ''}${dropOn?.id === item.id ? ' drop-before' : ''}`}
-                style={{ gridTemplateColumns: grid }}
-                draggable={canReorder && gripped === item.id}
-                onDragStart={(e) => { setDragId(item.id); e.dataTransfer.effectAllowed = 'move'; }}
-                onDragEnd={() => { setDragId(null); setDropOn(null); setGripped(null); }}
-                onDragOver={(e) => { if (!dragId || dragId === item.id) return; e.preventDefault(); setDropOn({ id: item.id, group: group.key }); }}
-                onDrop={(e) => { e.preventDefault(); drop({ beforeId: item.id }, group.key); }}
+              <button key={item.id} className="row" style={{ gridTemplateColumns: grid }}
                 onClick={() => onOpen(item.id)}>
-                <span
-                  className={`grip${canReorder ? '' : ' off'}`}
-                  title={canReorder ? 'Drag to reorder' : 'Clear the sort, search and filters to reorder'}
-                  onMouseDown={() => canReorder && setGripped(item.id)}
-                  onMouseUp={() => setGripped(null)}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Icon name="grip" size={14} />
-                </span>
-                {columns.map((column) => <Cell key={column.key} item={item} column={column} />)}
+                {columns.map((column) => (
+                  <Cell key={column.key} item={item} column={column} problems={problems.get(item.id)} />
+                ))}
               </button>
             ))}
-
-            {dragId && canReorder && group.items.length > 0 && (
-              <div
-                className={`drop-tail${dropOn?.group === group.key && dropOn.id === TAIL ? ' active' : ''}`}
-                onDragOver={(e) => { e.preventDefault(); setDropOn({ id: TAIL, group: group.key }); }}
-                onDrop={(e) => { e.preventDefault(); drop({ afterId: group.items[group.items.length - 1].id }, group.key); }}
-              />
-            )}
           </div>
         ))
       )}
+      </div>
     </div>
   );
 }
 
-function Cell({ item, column }: { item: Item; column: Column }) {
+function Cell({ item, column, problems }: { item: Item; column: Column; problems?: Diagnostic[] }) {
   const value = valueOf(item, column);
-  if (column.kind === 'ref') return <span className="id">{item.number}</span>;
+  if (column.kind === 'ref') {
+    return (
+      <span className="id">
+        {problems && problems.length > 0 && (
+          <span className="warn" title={problems.map((d) => d.message).join('\n')}>
+            <Icon name="warn" size={13} />
+          </span>
+        )}
+        {item.number}
+      </span>
+    );
+  }
   if (column.kind === 'title') return <span className="name">{item.title}</span>;
   if (column.kind === 'description') return <span className="desc">{value}</span>;
   if (!value) return <span className="desc" />;

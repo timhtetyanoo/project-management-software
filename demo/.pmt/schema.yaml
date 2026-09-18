@@ -43,11 +43,3 @@ link-types:
     to: [stakeholder]
     cardinality: one
     required: true
-
-  refines:
-    name: Refines
-    inverse: refined-by
-    from: [need]
-    to: same-type
-    cardinality: many
-    required: false

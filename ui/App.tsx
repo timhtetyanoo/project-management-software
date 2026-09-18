@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Diagnostic, Item, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
-import { Table, TableControls } from './Table.tsx';
+import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 
 type Payload =
@@ -12,9 +12,6 @@ type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
   | { op: 'create'; itemType: string; afterId?: string }
   | { op: 'delete'; id: string }
-  | { op: 'move'; id: string; delta: number }
-  | { op: 'reorder'; id: string; beforeId?: string | null; afterId?: string | null; setLink?: { role: string; to: string } }
-  | { op: 'rename'; id: string; to: string }
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string };
 
@@ -81,7 +78,6 @@ export function App() {
     if (!body.project) { setError(body.error ?? 'Edit failed.'); return; }
     setError(null);
     if (op.op === 'create' && body.id) setOpenId(body.id);
-    if (op.op === 'rename' && body.id) setOpenId(body.id);
     if (op.op === 'delete') setOpenId(null);
     if (op.op === 'open' || op.op === 'init') { setOpenId(null); setTypeKey(null); setPicker(null); }
     setPayload(body);
@@ -175,8 +171,8 @@ export function App() {
           </button>
         </header>
 
-        <Table project={project} type={type} items={items} search={search}
-          view={view} setView={setView} onOpen={setOpenId} edit={edit} />
+        <Table project={project} type={type} items={items}
+          view={view} setView={setView} onOpen={setOpenId} />
 
         {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
       </main>
@@ -206,8 +202,8 @@ function Drawer({ item, project, edit, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<void>; onClose: () => void;
 }) {
   const typeDef = project.schema.itemTypes[item.type];
+  const problems = problemsByItem(project.diagnostics).get(item.id) ?? [];
   const [title, setTitle] = useState(item.title);
-  const [id, setId] = useState(item.id);
   const [description, setDescription] = useState(item.description);
 
   const save = (patch: Record<string, unknown>) => void edit({ op: 'update', id: item.id, patch });
@@ -233,13 +229,13 @@ function Drawer({ item, project, edit, onClose }: {
           <span className="num">{item.number}</span>
           <span className="sep" />
           <span className="kind">{typeDef?.name ?? item.type}</span>
+          {problems.length > 0 && (
+            <span className="warnpill" title={problems.map((d) => d.message).join('\n')}>
+              <Icon name="warn" size={12} />
+              {problems[0].message}
+            </span>
+          )}
           <span className="spacer" />
-          <button className="iconbtn" title="Move up" onClick={() => void edit({ op: 'move', id: item.id, delta: -1 })}>
-            <Icon name="up" size={15} />
-          </button>
-          <button className="iconbtn" title="Move down" onClick={() => void edit({ op: 'move', id: item.id, delta: 1 })}>
-            <Icon name="down" size={15} />
-          </button>
           <button className="iconbtn danger" title="Delete" onClick={() => {
             if (confirm(`Delete ${item.number} — "${item.title}"? This cannot be undone.`)) void edit({ op: 'delete', id: item.id });
           }}><Icon name="trash" size={15} /></button>
@@ -307,12 +303,6 @@ function Drawer({ item, project, edit, onClose }: {
               onBlur={() => description !== item.description && save({ description })} />
           </div>
 
-          <div className="field">
-            <label>ID <span className="hint">(renaming rewrites every link to it)</span></label>
-            <input className="mono" value={id}
-              onChange={(e) => setId(e.target.value)}
-              onBlur={() => id !== item.id && void edit({ op: 'rename', id: item.id, to: id })} />
-          </div>
         </div>
       </div>
     </>

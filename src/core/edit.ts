@@ -61,13 +61,51 @@ function inlineLinks(description: string): TraceLink[] {
   return [...description.matchAll(INLINE_LINK)].map((m) => ({ role: m[1], to: m[2], where: 'inline' as const }));
 }
 
+/** Ids created by the app start as a placeholder, because a new item has no
+ *  title to derive one from yet. */
+const PLACEHOLDER_ID = /^new-item(-\d+)?$/;
+
+/** Point every reference at a new id: yaml links and inline `[[role:id]]`
+ *  alike. Returns the item types whose modules need rewriting. */
+function rewriteReferences(loaded: Loaded, oldId: string, newId: string): Set<string> {
+  const touched = new Set<string>();
+  for (const [key, { parsed }] of loaded.modules) {
+    for (const item of parsed.items) {
+      for (const link of item.links) {
+        if (link.to === oldId) { link.to = newId; touched.add(key); }
+      }
+      const rewritten = item.description.replace(INLINE_LINK, (whole, role: string, target: string) =>
+        target === oldId ? `[[${role}:${newId}]]` : whole);
+      if (rewritten !== item.description) { item.description = rewritten; touched.add(key); }
+    }
+  }
+  return touched;
+}
+
 export function updateItem(rootPath: string, id: string, patch: ItemPatch): void {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
   const { typeKey, index } = find(loaded, id);
   const item = loaded.modules.get(typeKey)!.parsed.items[index];
 
+  const extraWrites = new Set<string>();
   if (patch.title !== undefined) item.title = patch.title.trim() || item.title;
+
+  // An id is never shown or typed: it is derived from the title while it is
+  // still a placeholder, so the files read well, then frozen so links hold.
+  if (patch.title !== undefined && PLACEHOLDER_ID.test(item.id)) {
+    const taken = new Set<string>();
+    for (const { parsed } of loaded.modules.values()) {
+      for (const other of parsed.items) if (other.id !== item.id) taken.add(other.id);
+    }
+    let candidate = slugify(item.title);
+    for (let n = 2; taken.has(candidate); n++) candidate = `${slugify(item.title)}-${n}`;
+    if (candidate !== item.id) {
+      for (const key of rewriteReferences(loaded, item.id, candidate)) extraWrites.add(key);
+      item.id = candidate;
+    }
+  }
+
   if (patch.description !== undefined) item.description = patch.description;
   if (patch.attributes) item.attributes = { ...item.attributes, ...patch.attributes };
   if (patch.links) {
@@ -79,7 +117,8 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   }
   item.links.push(...inlineLinks(item.description));
 
-  write(root, loaded, typeKey);
+  extraWrites.add(typeKey);
+  for (const key of extraWrites) write(root, loaded, key);
 }
 
 export function createItem(rootPath: string, typeKey: string, afterId?: string): string {
@@ -115,92 +154,4 @@ export function deleteItem(rootPath: string, id: string): void {
   const { typeKey, index } = find(loaded, id);
   loaded.modules.get(typeKey)!.parsed.items.splice(index, 1);
   write(root, loaded, typeKey);
-}
-
-/** Move an item within its module. This is the whole reason order is document
- *  order: reordering rewrites no ids and breaks no links, and the numbers
- *  recompute on the next load. */
-export function moveItem(rootPath: string, id: string, delta: number): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
-  const { typeKey, index } = find(loaded, id);
-  const items = loaded.modules.get(typeKey)!.parsed.items;
-  const to = index + delta;
-  if (to < 0 || to >= items.length) return;
-  const [item] = items.splice(index, 1);
-  items.splice(to, 0, item);
-  write(root, loaded, typeKey);
-}
-
-/** Move an item to sit immediately before `beforeId`, or to the end when that
- *  is null, optionally setting one trace link at the same time. Dragging a row
- *  into another group is exactly this: a reorder plus a reassignment, applied
- *  as one write so the file is never briefly inconsistent. */
-export interface ReorderTarget {
-  /** Insert immediately before this item. */
-  beforeId?: string | null;
-  /** Insert immediately after this item. Used for dropping at the end of a
-   *  group, where there is no following row to sit before. */
-  afterId?: string | null;
-}
-
-export function reorderItem(
-  rootPath: string,
-  id: string,
-  target: ReorderTarget,
-  setLink?: { role: string; to: string },
-): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
-  const { typeKey, index } = find(loaded, id);
-  const items = loaded.modules.get(typeKey)!.parsed.items;
-
-  const [item] = items.splice(index, 1);
-  if (setLink) {
-    item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === setLink.role));
-    if (setLink.to) item.links.push({ role: setLink.role, to: setLink.to, where: 'yaml' });
-  }
-
-  let at = items.length;
-  if (target.beforeId) {
-    const found = items.findIndex((i) => i.id === target.beforeId);
-    if (found >= 0) at = found;
-  } else if (target.afterId) {
-    const found = items.findIndex((i) => i.id === target.afterId);
-    if (found >= 0) at = found + 1;
-  }
-  items.splice(at, 0, item);
-  write(root, loaded, typeKey);
-}
-
-/** Change an item's id, rewriting every reference to it — yaml links and
- *  inline `[[role:id]]` alike — across every module. */
-export function renameItem(rootPath: string, oldId: string, requested: string): string {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
-  const { typeKey, index } = find(loaded, oldId);
-
-  const newId = slugify(requested);
-  if (!newId || newId === oldId) return oldId;
-  for (const { parsed } of loaded.modules.values()) {
-    if (parsed.items.some((i) => i.id === newId)) throw new Error(`Id "${newId}" is already in use.`);
-  }
-
-  loaded.modules.get(typeKey)!.parsed.items[index].id = newId;
-
-  const touched = new Set<string>([typeKey]);
-  for (const [key, { parsed }] of loaded.modules) {
-    for (const item of parsed.items) {
-      for (const link of item.links) {
-        if (link.to === oldId) { link.to = newId; touched.add(key); }
-      }
-      const rewritten = item.description.replace(INLINE_LINK, (whole, role: string, target: string) =>
-        target === oldId ? `[[${role}:${newId}]]` : whole,
-      );
-      if (rewritten !== item.description) { item.description = rewritten; touched.add(key); }
-    }
-  }
-
-  for (const key of touched) write(root, loaded, key);
-  return newId;
 }

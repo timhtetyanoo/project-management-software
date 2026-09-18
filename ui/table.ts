@@ -13,16 +13,18 @@ export interface Column {
 export function columnsFor(type?: ItemTypeDef): Column[] {
   if (!type) return [];
   return [
-    { key: 'id', label: 'ID', kind: 'ref', width: '84px' },
-    { key: 'title', label: 'Title', kind: 'title', width: 'minmax(180px, 1.3fr)' },
+    { key: 'id', label: 'ID', kind: 'ref', width: '98px' },
+    // Title and description are both flexible, so spare width splits between
+    // them. One flexible column alone swallows all the slack and opens a gap.
+    { key: 'title', label: 'Title', kind: 'title', width: 'minmax(160px, 1fr)' },
     ...Object.entries(type.attributes).map(([name, attr]): Column => ({
       key: name,
-      label: name,
+      label: name.charAt(0).toUpperCase() + name.slice(1),
       kind: 'attribute',
       attr,
       width: attr.type === 'date' ? '116px' : '112px',
     })),
-    { key: 'description', label: 'Description', kind: 'description', width: 'minmax(120px, 1fr)' },
+    { key: 'description', label: 'Description', kind: 'description', width: 'minmax(140px, 1fr)' },
   ];
 }
 
