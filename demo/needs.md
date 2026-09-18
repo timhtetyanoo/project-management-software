@@ -8,9 +8,8 @@ module: Needs
 ```yaml
 id: passage-between-reaches
 status: approved
-originator: skipper
 priority: must
-source: Tuevaart SRS, 2023-01-12
+originator: skipper
 ```
 
 Skippers need to move their vessels between the upper and lower reaches, which sit
@@ -22,9 +21,8 @@ impassable at this point.
 ```yaml
 id: laden-barge-passage
 status: approved
-originator: skipper
 priority: must
-source: Tuevaart SRS, 2023-01-12
+originator: skipper
 ```
 
 Commercial traffic is the reason the canal earns its keep, and a laden barge sits
@@ -36,9 +34,8 @@ does not solve [[refines:passage-between-reaches]] for the traffic that matters.
 ```yaml
 id: gates-never-both-open
 status: approved
-originator: safety-inspector
 priority: must
-source: Waterways safety code, cl. 4.2
+originator: safety-inspector
 ```
 
 Opening both gates at once connects the two reaches directly and dumps the upper
@@ -49,20 +46,35 @@ rather than by procedure — an operator must not be *able* to do it.
 
 ```yaml
 id: fixed-sequence
-originator: lock-operator
+status: reviewed
 priority: must
+originator: lock-operator
 ```
 
 The operator needs the gates and valves to follow one fixed order every cycle, so
 that a lapse in attention at hour six cannot put the lock into a state that needs
 recovering from.
 
+## Safe stop at any point in the cycle
+
+```yaml
+id: safe-stop
+status: reviewed
+priority: must
+originator: lock-operator
+```
+
+The operator needs to halt the cycle at any moment — a vessel drifting, a line
+fouled — and have the lock come to rest in a state that is safe to leave and
+possible to resume from.
+
 ## Single-handed operation
 
 ```yaml
 id: single-handed-operation
-originator: skipper
+status: draft
 priority: should
+originator: skipper
 ```
 
 Most leisure craft arrive with one person aboard who cannot both hold the vessel
@@ -72,32 +84,22 @@ and work a control panel ashore. Passage should not require a second pair of han
 
 ```yaml
 id: peak-throughput
-originator: waterway-authority
+status: draft
 priority: should
+originator: waterway-authority
 ```
 
 Summer weekends queue traffic at both reaches. The authority needs cycle time short
 enough that a queue clears rather than grows, without trading away the interlocks
 that [[refines:gates-never-both-open]] depends on.
 
-## Safe stop at any point in the cycle
-
-```yaml
-id: safe-stop
-originator: lock-operator
-priority: must
-```
-
-The operator needs to halt the cycle at any moment — a vessel drifting, a line
-fouled — and have the lock come to rest in a state that is safe to leave and
-possible to resume from.
-
 ## Servicing without draining the pound
 
 ```yaml
 id: service-without-draining
-originator: maintenance-engineer
+status: draft
 priority: could
+originator: maintenance-engineer
 ```
 
 Draining a reach to service a valve takes the lock out of use for days. Routine

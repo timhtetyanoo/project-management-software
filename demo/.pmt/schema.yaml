@@ -11,7 +11,7 @@ item-types:
     module: stakeholders.md
     label: SH
     attributes:
-      kind:
+      type:
         type: enum
         values: [user, operator, owner, regulator, maintainer]
         default: user
@@ -22,12 +22,14 @@ item-types:
     module: needs.md
     label: N
     attributes:
+      status:
+        type: enum
+        values: [draft, reviewed, approved, deprecated]
+        default: draft
       priority:
         type: enum
         values: [must, should, could, wont]
         default: should
-      source:
-        type: text
 
 link-types:
   originator:
