@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { marked } from 'marked';
-import type { Diagnostic, IncomingLink, Item, LinkTypeDef, Project } from '../src/core/types.ts';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Diagnostic, Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
+import { Badge } from './badges.tsx';
+import { Icon } from './icons.tsx';
 
 type Payload = { ok: true; project: Project } | { ok: false; error: string };
 type EditOp =
@@ -10,28 +11,24 @@ type EditOp =
   | { op: 'move'; id: string; delta: number }
   | { op: 'rename'; id: string; to: string };
 
-const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
+const acceptsFrom = (l: LinkTypeDef, t: string) => l.from === '*' || l.from.includes(t);
+const acceptsTo = (l: LinkTypeDef, target: string, from: string) =>
+  l.to === '*' ? true : l.to === 'same-type' ? target === from : l.to.includes(target);
 
-/** A link type is usable from an item of this type if the schema allows it. */
-function acceptsFrom(link: LinkTypeDef, type: string) {
-  return link.from === '*' || link.from.includes(type);
-}
-function acceptsTo(link: LinkTypeDef, targetType: string, fromType: string) {
-  if (link.to === '*') return true;
-  if (link.to === 'same-type') return targetType === fromType;
-  return link.to.includes(targetType);
-}
+/** Icons are per item type, chosen by key with a generic fallback, so a new
+ *  type in the schema still renders. */
+const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need' };
 
 export function App() {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [typeKey, setTypeKey] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     setPayload(await (await fetch('/api/project')).json());
   }, []);
-
   useEffect(() => { void reload(); }, [reload]);
 
   // Follow the files, so an edit made in any editor reaches the UI.
@@ -43,105 +40,112 @@ export function App() {
           const { changed } = await (await fetch('/api/changes')).json();
           if (!live) return;
           if (changed) await reload();
-        } catch {
-          await new Promise((r) => setTimeout(r, 2000));
-        }
+        } catch { await new Promise((r) => setTimeout(r, 2000)); }
       }
     })();
     return () => { live = false; };
   }, [reload]);
 
   const edit = useCallback(async (op: EditOp) => {
-    const res = await fetch('/api/edit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(op),
-    });
-    const body = await res.json();
-    if (body.ok === false && body.error && !body.project) { setError(body.error); return; }
+    const body = await (await fetch('/api/edit', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(op),
+    })).json();
+    if (!body.project) { setError(body.error ?? 'Edit failed.'); return; }
     setError(null);
-    if (body.id) setSelectedId(body.id);
-    setPayload(body.ok === undefined ? body : body);
+    if (op.op === 'create' && body.id) setOpenId(body.id);
+    if (op.op === 'rename' && body.id) setOpenId(body.id);
+    if (op.op === 'delete') setOpenId(null);
+    setPayload(body);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenId(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   if (!payload) return <div className="fatal">Loading…</div>;
-  if (!payload.ok) {
-    return <div className="fatal"><h2>Could not load the project</h2><pre>{payload.error}</pre></div>;
-  }
+  if (!payload.ok) return <div className="fatal"><h2>Could not load the project</h2><pre>{payload.error}</pre></div>;
 
   const project = payload.project;
   const types = Object.values(project.schema.itemTypes);
-  const activeType = typeKey && project.schema.itemTypes[typeKey] ? typeKey : types[0]?.key ?? null;
-  const visible = project.items.filter((i) => i.type === activeType);
-  const selected = project.items.find((i) => i.id === selectedId) ?? visible[0] ?? null;
-
-  const goTo = (id: string) => {
-    const target = project.items.find((i) => i.id === id);
-    if (!target) return;
-    setTypeKey(target.type);
-    setSelectedId(target.id);
-  };
+  const type = (typeKey && project.schema.itemTypes[typeKey]) || types[0];
+  const all = project.items.filter((i) => i.type === type?.key);
+  const needle = search.trim().toLowerCase();
+  const items = needle
+    ? all.filter((i) => `${i.id} ${i.title} ${i.description}`.toLowerCase().includes(needle))
+    : all;
+  const open = project.items.find((i) => i.id === openId) ?? null;
 
   const errors = project.diagnostics.filter((d) => d.severity === 'error').length;
-  const warnings = project.diagnostics.length - errors;
 
   return (
     <div className="app">
-      <header className="topbar">
-        <h1>{project.schema.project.name}</h1>
-        {project.schema.project.description && <span className="desc">{project.schema.project.description}</span>}
-        <span className="spacer" />
-        {error && <span className="pill bad">{error}</span>}
-        {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
-        {warnings > 0 && <span className="pill meh">{warnings} {warnings === 1 ? 'warning' : 'warnings'}</span>}
-        {project.diagnostics.length === 0 && <span className="pill ok">checks pass</span>}
-      </header>
-
-      <div className="columns">
-        <nav className="sidebar">
-          <div className="label">Item types</div>
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="mark"><Icon name="mark" size={15} /></span>
+          <span className="name">pmt</span>
+        </div>
+        <nav className="nav">
           {types.map((t) => (
-            <button key={t.key} aria-current={t.key === activeType}
-              onClick={() => { setTypeKey(t.key); setSelectedId(null); }}>
+            <button key={t.key} aria-current={t.key === type?.key}
+              onClick={() => { setTypeKey(t.key); setSearch(''); }}>
+              <Icon name={ICON[t.key] ?? 'item'} size={16} />
               {t.plural}
               <span className="count">{project.items.filter((i) => i.type === t.key).length}</span>
             </button>
           ))}
         </nav>
+        <div className="projcard">
+          <span className="swatch" />
+          <span>
+            <div className="name">{project.schema.project.name}</div>
+            <div className="meta">{project.items.length} items</div>
+          </span>
+        </div>
+      </aside>
 
-        <ItemList
-          project={project} items={visible} selectedId={selected?.id ?? null}
-          onSelect={setSelectedId}
-          onCreate={() => activeType && void edit({ op: 'create', itemType: activeType })}
-        />
+      <main className="main">
+        <header className="topbar">
+          <h1>{type?.plural ?? 'Items'}</h1>
+          <span className="total">{items.length}</span>
+          <span className="spacer" />
+          <label className="search">
+            <Icon name="search" size={15} />
+            <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+          {error && <span className="pill bad">{error}</span>}
+          {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
+          <button className="primary" onClick={() => type && void edit({ op: 'create', itemType: type.key })}>
+            <Icon name="plus" size={15} /> New {type?.name ?? 'item'}
+          </button>
+        </header>
 
-        {selected ? (
-          <Detail key={selected.id} item={selected} project={project} goTo={goTo} edit={edit} />
-        ) : (
-          <div className="detail"><div className="empty">Nothing here yet.</div></div>
-        )}
-      </div>
+        <Table project={project} type={type} items={items} search={search} onOpen={setOpenId} />
 
-      {project.diagnostics.length > 0 && <Diagnostics diagnostics={project.diagnostics} />}
+        {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
+      </main>
+
+      {open && (
+        <Drawer key={open.id} item={open} project={project} edit={edit} onClose={() => setOpenId(null)} />
+      )}
     </div>
   );
 }
 
-/** Items are grouped by the item type's first single-target link — for needs
- *  that is `originator`, so needs list under the stakeholder who raised them.
- *  Nothing here names a type; a future item type with a one-target link groups
- *  the same way for free. */
-function groupingLink(project: Project, type: string | null): LinkTypeDef | null {
+/** Rows group under the target of the item type's first single-target link —
+ *  for needs that is `originator`, so needs sit under the stakeholder who
+ *  raised them. Nothing here names a type. */
+function groupingLink(project: Project, type?: ItemTypeDef): LinkTypeDef | null {
   if (!type) return null;
-  return Object.values(project.schema.linkTypes)
-    .find((l) => l.cardinality === 'one' && acceptsFrom(l, type)) ?? null;
+  return Object.values(project.schema.linkTypes).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null;
 }
 
-function ItemList({ project, items, selectedId, onSelect, onCreate }: {
-  project: Project; items: Item[]; selectedId: string | null;
-  onSelect: (id: string) => void; onCreate: () => void;
+function Table({ project, type, items, search, onOpen }: {
+  project: Project; type?: ItemTypeDef; items: Item[]; search: string; onOpen: (id: string) => void;
 }) {
-  const type = items[0]?.type ?? null;
+  const attrs = Object.keys(type?.attributes ?? {});
+  const columns = `98px minmax(180px, 1fr) ${attrs.map(() => '118px').join(' ')} 1fr`;
   const link = groupingLink(project, type);
   const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
 
@@ -149,234 +153,168 @@ function ItemList({ project, items, selectedId, onSelect, onCreate }: {
     if (!link) return [{ key: '', header: null as Item | null, items }];
     const out = new Map<string, { header: Item | null; items: Item[] }>();
     for (const item of items) {
-      const target = item.links.find((l) => l.role === link.key)?.to ?? '';
-      const group = out.get(target) ?? { header: byId.get(target) ?? null, items: [] };
-      group.items.push(item);
-      out.set(target, group);
+      const to = item.links.find((l) => l.role === link.key)?.to ?? '';
+      const g = out.get(to) ?? { header: byId.get(to) ?? null, items: [] };
+      g.items.push(item);
+      out.set(to, g);
     }
     return [...out.entries()].map(([key, g]) => ({ key, ...g }));
   }, [items, link, byId]);
 
   return (
-    <div className="list">
-      <div className="list-head">
-        <span>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
-        <button className="ghost" onClick={onCreate}>+ New</button>
+    <div className="table">
+      <div className="headrow" style={{ gridTemplateColumns: columns }}>
+        <div>ID</div>
+        <div>Title</div>
+        {attrs.map((a) => <div key={a}>{a}</div>)}
+        <div>Description</div>
       </div>
 
-      {groups.map((group) => (
-        <div key={group.key}>
-          {link && (
-            <div className="group">
-              <span className="name">{group.header?.title ?? 'Unassigned'}</span>
-              {group.header && <span className="tag">{String(group.header.attributes.type ?? group.header.type)}</span>}
-              <span className="count">{group.items.length}</span>
-              <span className="rule" />
-            </div>
-          )}
-          {group.items.map((item) => (
-            <button key={item.id} className="row" aria-current={item.id === selectedId}
-              onClick={() => onSelect(item.id)}>
-              <span className="top">
-                <span className="num">{item.number}</span>
-                <span className="title">{item.title}</span>
-              </span>
-              <span className="tags">
-                {Object.entries(item.attributes).map(([k, v]) => <span key={k} className="tag">{String(v)}</span>)}
-              </span>
-            </button>
-          ))}
+      {items.length === 0 ? (
+        <div className="emptystate">
+          {search ? `No ${type?.plural.toLowerCase()} match your search.` : `No ${type?.plural.toLowerCase()} yet.`}
         </div>
-      ))}
-
-      {items.length === 0 && <div className="empty" style={{ padding: 24 }}>No items yet.</div>}
+      ) : (
+        groups.map((group) => (
+          <div key={group.key}>
+            {link && (
+              <div className="group">
+                <span className="name">{group.header?.title ?? 'Unassigned'}</span>
+                {group.header?.attributes.type != null && <Badge value={String(group.header.attributes.type)} />}
+                <span className="count">{group.items.length}</span>
+                <span className="rule" />
+              </div>
+            )}
+            {group.items.map((item) => (
+              <button key={item.id} className="row" style={{ gridTemplateColumns: columns }}
+                onClick={() => onOpen(item.id)}>
+                <span className="id">{item.number}</span>
+                <span className="name">{item.title}</span>
+                {attrs.map((a) => (
+                  <span key={a}>
+                    {item.attributes[a] != null && <Badge value={String(item.attributes[a])} />}
+                  </span>
+                ))}
+                <span className="desc">{item.description.replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ')}</span>
+              </button>
+            ))}
+          </div>
+        ))
+      )}
     </div>
   );
 }
 
-function Detail({ item, project, goTo, edit }: {
-  item: Item; project: Project; goTo: (id: string) => void; edit: (op: EditOp) => Promise<void>;
+function Drawer({ item, project, edit, onClose }: {
+  item: Item; project: Project; edit: (op: EditOp) => Promise<void>; onClose: () => void;
 }) {
-  const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
   const typeDef = project.schema.itemTypes[item.type];
-
   const [title, setTitle] = useState(item.title);
+  const [id, setId] = useState(item.id);
   const [description, setDescription] = useState(item.description);
-  const [showSource, setShowSource] = useState(false);
-
-  const outgoingTypes = useMemo(
-    () => Object.values(project.schema.linkTypes).filter((l) => acceptsFrom(l, item.type)),
-    [project.schema.linkTypes, item.type],
-  );
-  const yamlLinks = item.links.filter((l) => l.where === 'yaml');
-  const inline = item.links.filter((l) => l.where === 'inline');
 
   const save = (patch: Record<string, unknown>) => void edit({ op: 'update', id: item.id, patch });
 
-  const setLink = (role: string, index: number, to: string) => {
-    const next = yamlLinks.map((l) => ({ role: l.role, to: l.to }));
-    if (to === '') next.splice(indexOfRole(next, role, index), 1);
-    else if (index >= countRole(next, role)) next.push({ role, to });
-    else next[indexOfRole(next, role, index)] = { role, to };
-    save({ links: next });
+  const yamlLinks = item.links.filter((l) => l.where === 'yaml');
+  const setLink = (role: string, to: string) => {
+    const kept = yamlLinks.filter((l) => l.role !== role).map((l) => ({ role: l.role, to: l.to }));
+    save({ links: to ? [...kept, { role, to }] : kept });
   };
 
-  const incoming: IncomingLink[] = project.incoming[item.id] ?? [];
-  const incomingByRole = useMemo(() => {
-    const out = new Map<string, IncomingLink[]>();
-    for (const link of incoming) out.set(link.role, [...(out.get(link.role) ?? []), link]);
-    return [...out.entries()];
-  }, [incoming]);
-
-  const html = useMemo(() => {
-    const withLinks = item.description.replace(INLINE_LINK, (_m, role: string, id: string) =>
-      `<a href="#${id}" data-id="${id}">${byId.get(id)?.title ?? id}</a>`);
-    return marked.parse(withLinks, { async: false }) as string;
-  }, [item.description, byId]);
+  const attrs = Object.entries(typeDef?.attributes ?? {});
+  const enums = attrs.filter(([, d]) => d.type === 'enum');
+  const rest = attrs.filter(([, d]) => d.type !== 'enum');
+  const linkTypes = Object.values(project.schema.linkTypes).filter((l) => acceptsFrom(l, item.type));
 
   return (
-    <div className="detail">
-      <div className="toolbar">
-        <span className="num">{item.number}</span>
-        <IdField id={item.id} onRename={(to) => void edit({ op: 'rename', id: item.id, to })} />
-        <span className="spacer" />
-        <button className="ghost" title="Move up" onClick={() => void edit({ op: 'move', id: item.id, delta: -1 })}>↑</button>
-        <button className="ghost" title="Move down" onClick={() => void edit({ op: 'move', id: item.id, delta: 1 })}>↓</button>
-        <button className="ghost" onClick={() => void edit({ op: 'create', itemType: item.type, afterId: item.id })}>+ New below</button>
-        <button className="ghost danger" onClick={() => {
-          if (confirm(`Delete "${item.title}"? Links pointing at it will break.`)) void edit({ op: 'delete', id: item.id });
-        }}>Delete</button>
-      </div>
-
-      <input className="title-input" value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onBlur={() => title !== item.title && save({ title })} />
-
-      <div className="attrs">
-        {Object.entries(typeDef?.attributes ?? {}).map(([name, def]) => (
-          <label key={name} className="field">
-            <span>{name}</span>
-            {def.type === 'enum' ? (
-              <select value={String(item.attributes[name] ?? def.default ?? '')}
-                onChange={(e) => save({ attributes: { [name]: e.target.value } })}>
-                {(def.values ?? []).map((v) => <option key={v} value={v}>{v}</option>)}
-              </select>
-            ) : (
-              <input value={String(item.attributes[name] ?? '')}
-                onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
-            )}
-          </label>
-        ))}
-      </div>
-
-      <section className="section">
-        <h3>
-          Description
-          <button className="ghost tiny" onClick={() => setShowSource((s) => !s)}>
-            {showSource ? 'preview' : 'edit'}
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="drawer">
+        <div className="head">
+          <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={ICON[item.type] ?? 'item'} size={16} /></span>
+          <span className="num">{item.number}</span>
+          <span className="sep" />
+          <span className="kind">{typeDef?.name ?? item.type}</span>
+          <span className="spacer" />
+          <button className="iconbtn" title="Move up" onClick={() => void edit({ op: 'move', id: item.id, delta: -1 })}>
+            <Icon name="up" size={15} />
           </button>
-        </h3>
-        {showSource ? (
-          <textarea className="body-input" value={description} rows={Math.max(6, description.split('\n').length + 2)}
-            onChange={(e) => setDescription(e.target.value)}
-            onBlur={() => description !== item.description && save({ description })} />
-        ) : (
-          <div className="prose" onClick={(e) => {
-            const a = (e.target as HTMLElement).closest('a[data-id]');
-            if (!a) return;
-            e.preventDefault();
-            goTo(a.getAttribute('data-id')!);
-          }} dangerouslySetInnerHTML={{ __html: html || '<p class="muted">No description.</p>' }} />
-        )}
-      </section>
+          <button className="iconbtn" title="Move down" onClick={() => void edit({ op: 'move', id: item.id, delta: 1 })}>
+            <Icon name="down" size={15} />
+          </button>
+          <button className="iconbtn danger" title="Delete" onClick={() => {
+            if (confirm(`Delete ${item.number} — "${item.title}"? This cannot be undone.`)) void edit({ op: 'delete', id: item.id });
+          }}><Icon name="trash" size={15} /></button>
+          <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>
+        </div>
 
-      {outgoingTypes.length > 0 && (
-      <section className="section">
-        <h3>Trace links</h3>
-        {outgoingTypes.map((linkType) => {
-          const current = yamlLinks.filter((l) => l.role === linkType.key);
-          const candidates = project.items.filter(
-            (c) => acceptsTo(linkType, c.type, item.type) && c.id !== item.id);
-          const slots = linkType.cardinality === 'one' ? [current[0]] : [...current, undefined];
-          return (
-            <div key={linkType.key} className="link-edit">
-              <span className="role">{linkType.name}{linkType.required && <em> *</em>}</span>
-              <div className="slots">
-                {slots.map((link, i) => (
-                  <select key={i} value={link?.to ?? ''} onChange={(e) => setLink(linkType.key, i, e.target.value)}>
-                    <option value="">{linkType.cardinality === 'one' ? '— none —' : '+ add…'}</option>
-                    {candidates.map((c) => (
-                      <option key={c.id} value={c.id}>{c.number} · {c.title}</option>
+        <div className="body">
+          <input className="title-input" value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => title !== item.title && save({ title })} />
+
+          {enums.length > 0 && (
+            <div className="grid2">
+              {enums.map(([name, def]) => (
+                <div className="field" key={name}>
+                  <label>{name}</label>
+                  <select value={String(item.attributes[name] ?? def.default ?? '')}
+                    onChange={(e) => save({ attributes: { [name]: e.target.value } })}>
+                    {(def.values ?? []).map((v) => (
+                      <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)}</option>
                     ))}
                   </select>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
-          );
-        })}
-        {inline.length > 0 && (
-          <div className="inline-note">
-            Also linked from the description:{' '}
-            {inline.map((l, i) => (
-              <span key={`${l.role}:${l.to}`}>
-                {i > 0 && ', '}
-                <button className="linky" onClick={() => goTo(l.to)}>{l.role} → {byId.get(l.to)?.title ?? l.to}</button>
-              </span>
-            ))}
+          )}
+
+          {linkTypes.map((linkType) => (
+            <div className="field" key={linkType.key}>
+              <label>{linkType.name}{linkType.required && <span className="hint"> (required)</span>}</label>
+              <select value={yamlLinks.find((l) => l.role === linkType.key)?.to ?? ''}
+                onChange={(e) => setLink(linkType.key, e.target.value)}>
+                <option value="">— none —</option>
+                {project.items
+                  .filter((c) => acceptsTo(linkType, c.type, item.type) && c.id !== item.id)
+                  .map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </select>
+            </div>
+          ))}
+
+          {rest.map(([name, def]) => (
+            <div className="field" key={name}>
+              <label>{name}{!def.required && <span className="hint"> (optional)</span>}</label>
+              <input value={String(item.attributes[name] ?? '')}
+                onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
+            </div>
+          ))}
+
+          <div className="field">
+            <label>Description <span className="hint">(optional)</span></label>
+            <textarea value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              onBlur={() => description !== item.description && save({ description })} />
           </div>
-        )}
-      </section>
-      )}
 
-      {incomingByRole.map(([role, links]) => {
-        const linkType = project.schema.linkTypes[role];
-        return (
-          <section className="section" key={role}>
-            <h3>{linkType?.inverse ?? `${role} (incoming)`}</h3>
-            {links.map((link) => {
-              const source = byId.get(link.from);
-              return (
-                <button key={link.from} className="link-row" onClick={() => goTo(link.from)}>
-                  <span className="num">{source?.number ?? '—'}</span>
-                  <span>{source?.title ?? link.from}</span>
-                </button>
-              );
-            })}
-          </section>
-        );
-      })}
-    </div>
+          <div className="field">
+            <label>ID <span className="hint">(renaming rewrites every link to it)</span></label>
+            <input className="mono" value={id}
+              onChange={(e) => setId(e.target.value)}
+              onBlur={() => id !== item.id && void edit({ op: 'rename', id: item.id, to: id })} />
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
-function IdField({ id, onRename }: { id: string; onRename: (to: string) => void }) {
-  const [value, setValue] = useState(id);
-  const ref = useRef(id);
-  if (ref.current !== id) { ref.current = id; if (value !== id) setValue(id); }
+function Checks({ diagnostics }: { diagnostics: Diagnostic[] }) {
   return (
-    <input className="id-input" value={value} title="Renaming rewrites every link pointing here"
-      onChange={(e) => setValue(e.target.value)}
-      onBlur={() => value !== id && onRename(value)} />
-  );
-}
-
-function countRole(links: { role: string }[], role: string) {
-  return links.filter((l) => l.role === role).length;
-}
-function indexOfRole(links: { role: string }[], role: string, nth: number) {
-  let seen = 0;
-  for (let i = 0; i < links.length; i++) {
-    if (links[i].role === role) { if (seen === nth) return i; seen++; }
-  }
-  return links.length;
-}
-
-function Diagnostics({ diagnostics }: { diagnostics: Diagnostic[] }) {
-  return (
-    <div className="diags">
+    <div className="checks">
       <div className="head">Checks</div>
       {diagnostics.map((d, i) => (
-        <div key={i} className={`diag ${d.severity}`}>
+        <div key={i} className={`check ${d.severity}`}>
           <span className="sev">{d.severity}</span>
           <span className="at">{[d.module, d.line].filter(Boolean).join(':')}</span>
           <span>{d.message}</span>
