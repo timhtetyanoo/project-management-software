@@ -1,0 +1,39 @@
+schema: 1
+
+project:
+  name: Tuevaart Pound Lock
+  description: Control system for a two-gate canal lock between two reaches.
+
+types:
+  stakeholder:
+    name: Stakeholder
+    plural: Stakeholders
+    file: stakeholders.md
+    label: SH
+    fields:
+      kind:
+        type: enum
+        values: [user, operator, owner, regulator, maintainer]
+        default: user
+
+  need:
+    name: Need
+    plural: Needs
+    file: needs.md
+    label: N
+    fields:
+      priority:
+        type: enum
+        values: [must, should, could, wont]
+        default: should
+      source:
+        type: text
+
+relations:
+  held-by:
+    name: Held by
+    inverse: holds
+    from: [need]
+    to: [stakeholder]
+    cardinality: one
+    required: true
