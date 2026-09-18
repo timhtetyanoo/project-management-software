@@ -1,26 +1,35 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parse as parseYaml, stringify } from 'yaml';
+import type { Schema } from './types.ts';
 
 /** Where a diagram node sits on the canvas, in canvas pixels. */
 export interface Point { x: number; y: number }
+
+/** Node positions for one diagram, by item id. */
 export type Layout = Record<string, Point>;
 
-/** Diagram positions live in `.pmt/layout.yaml`, not in the modules.
+/** One layout file per item type that has a diagram:
+ *  `.pmt/layouts/concept.yaml`, `.pmt/layouts/component.yaml`, and so on.
  *
- *  They are project data — you want a diagram you arranged to come back, and to
- *  travel with the repo — but they are not part of the model: an item means the
- *  same thing wherever it sits. Keeping them out of the yaml blocks also keeps
- *  them from showing up as attributes, and so as table columns. */
-export const LAYOUT_PATH = join('.pmt', 'layout.yaml');
+ *  Named for the type rather than a single `layout.yaml`, because a project will
+ *  have more than one diagram as more types gain canvases. The directory also
+ *  leaves room for several diagrams of the same type later
+ *  (`.pmt/layouts/concept/<name>.yaml`) without moving what is already there. */
+export const LAYOUTS_DIR = join('.pmt', 'layouts');
 
-export function readLayout(root: string): Layout {
-  const file = join(root, LAYOUT_PATH);
+export function layoutPath(itemType: string): string {
+  return join(LAYOUTS_DIR, `${itemType}.yaml`);
+}
+
+export function readLayout(root: string, itemType: string): Layout {
+  const file = join(root, layoutPath(itemType));
   if (!existsSync(file)) return {};
   try {
     const raw = (parseYaml(readFileSync(file, 'utf8')) ?? {}) as Record<string, unknown>;
+    const positions = (raw.positions ?? raw) as Record<string, unknown>;
     const out: Layout = {};
-    for (const [id, value] of Object.entries(raw.positions ?? raw)) {
+    for (const [id, value] of Object.entries(positions)) {
       const p = value as Partial<Point>;
       if (typeof p?.x === 'number' && typeof p?.y === 'number') out[id] = { x: p.x, y: p.y };
     }
@@ -32,8 +41,17 @@ export function readLayout(root: string): Layout {
   }
 }
 
-export function writeLayout(root: string, layout: Layout): void {
-  const file = join(root, LAYOUT_PATH);
+/** Every diagram's layout, keyed by item type. */
+export function readLayouts(root: string, schema: Schema): Record<string, Layout> {
+  const out: Record<string, Layout> = {};
+  for (const type of Object.values(schema.itemTypes)) {
+    if (type.diagram) out[type.key] = readLayout(root, type.key);
+  }
+  return out;
+}
+
+export function writeLayout(root: string, itemType: string, layout: Layout): void {
+  const file = join(root, layoutPath(itemType));
   mkdirSync(dirname(file), { recursive: true });
   const ordered = Object.fromEntries(
     Object.entries(layout)
@@ -44,16 +62,15 @@ export function writeLayout(root: string, layout: Layout): void {
   writeFileSync(file, stringify({ positions: ordered }, { lineWidth: 0 }), 'utf8');
 }
 
-export function setPosition(root: string, id: string, point: Point): Layout {
-  const layout = readLayout(root);
+export function setPosition(root: string, itemType: string, id: string, point: Point): void {
+  const layout = readLayout(root, itemType);
   layout[id] = point;
-  writeLayout(root, layout);
-  return layout;
+  writeLayout(root, itemType, layout);
 }
 
-export function forgetPosition(root: string, id: string): void {
-  const layout = readLayout(root);
+export function forgetPosition(root: string, itemType: string, id: string): void {
+  const layout = readLayout(root, itemType);
   if (!(id in layout)) return;
   delete layout[id];
-  writeLayout(root, layout);
+  writeLayout(root, itemType, layout);
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Item, ItemTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 
@@ -43,60 +43,64 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const placed = useMemo(() => placeAll(items, project.layout), [items, project.layout]);
+  const stored = project.layouts[type.key] ?? {};
+  const placed = useMemo(() => placeAll(items, stored), [items, stored]);
 
   // While a box is being dragged its position is local, so the pointer stays
   // glued to it; the move is written once, on release.
-  const [drag, setDrag] = useState<{ id: string; at: Point; from: Point; grab: Point } | null>(null);
+  //
+  // The gesture is driven by pointer capture on the box itself rather than
+  // window listeners added and removed as the position changes — that churn
+  // drops moves mid-drag and is what made dragging stutter.
+  const dragRef = useRef<{ id: string; grab: Point; from: Point; at: Point } | null>(null);
+  const [dragging, setDragging] = useState<{ id: string; at: Point } | null>(null);
 
   const positionOf = (item: Item): Point =>
-    drag && drag.id === item.id ? drag.at : placed[item.id];
+    dragging && dragging.id === item.id ? dragging.at : placed[item.id];
 
-  useEffect(() => {
-    if (!drag) return;
-    const onMove = (e: MouseEvent) => {
-      const surface = surfaceRef.current;
-      if (!surface) return;
-      const box = surface.getBoundingClientRect();
-      setDrag((d) => d && ({
-        ...d,
-        at: {
-          x: Math.max(0, snap(e.clientX - box.left - d.grab.x)),
-          y: Math.max(0, snap(e.clientY - box.top - d.grab.y)),
-        },
-      }));
-    };
-    const onUp = () => {
-      setDrag((d) => {
-        if (d && (d.at.x !== d.from.x || d.at.y !== d.from.y)) {
-          void edit({ op: 'position', id: d.id, x: d.at.x, y: d.at.y });
-        }
-        return null;
-      });
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, [drag, edit]);
-
-  const startDrag = useCallback((e: React.MouseEvent, item: Item) => {
+  const onPointerDown = useCallback((e: React.PointerEvent, item: Item) => {
     if (e.button !== 0) return;
     e.preventDefault();
     const surface = surfaceRef.current;
     if (!surface) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const box = surface.getBoundingClientRect();
     const from = placed[item.id];
-    onSelect(item.id);
-    setDrag({
+    dragRef.current = {
       id: item.id,
       from,
       at: from,
       grab: { x: e.clientX - box.left - from.x, y: e.clientY - box.top - from.y },
-    });
+    };
+    setDragging({ id: item.id, at: from });
+    onSelect(item.id);
   }, [placed, onSelect]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    const d = dragRef.current;
+    const surface = surfaceRef.current;
+    if (!d || !surface) return;
+    const box = surface.getBoundingClientRect();
+    // Follow the pointer exactly while moving; snapping happens on release, so
+    // the box does not jump between grid lines under the cursor.
+    d.at = {
+      x: Math.max(0, e.clientX - box.left - d.grab.x),
+      y: Math.max(0, e.clientY - box.top - d.grab.y),
+    };
+    setDragging({ id: d.id, at: d.at });
+  }, []);
+
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    setDragging(null);
+    if (!d) return;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    const at = { x: Math.max(0, snap(d.at.x)), y: Math.max(0, snap(d.at.y)) };
+    if (at.x !== d.from.x || at.y !== d.from.y) {
+      void edit({ op: 'position', id: d.id, x: at.x, y: at.y });
+    }
+  }, [edit]);
 
   /** Double-clicking empty canvas creates a concept where you clicked — the
    *  usual way of drawing on a UML canvas. */
@@ -136,9 +140,12 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
           return (
             <div
               key={item.id}
-              className={`node${selectedId === item.id ? ' selected' : ''}${drag?.id === item.id ? ' moving' : ''}`}
+              className={`node${selectedId === item.id ? ' selected' : ''}${dragging?.id === item.id ? ' moving' : ''}`}
               style={{ left: p.x, top: p.y, width: NODE_W }}
-              onMouseDown={(e) => startDrag(e, item)}
+              onPointerDown={(e) => onPointerDown(e, item)}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
               onDoubleClick={(e) => { e.stopPropagation(); onOpen(item.id); }}
             >
               <div className="node-name">

@@ -3,8 +3,8 @@ positions:
     x: 340
     y: 240
   gate:
-    x: 40
-    y: 60
+    x: 60
+    y: 240
   head:
     x: 620
     y: 60
@@ -19,4 +19,4 @@ positions:
     y: 60
   sill:
     x: 60
-    y: 380
+    y: 440

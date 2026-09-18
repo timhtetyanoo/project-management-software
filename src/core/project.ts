@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { check } from './check.ts';
 import { loadSchema } from './schema.ts';
 import { parseModule } from './parse.ts';
-import { readLayout } from './layout.ts';
+import { readLayouts } from './layout.ts';
 import type { Diagnostic, IncomingLink, Item, Project } from './types.ts';
 
 /** Load a project from a folder: read its schema, parse every module it
@@ -42,7 +42,7 @@ export function loadProject(path: string): Project {
   diagnostics.push(...check(schema, items, moduleOf));
 
   return {
-    root, schema, items, layout: readLayout(root),
+    root, schema, items, layouts: readLayouts(root, schema),
     incoming: computeIncoming(items), diagnostics,
   };
 }

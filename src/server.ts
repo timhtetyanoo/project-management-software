@@ -48,6 +48,16 @@ function readBody(req: import('node:http').IncomingMessage): Promise<any> {
   });
 }
 
+/** A layout file is per item type, so a position edit has to know which type an
+ *  item belongs to. The id alone does not say. */
+function itemTypeOf(id: string): string | undefined {
+  try {
+    return loadProject(projectPath).items.find((i) => i.id === id)?.type;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Every edit is a whole-module rewrite, so the reply is the reloaded project
  *  rather than a patch — the UI never has to guess what changed. */
 function applyEdit(body: any): { id?: string } {
@@ -56,14 +66,22 @@ function applyEdit(body: any): { id?: string } {
     case 'create': {
       const id = createItem(projectPath, body.itemType, body.afterId);
       if (typeof body.x === 'number' && typeof body.y === 'number') {
-        setPosition(projectPath, id, { x: body.x, y: body.y });
+        setPosition(projectPath, String(body.itemType), id, { x: body.x, y: body.y });
       }
       return { id };
     }
-    case 'delete': deleteItem(projectPath, body.id); forgetPosition(projectPath, body.id); return {};
-    case 'position':
-      setPosition(projectPath, body.id, { x: Number(body.x), y: Number(body.y) });
+    case 'delete': {
+      const type = itemTypeOf(body.id);
+      deleteItem(projectPath, body.id);
+      if (type) forgetPosition(projectPath, type, body.id);
+      return {};
+    }
+    case 'position': {
+      const type = itemTypeOf(body.id);
+      if (!type) throw new Error(`No item with id "${body.id}".`);
+      setPosition(projectPath, type, body.id, { x: Number(body.x), y: Number(body.y) });
       return { id: body.id };
+    }
     case 'open': {
       const next = resolve(String(body.path ?? ''));
       if (!isProject(next)) throw new Error(`${next} is not a project — it has no .pmt/schema.yaml.`);

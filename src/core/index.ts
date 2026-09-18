@@ -6,7 +6,7 @@ export { serializeModule, slugify } from './serialize.ts';
 export { updateItem, createItem, deleteItem } from './edit.ts';
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
-export { readLayout, writeLayout, setPosition, forgetPosition, LAYOUT_PATH } from './layout.ts';
+export { readLayout, readLayouts, writeLayout, setPosition, forgetPosition, layoutPath, LAYOUTS_DIR } from './layout.ts';
 export { initProject, listPresets } from './init.ts';
 export type { ItemPatch } from './edit.ts';
 export type { AppConfig } from './config.ts';

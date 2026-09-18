@@ -178,9 +178,10 @@ Deliberately small; anything richer wants to be a linked item, not an attribute.
 - No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.
 
-## `.pmt/layout.yaml`
+## `.pmt/layouts/<item-type>.yaml`
 
-Diagram positions, by item id:
+Diagram node positions for one item type, by item id — so the concept diagram
+lives in `.pmt/layouts/concept.yaml`:
 
 ```yaml
 positions:
@@ -188,6 +189,11 @@ positions:
     x: 340
     y: 240
 ```
+
+**One file per item type, not one `layout.yaml`.** More types will gain canvases,
+and a single file would have to namespace them anyway. The directory also leaves
+room for several diagrams of the same type later
+(`.pmt/layouts/concept/<name>.yaml`) without moving what is already there.
 
 Kept out of the modules on purpose. Positions are **project** data — an
 arrangement you made should come back, and travel with the repo — but they are
