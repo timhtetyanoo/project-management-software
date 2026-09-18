@@ -225,3 +225,88 @@ fuzzy jump by title. Nothing here needs a mouse.
 
 `Standing` · `Warrant` · `Bearing` · `Ledger` · `Because` · `Throughput` (no) ·
 `Keel` · `Rationale` · `Stilt` · `Scaffold` · `Lattice` · `Sinew`
+
+---
+
+## 9. Decisions taken (2026-09-18)
+
+- **D1 — core model:** schema-defined ontology (§4.1).
+- **D2 — delivery:** CLI + locally-served web UI. `pmt serve` runs a local
+  process with real filesystem access and opens the UI in a browser; the browser
+  is a rendering surface, not the file layer. Editor-agnostic by construction.
+- **D6 — first user:** solo, own projects.
+- **Dropped:** the CI gate. It is a mechanism for making *other people* notice;
+  solo it buys nothing a local `pmt check` or a pre-commit hook doesn't. Model-
+  aware diff (§5.3) survives on its own merits as a "what did I change and what
+  did it invalidate" tool.
+
+## 10. The app is decoupled from its uses
+
+**The thing in this repo is the app. It has no artifacts of its own.**
+
+Markdown artifacts are created *by a user, in their own project folder*, when they
+use the app on a specific project. This repo contains an engine, a CLI and a UI —
+not needs, not requirements, not a spine.
+
+Throughline blurred this: its own `docs/` folder is a Throughline project modelling
+Throughline, kept in the app repo and required to stay in sync with every code
+change. That is a nice demo and an ongoing tax. We keep the boundary hard.
+
+### Consequences
+
+1. **A project is just a folder** containing a `.pmt/` directory (`schema.yaml` +
+   config). Opening a project = pointing the app at a path. Nothing about the app
+   knows or cares what is in it.
+2. **Multi-project from day one.** The app holds a list of known project paths in
+   *app* config (`~/.config/pmt/`), never inside a project.
+3. **Schemas are project data; presets are app assets.** The app ships preset
+   ontologies (`starter`, `mbse`, `product`, `research`); `pmt init --preset mbse`
+   *copies* one into the new project's `.pmt/schema.yaml`, which the project then
+   owns and can edit freely. The app never reaches back into a preset at runtime.
+4. **No artifacts committed here except fixtures.** Any `.md` artifacts in this
+   repo live under `fixtures/` or `examples/` and exist only to test the engine.
+   They are test data, and they are labelled as such.
+5. **The engine is a library.** A core module takes a folder path and produces a
+   validated model. The CLI and the web server are both thin shells over it, and
+   neither owns logic the other needs.
+
+### The layering this implies
+
+```
+core        parse · schema · graph · links · fingerprints · validation · queries
+  ├── cli   pmt init / check / diff / trace / query          (terminal shell)
+  └── serve local HTTP + websocket + file watcher            (browser shell)
+        └── ui  React app talking to localhost                (rendering only)
+```
+
+The rule: **nothing in `cli` or `serve` may know a schema rule.** If it does, it
+belongs in `core`.
+
+## 11. What "build the app" means for v1
+
+Working backwards from the layering, v1 is the engine plus enough shell to see it:
+
+1. **Project discovery & loading** — find `.pmt/`, read config, walk artifact dirs.
+2. **Schema engine** — parse `schema.yaml`; types, fields, relations, legality
+   rules. Validate a project *against its own schema*, with useful errors.
+3. **Artifact parse/serialize** — frontmatter + body, round-trip clean (no
+   reformatting the user's file out from under them).
+4. **Link resolution** — frontmatter links and inline `[[rel:target]]` links, both
+   into one graph. Unresolved links are a diagnostic, not a crash.
+5. **Backlinks & traversal** — derived, never stored.
+6. **`pmt check`** — schema violations, broken links, illegal relations.
+7. **`pmt serve` + minimal UI** — list by type, open an artifact, see its links and
+   backlinks, navigate. Read-only first; editing follows.
+
+Staleness (§4.4), inbox→promote (§4.5) and model-aware diff (§5.3) all build on
+1–6 and are deliberately *after* v1 — but the link representation must reserve
+space for a fingerprint from the start, or retrofitting it means rewriting every
+file.
+
+## 12. Still open
+
+| # | Decision | Options |
+|---|----------|---------|
+| D3 | Stack | Rust core + TS UI · all-TS (Node) · all-Rust |
+| D4 | Identity scheme | slug · slug+ulid · numeric |
+| D7 | Name | see §8 |
