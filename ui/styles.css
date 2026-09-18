@@ -429,6 +429,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .node {
   position: absolute;
+  display: flex; flex-direction: column;
   background: var(--surface);
   border: 1px solid rgba(var(--line), 0.28);
   border-radius: 3px;
@@ -437,12 +438,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   user-select: none;
 }
 .node:hover { border-color: rgba(var(--line), 0.45); }
+.node { touch-action: none; }
 .node.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .node.moving { box-shadow: 0 6px 18px rgba(var(--line), 0.18); opacity: 0.95; }
 
 .node-name {
   display: flex; align-items: baseline; justify-content: center; gap: 7px;
-  padding: 9px 11px;
+  flex: none; padding: 9px 11px;
   font: 600 13px var(--sans); color: var(--ink); text-align: center;
   border-bottom: 1px solid rgba(var(--line), 0.18);
 }
@@ -456,15 +458,25 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   max-height: calc(11.5px * 1.45 * 4 + 18px);
   overflow: hidden;
 }
+/* Once a box has been given a height it fills that instead, and the clamp gives
+   way to the box's own edges. */
+.node.sized .node-body {
+  flex: 1; min-height: 0; max-height: none; -webkit-line-clamp: unset; display: block;
+}
 
 .handle {
-  position: absolute; width: 6px; height: 6px;
+  position: absolute; width: 7px; height: 7px;
   background: var(--surface); border: 1px solid var(--accent);
+  touch-action: none;
 }
-.handle.tl { left: -4px; top: -4px; }
-.handle.tr { right: -4px; top: -4px; }
-.handle.bl { left: -4px; bottom: -4px; }
-.handle.br { right: -4px; bottom: -4px; }
+.handle.nw { left: -4px; top: -4px; cursor: nwse-resize; }
+.handle.ne { right: -4px; top: -4px; cursor: nesw-resize; }
+.handle.sw { left: -4px; bottom: -4px; cursor: nesw-resize; }
+.handle.se { right: -4px; bottom: -4px; cursor: nwse-resize; }
+.handle.n { left: 50%; top: -4px; margin-left: -3.5px; cursor: ns-resize; }
+.handle.s { left: 50%; bottom: -4px; margin-left: -3.5px; cursor: ns-resize; }
+.handle.w { left: -4px; top: 50%; margin-top: -3.5px; cursor: ew-resize; }
+.handle.e { right: -4px; top: 50%; margin-top: -3.5px; cursor: ew-resize; }
 
 .canvas-hint {
   position: absolute; left: 50%; top: 80px; transform: translateX(-50%);

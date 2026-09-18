@@ -12,7 +12,7 @@ type Payload =
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
   | { op: 'create'; itemType: string; afterId?: string; x?: number; y?: number }
-  | { op: 'position'; id: string; x: number; y: number }
+  | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string };

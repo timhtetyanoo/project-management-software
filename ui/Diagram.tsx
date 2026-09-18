@@ -2,26 +2,48 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, ItemTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 
-export interface Point { x: number; y: number }
+export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
 export type DiagramEdit = (op:
-  | { op: 'position'; id: string; x: number; y: number }
+  | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'create'; itemType: string; x: number; y: number }
 ) => Promise<void>;
 
 const NODE_W = 210;
+const MIN_W = 130;
+const MIN_H = 64;
 const GRID = 20;
 const MARGIN = 60;
 
-/** Snap to the grid the canvas draws, the way a UML tool does — boxes line up
- *  without the user aiming. */
+/** Snap to the grid the canvas draws, the way a UML tool does — applied on
+ *  release, so the box follows the pointer exactly while it is moving. */
 const snap = (n: number) => Math.round(n / GRID) * GRID;
 
-/** A position for every item: stored where one exists, otherwise a tidy grid so
- *  a project that has never been arranged still opens as a readable diagram
+/** Pointer capture throws if the pointer is already gone, and it is a
+ *  convenience rather than a precondition — the gesture must start either way. */
+function capture(el: Element, pointerId: number): void {
+  try { (el as HTMLElement).setPointerCapture(pointerId); } catch { /* not essential */ }
+}
+function release(el: Element, pointerId: number): void {
+  try { (el as HTMLElement).releasePointerCapture(pointerId); } catch { /* not essential */ }
+}
+
+/** Which edges a handle moves. A corner moves two. */
+const HANDLES = [
+  ['nw', -1, -1], ['n', 0, -1], ['ne', 1, -1],
+  ['w', -1, 0], ['e', 1, 0],
+  ['sw', -1, 1], ['s', 0, 1], ['se', 1, 1],
+] as const;
+
+type Gesture =
+  | { kind: 'move'; id: string; grab: { x: number; y: number }; from: NodeBox; at: NodeBox }
+  | { kind: 'resize'; id: string; dx: number; dy: number; from: NodeBox; at: NodeBox };
+
+/** A box for every item: stored where one exists, otherwise a tidy grid so a
+ *  project that has never been arranged still opens as a readable diagram
  *  rather than a pile at the origin. */
-function placeAll(items: Item[], stored: Record<string, Point>): Record<string, Point> {
-  const out: Record<string, Point> = {};
+function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string, NodeBox> {
+  const out: Record<string, NodeBox> = {};
   let n = 0;
   for (const item of items) {
     if (stored[item.id]) { out[item.id] = stored[item.id]; continue; }
@@ -46,81 +68,110 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
 
-  // Where a box was just dropped, held until the saved layout catches up.
-  // Without this the box renders from the server's copy the instant the gesture
-  // ends and snaps back to where it started for one round trip.
-  const [dropped, setDropped] = useState<Record<string, Point>>({});
+  // The gesture in progress. Driven by pointer capture on the element itself
+  // rather than window listeners re-registered as the box moves — that churn
+  // drops events mid-drag and is what made dragging stutter.
+  const gestureRef = useRef<Gesture | null>(null);
+  const [live, setLive] = useState<{ id: string; at: NodeBox; kind: Gesture['kind'] } | null>(null);
+
+  // Where a box was just released, held until the saved layout catches up.
+  // Without this it renders from the server's copy the instant the gesture ends
+  // and snaps back to where it started for one round trip.
+  const [settled, setSettled] = useState<Record<string, NodeBox>>({});
 
   useEffect(() => {
-    setDropped((prev) => {
-      const next: Record<string, Point> = {};
+    setSettled((prev) => {
+      const next: Record<string, NodeBox> = {};
       let stale = false;
-      for (const [id, p] of Object.entries(prev)) {
+      for (const [id, box] of Object.entries(prev)) {
         const saved = stored[id];
-        if (saved && saved.x === p.x && saved.y === p.y) stale = true;
-        else next[id] = p;
+        if (saved && saved.x === box.x && saved.y === box.y && saved.w === box.w && saved.h === box.h) stale = true;
+        else next[id] = box;
       }
       return stale ? next : prev;
     });
   }, [stored]);
 
-  // While a box is being dragged its position is local, so the pointer stays
-  // glued to it; the move is written once, on release.
-  //
-  // The gesture is driven by pointer capture on the box itself rather than
-  // window listeners added and removed as the position changes — that churn
-  // drops moves mid-drag and is what made dragging stutter.
-  const dragRef = useRef<{ id: string; grab: Point; from: Point; at: Point } | null>(null);
-  const [dragging, setDragging] = useState<{ id: string; at: Point } | null>(null);
+  const boxOf = (item: Item): NodeBox =>
+    live && live.id === item.id ? live.at : settled[item.id] ?? placed[item.id];
 
-  const positionOf = (item: Item): Point =>
-    dragging && dragging.id === item.id
-      ? dragging.at
-      : dropped[item.id] ?? placed[item.id];
+  const pointIn = (e: React.PointerEvent) => {
+    const surface = surfaceRef.current!;
+    const r = surface.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
 
-  const onPointerDown = useCallback((e: React.PointerEvent, item: Item) => {
+  const beginMove = (e: React.PointerEvent, item: Item) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    const surface = surfaceRef.current;
-    if (!surface) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    const box = surface.getBoundingClientRect();
-    const from = placed[item.id];
-    dragRef.current = {
-      id: item.id,
-      from,
-      at: from,
-      grab: { x: e.clientX - box.left - from.x, y: e.clientY - box.top - from.y },
-    };
-    setDragging({ id: item.id, at: from });
+    if (!surfaceRef.current) return;
+    capture(e.currentTarget, e.pointerId);
+    const from = boxOf(item);
+    const p = pointIn(e);
+    gestureRef.current = { kind: 'move', id: item.id, from, at: from, grab: { x: p.x - from.x, y: p.y - from.y } };
+    setLive({ id: item.id, at: from, kind: 'move' });
     onSelect(item.id);
-  }, [placed, onSelect]);
+  };
+
+  const beginResize = (e: React.PointerEvent, item: Item, dx: number, dy: number) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const node = (e.currentTarget as HTMLElement).parentElement!;
+    capture(e.currentTarget, e.pointerId);
+    // A box with no stored size is drawn at its natural height, so read the
+    // rendered size to resize from where the user actually sees the edges.
+    const rect = node.getBoundingClientRect();
+    const base = boxOf(item);
+    const from: NodeBox = { x: base.x, y: base.y, w: base.w ?? rect.width, h: base.h ?? rect.height };
+    gestureRef.current = { kind: 'resize', id: item.id, dx, dy, from, at: from };
+    setLive({ id: item.id, at: from, kind: 'resize' });
+    onSelect(item.id);
+  };
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
-    const d = dragRef.current;
-    const surface = surfaceRef.current;
-    if (!d || !surface) return;
-    const box = surface.getBoundingClientRect();
-    // Follow the pointer exactly while moving; snapping happens on release, so
-    // the box does not jump between grid lines under the cursor.
-    d.at = {
-      x: Math.max(0, e.clientX - box.left - d.grab.x),
-      y: Math.max(0, e.clientY - box.top - d.grab.y),
-    };
-    setDragging({ id: d.id, at: d.at });
+    const g = gestureRef.current;
+    if (!g || !surfaceRef.current) return;
+    const p = pointIn(e);
+
+    if (g.kind === 'move') {
+      g.at = { ...g.from, x: Math.max(0, p.x - g.grab.x), y: Math.max(0, p.y - g.grab.y) };
+    } else {
+      const { from, dx, dy } = g;
+      const right = from.x + from.w!;
+      const bottom = from.y + from.h!;
+      let { x, y } = from;
+      let w = from.w!;
+      let h = from.h!;
+      if (dx === 1) w = Math.max(MIN_W, p.x - from.x);
+      if (dx === -1) { x = Math.min(right - MIN_W, Math.max(0, p.x)); w = right - x; }
+      if (dy === 1) h = Math.max(MIN_H, p.y - from.y);
+      if (dy === -1) { y = Math.min(bottom - MIN_H, Math.max(0, p.y)); h = bottom - y; }
+      g.at = { x, y, w, h };
+    }
+    setLive({ id: g.id, at: g.at, kind: g.kind });
   }, []);
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {
-    const d = dragRef.current;
-    dragRef.current = null;
-    setDragging(null);
-    if (!d) return;
-    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
-    const at = { x: Math.max(0, snap(d.at.x)), y: Math.max(0, snap(d.at.y)) };
-    if (at.x !== d.from.x || at.y !== d.from.y) {
-      setDropped((prev) => ({ ...prev, [d.id]: at }));
-      void edit({ op: 'position', id: d.id, x: at.x, y: at.y });
+    const g = gestureRef.current;
+    gestureRef.current = null;
+    setLive(null);
+    if (!g) return;
+    release(e.currentTarget, e.pointerId);
+
+    const at: NodeBox = { x: Math.max(0, snap(g.at.x)), y: Math.max(0, snap(g.at.y)) };
+    if (g.kind === 'resize') {
+      at.w = Math.max(MIN_W, snap(g.at.w!));
+      at.h = Math.max(MIN_H, snap(g.at.h!));
+    } else if (g.from.w !== undefined) {
+      at.w = g.from.w;
+      at.h = g.from.h;
     }
+
+    const same = at.x === g.from.x && at.y === g.from.y && at.w === g.from.w && at.h === g.from.h;
+    if (same) return;
+    setSettled((prev) => ({ ...prev, [g.id]: at }));
+    void edit({ op: 'node', id: g.id, ...at });
   }, [edit]);
 
   /** Double-clicking empty canvas creates a concept where you clicked — the
@@ -140,12 +191,12 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     let right = 900;
     let bottom = 600;
     for (const item of items) {
-      const p = dropped[item.id] ?? placed[item.id];
-      right = Math.max(right, p.x + NODE_W + 160);
-      bottom = Math.max(bottom, p.y + 300);
+      const b = settled[item.id] ?? placed[item.id];
+      right = Math.max(right, b.x + (b.w ?? NODE_W) + 160);
+      bottom = Math.max(bottom, b.y + (b.h ?? 160) + 160);
     }
     return { width: right, height: bottom };
-  }, [items, placed, dropped]);
+  }, [items, placed, settled]);
 
   return (
     <div className="canvas" onMouseDown={(e) => { if (e.target === e.currentTarget) onSelect(null); }}>
@@ -157,13 +208,14 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
         onDoubleClick={onSurfaceDoubleClick}
       >
         {items.map((item) => {
-          const p = positionOf(item);
+          const b = boxOf(item);
+          const selected = selectedId === item.id;
           return (
             <div
               key={item.id}
-              className={`node${selectedId === item.id ? ' selected' : ''}${dragging?.id === item.id ? ' moving' : ''}`}
-              style={{ left: p.x, top: p.y, width: NODE_W }}
-              onPointerDown={(e) => onPointerDown(e, item)}
+              className={`node${selected ? ' selected' : ''}${live?.id === item.id ? ' moving' : ''}${b.h ? ' sized' : ''}`}
+              style={{ left: b.x, top: b.y, width: b.w ?? NODE_W, height: b.h }}
+              onPointerDown={(e) => beginMove(e, item)}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
@@ -174,12 +226,17 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
                 <span className="node-ref">{item.number}</span>
               </div>
               {item.description && <div className="node-body">{item.description}</div>}
-              {selectedId === item.id && (
-                <>
-                  <span className="handle tl" /><span className="handle tr" />
-                  <span className="handle bl" /><span className="handle br" />
-                </>
-              )}
+
+              {selected && HANDLES.map(([name, dx, dy]) => (
+                <span
+                  key={name}
+                  className={`handle ${name}`}
+                  onPointerDown={(e) => beginResize(e, item, dx, dy)}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                />
+              ))}
             </div>
           );
         })}

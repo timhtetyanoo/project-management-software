@@ -2,8 +2,8 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
-  browse, createItem, deleteItem, forgetPosition, initProject, isProject, loadProject,
-  readConfig, rememberProject, SchemaError, setPosition, updateItem,
+  browse, createItem, deleteItem, forgetNode, initProject, isProject, loadProject,
+  readConfig, rememberProject, SchemaError, setNode, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -66,20 +66,22 @@ function applyEdit(body: any): { id?: string } {
     case 'create': {
       const id = createItem(projectPath, body.itemType, body.afterId);
       if (typeof body.x === 'number' && typeof body.y === 'number') {
-        setPosition(projectPath, String(body.itemType), id, { x: body.x, y: body.y });
+        setNode(projectPath, String(body.itemType), id, { x: body.x, y: body.y });
       }
       return { id };
     }
     case 'delete': {
       const type = itemTypeOf(body.id);
       deleteItem(projectPath, body.id);
-      if (type) forgetPosition(projectPath, type, body.id);
+      if (type) forgetNode(projectPath, type, body.id);
       return {};
     }
-    case 'position': {
+    case 'node': {
       const type = itemTypeOf(body.id);
       if (!type) throw new Error(`No item with id "${body.id}".`);
-      setPosition(projectPath, type, body.id, { x: Number(body.x), y: Number(body.y) });
+      setNode(projectPath, type, body.id, {
+        x: body.x, y: body.y, w: body.w, h: body.h,
+      });
       return { id: body.id };
     }
     case 'open': {

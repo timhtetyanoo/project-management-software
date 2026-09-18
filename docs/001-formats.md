@@ -180,15 +180,20 @@ Deliberately small; anything richer wants to be a linked item, not an attribute.
 
 ## `.pmt/layouts/<item-type>.yaml`
 
-Diagram node positions for one item type, by item id — so the concept diagram
-lives in `.pmt/layouts/concept.yaml`:
+Diagram nodes for one item type, by item id — so the concept diagram lives in
+`.pmt/layouts/concept.yaml`:
 
 ```yaml
-positions:
+nodes:
   chamber:
     x: 340
     y: 240
+    w: 260   # optional
+    h: 160   # optional
 ```
+
+`w`/`h` appear only once a node has been resized; without them it is drawn at its
+natural size, so a box grows to fit its text until someone decides otherwise.
 
 **One file per item type, not one `layout.yaml`.** More types will gain canvases,
 and a single file would have to namespace them anyway. The directory also leaves

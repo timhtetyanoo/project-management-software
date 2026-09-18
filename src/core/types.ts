@@ -92,9 +92,9 @@ export interface Project {
   root: string;
   schema: Schema;
   items: Item[];
-  /** Diagram node positions, by item type then item id, from
-   *  `.pmt/layouts/<item-type>.yaml`. */
-  layouts: Record<string, Record<string, { x: number; y: number }>>;
+  /** Diagram nodes — position and optional size — by item type then item id,
+   *  from `.pmt/layouts/<item-type>.yaml`. */
+  layouts: Record<string, Record<string, { x: number; y: number; w?: number; h?: number }>>;
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;
   diagnostics: Diagnostic[];
