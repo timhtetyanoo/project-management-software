@@ -1,13 +1,14 @@
 ---
-type: need
-title: Needs
+item-type: need
+module: Needs
 ---
 
 ## Passage between reaches
 
 ```yaml
 id: passage-between-reaches
-held-by: skipper
+status: approved
+originator: skipper
 priority: must
 source: Tuevaart SRS, 2023-01-12
 ```
@@ -20,7 +21,8 @@ impassable at this point.
 
 ```yaml
 id: laden-barge-passage
-held-by: skipper
+status: approved
+originator: skipper
 priority: must
 source: Tuevaart SRS, 2023-01-12
 ```
@@ -33,7 +35,8 @@ does not solve [[refines:passage-between-reaches]] for the traffic that matters.
 
 ```yaml
 id: gates-never-both-open
-held-by: safety-inspector
+status: approved
+originator: safety-inspector
 priority: must
 source: Waterways safety code, cl. 4.2
 ```
@@ -46,7 +49,7 @@ rather than by procedure — an operator must not be *able* to do it.
 
 ```yaml
 id: fixed-sequence
-held-by: lock-operator
+originator: lock-operator
 priority: must
 ```
 
@@ -58,7 +61,7 @@ recovering from.
 
 ```yaml
 id: single-handed-operation
-held-by: skipper
+originator: skipper
 priority: should
 ```
 
@@ -69,7 +72,7 @@ and work a control panel ashore. Passage should not require a second pair of han
 
 ```yaml
 id: peak-throughput
-held-by: waterway-authority
+originator: waterway-authority
 priority: should
 ```
 
@@ -81,7 +84,7 @@ that [[refines:gates-never-both-open]] depends on.
 
 ```yaml
 id: safe-stop
-held-by: lock-operator
+originator: lock-operator
 priority: must
 ```
 
@@ -93,7 +96,7 @@ possible to resume from.
 
 ```yaml
 id: service-without-draining
-held-by: maintenance-engineer
+originator: maintenance-engineer
 priority: could
 ```
 

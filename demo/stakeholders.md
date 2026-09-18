@@ -1,6 +1,6 @@
 ---
-type: stakeholder
-title: Stakeholders
+item-type: stakeholder
+module: Stakeholders
 ---
 
 ## Skipper

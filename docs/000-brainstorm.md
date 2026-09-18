@@ -1,5 +1,10 @@
 # Brainstorm — design space and open decisions
 
+> **Historical record.** Kept as written. Its vocabulary predates
+> [002-terminology.md](002-terminology.md) — it says *artifact* for **item**,
+> *relation* for **link type**, and *staleness* for **suspect links**. The
+> decisions stand; the words don't.
+
 Written 2026-09-18, after reading Throughline's model, README and its
 "Data-model friction" TODO section. Throughline is the reference point; this
 document is about where we deliberately diverge.
