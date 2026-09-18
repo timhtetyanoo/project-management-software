@@ -383,3 +383,49 @@ Our rule:
 | D5 | v1 focus | The app itself: engine + minimal UI (§11) |
 | D6 | First user | Solo, own projects |
 | D7 | Name | **Deferred.** Placeholder `pmt` / `.pmt/`, held in one constant. |
+
+---
+
+## 16. Renaming
+
+Choosing slug identity (§13) creates one hazard: if the slug is what links point
+at, changing it breaks them. Throughline hit exactly this shape — component
+references used the camelCase handle of the component *title*, so renaming a
+component orphaned every guard that used it, silently, with no error until
+re-validation. They eventually built a rename-refactor to repair it.
+
+Don't create the problem in the first place: **title and identity are separate.**
+
+- **`title`** — free-form prose, changes as often as you like, **costs nothing**.
+  Nothing points at it. This is the rename you actually do daily (fixing wording),
+  and it must be free.
+- **slug (= filename = id)** — identity. Seeded from the title at creation, then
+  fully independent of it. Changing it is an explicit **rename operation** owned by
+  the tool: rewrite every frontmatter link, every inline `[[rel:slug]]`, and move
+  the file — atomically, or not at all.
+
+### Safety nets for out-of-band renames
+
+The app is a view, not a gate (§5.1), so a file *will* get renamed in VS Code or
+`mv` at some point. Two recoveries:
+
+- **Aliases.** A tool-driven rename records the previous slug in `aliases:` on the
+  artifact. Old references keep resolving, reported as "resolved via alias —
+  update me", so nothing breaks while you clean up at your own pace.
+- **Rename detection.** If a slug disappears and an unfamiliar one appears with
+  near-identical content, that is a rename — the same similarity heuristic git
+  uses for moved files. `pmt check` proposes it:
+
+  > `laden-barge-passage` is gone; `heavy-barge-passage` is 98% similar.
+  > Treat as a rename and rewrite 4 links? [y/N]
+
+  This turns "4 broken links" into a one-keystroke repair, and is the difference
+  between a tool that tolerates external editing and one that merely claims to.
+
+### Renaming a type
+
+The same problem one level up: renaming a type in `schema.yaml` moves its folder
+and migrates every artifact of that type. Same machinery (rewrite + move +
+aliases), applied to the ontology rather than an instance. Needed eventually, not
+in v1 — but the schema format must carry a stable type id distinct from its
+display name, for the same reason artifacts do.
