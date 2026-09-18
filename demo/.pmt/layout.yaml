@@ -1,0 +1,22 @@
+positions:
+  chamber:
+    x: 340
+    y: 240
+  gate:
+    x: 40
+    y: 60
+  head:
+    x: 620
+    y: 60
+  lock-cycle:
+    x: 340
+    y: 460
+  paddle:
+    x: 620
+    y: 240
+  reach:
+    x: 340
+    y: 60
+  sill:
+    x: 60
+    y: 380

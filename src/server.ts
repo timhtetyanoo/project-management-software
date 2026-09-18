@@ -2,8 +2,8 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
-  browse, createItem, deleteItem, initProject, isProject, loadProject, readConfig,
-  rememberProject, SchemaError, updateItem,
+  browse, createItem, deleteItem, forgetPosition, initProject, isProject, loadProject,
+  readConfig, rememberProject, SchemaError, setPosition, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -53,8 +53,17 @@ function readBody(req: import('node:http').IncomingMessage): Promise<any> {
 function applyEdit(body: any): { id?: string } {
   switch (body.op) {
     case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
-    case 'create': return { id: createItem(projectPath, body.itemType, body.afterId) };
-    case 'delete': deleteItem(projectPath, body.id); return {};
+    case 'create': {
+      const id = createItem(projectPath, body.itemType, body.afterId);
+      if (typeof body.x === 'number' && typeof body.y === 'number') {
+        setPosition(projectPath, id, { x: body.x, y: body.y });
+      }
+      return { id };
+    }
+    case 'delete': deleteItem(projectPath, body.id); forgetPosition(projectPath, body.id); return {};
+    case 'position':
+      setPosition(projectPath, body.id, { x: Number(body.x), y: Number(body.y) });
+      return { id: body.id };
     case 'open': {
       const next = resolve(String(body.path ?? ''));
       if (!isProject(next)) throw new Error(`${next} is not a project — it has no .pmt/schema.yaml.`);

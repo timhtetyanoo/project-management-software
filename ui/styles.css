@@ -173,7 +173,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   text-transform: uppercase; letter-spacing: 0.07em;
 }
 .drawer .head .spacer { flex: 1; }
-.drawer .body { flex: 1; overflow-y: auto; padding: 22px 22px 48px; }
+.drawer .body {
+  flex: 1; overflow-y: auto; padding: 22px 22px 28px;
+  display: flex; flex-direction: column; min-height: 0;
+}
+/* The description is the field worth growing, so it takes whatever height the
+   fixed fields above it leave rather than sitting over dead space. */
+.drawer .body > .field:last-child { flex: 1; display: flex; flex-direction: column; min-height: 148px; }
+.drawer .body > .field:last-child textarea { flex: 1; }
 
 .iconbtn {
   display: grid; place-items: center; width: 28px; height: 28px;
@@ -205,7 +212,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .field input.mono { font-family: var(--mono); }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: oklch(0.6 0.12 258); }
-.field textarea { min-height: 148px; line-height: 1.55; resize: vertical; }
+.field textarea { min-height: 148px; line-height: 1.55; resize: none; }
 
 /* ── checks ──────────────────────────────────────────────── */
 .checks { flex: none; border-top: 1px solid rgba(var(--line), 0.08); background: var(--surface); max-height: 26vh; overflow-y: auto; }
@@ -406,3 +413,74 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 3px 8px; border-radius: 5px; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; max-width: 240px;
 }
+
+/* ── diagram canvas ──────────────────────────────────────── */
+/* Rhapsody-ish: a light grid, white class boxes with a thin border and a ruled
+   name compartment, selection shown by corner handles rather than colour. */
+.canvas {
+  flex: 1; overflow: auto; position: relative;
+  background-color: var(--surface2);
+  background-image:
+    linear-gradient(rgba(var(--line), 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--line), 0.05) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.surface { position: relative; min-width: 100%; min-height: 100%; }
+
+.node {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid rgba(var(--line), 0.28);
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(var(--line), 0.06);
+  cursor: default;
+  user-select: none;
+}
+.node:hover { border-color: rgba(var(--line), 0.45); }
+.node.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.node.moving { box-shadow: 0 6px 18px rgba(var(--line), 0.18); opacity: 0.95; }
+
+.node-name {
+  display: flex; align-items: baseline; justify-content: center; gap: 7px;
+  padding: 9px 11px;
+  font: 600 13px var(--sans); color: var(--ink); text-align: center;
+  border-bottom: 1px solid rgba(var(--line), 0.18);
+}
+.node-ref { font: 400 10px var(--mono); color: var(--ter); }
+.node-body {
+  padding: 9px 11px;
+  font: 400 11.5px/1.45 var(--sans); color: var(--sub);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+  /* An explicit cap as well as the clamp, so the box never shows a sliver of a
+     fifth line when the clamp cannot be applied. */
+  max-height: calc(11.5px * 1.45 * 4 + 18px);
+  overflow: hidden;
+}
+
+.handle {
+  position: absolute; width: 6px; height: 6px;
+  background: var(--surface); border: 1px solid var(--accent);
+}
+.handle.tl { left: -4px; top: -4px; }
+.handle.tr { right: -4px; top: -4px; }
+.handle.bl { left: -4px; bottom: -4px; }
+.handle.br { right: -4px; bottom: -4px; }
+
+.canvas-hint {
+  position: absolute; left: 50%; top: 80px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 9px;
+  font: 400 13px var(--sans); color: var(--ter);
+}
+
+/* ── list / diagram switch ───────────────────────────────── */
+.switch {
+  display: flex; gap: 2px; padding: 2px; flex: none;
+  background: var(--panel); border-radius: 9px;
+}
+.switch button {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 7px;
+  font: 400 12.5px var(--sans); color: var(--sub);
+}
+.switch button:hover { color: var(--ink); }
+.switch button[aria-current="true"] { background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(var(--line), 0.08); }

@@ -31,6 +31,7 @@ export function loadSchema(root: string): Schema {
       plural: d.plural ?? `${d.name ?? key}s`,
       module: d.module,
       label: d.label ?? key.slice(0, 1).toUpperCase(),
+      diagram: d.diagram === true,
       attributes: readAttributes(key, d.attributes ?? {}),
     };
   }

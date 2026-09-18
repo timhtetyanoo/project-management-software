@@ -40,6 +40,7 @@ item-types:
     plural: Concepts
     module: concepts.md
     label: C
+    diagram: true
 
 link-types:
   originator:

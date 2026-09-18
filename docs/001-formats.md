@@ -76,9 +76,11 @@ defect worth reporting.
 
 **Concept** — `id`, title, description.
 
-A term in the project's domain vocabulary. No attributes and no links yet; both
-are expected to come, since concepts are meant to be linked to one another and
-shown as a diagram as well as a list.
+A term in the project's domain vocabulary. No attributes and no links yet.
+
+Its type declares `diagram: true`, which is what gives it a List/Diagram switch.
+The diagram draws each concept as a UML-style class box — a ruled name
+compartment over a description compartment — on a snapped grid.
 
 Adding this type took no engine change at all — five lines of schema and a module
 file — which is the open-ontology decision (§4.1 of the brainstorm) paying off.
@@ -175,6 +177,26 @@ Deliberately small; anything richer wants to be a linked item, not an attribute.
 - No per-item filenames, so no rename detection, no aliases, no id/filename sync.
 - No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.
+
+## `.pmt/layout.yaml`
+
+Diagram positions, by item id:
+
+```yaml
+positions:
+  chamber:
+    x: 340
+    y: 240
+```
+
+Kept out of the modules on purpose. Positions are **project** data — an
+arrangement you made should come back, and travel with the repo — but they are
+not part of the **model**: an item means the same thing wherever it sits. Keeping
+them out of the yaml blocks also stops them becoming attributes, and so columns.
+
+An item with no entry is placed on a grid, so a project that has never been
+arranged still opens as a readable diagram. Deleting an item forgets its
+position.
 
 ## Reserved, not built
 

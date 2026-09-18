@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Diagnostic, Item, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
+import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 
@@ -10,7 +11,8 @@ type Payload =
   | { ok: false; error: string; path: string; recent: string[] };
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
-  | { op: 'create'; itemType: string; afterId?: string }
+  | { op: 'create'; itemType: string; afterId?: string; x?: number; y?: number }
+  | { op: 'position'; id: string; x: number; y: number }
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string };
@@ -49,6 +51,7 @@ export function App() {
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
+  const [onCanvas, setOnCanvas] = useState<string | null>(null);
   const [views, setViews] = useState<Record<string, View>>(loadViews);
 
   const reload = useCallback(async () => {
@@ -77,7 +80,9 @@ export function App() {
     })).json();
     if (!body.project) { setError(body.error ?? 'Edit failed.'); return; }
     setError(null);
-    if (op.op === 'create' && body.id) setOpenId(body.id);
+    if (op.op === 'create' && body.id) {
+      if (op.x === undefined) setOpenId(body.id); else setOnCanvas(body.id);
+    }
     if (op.op === 'delete') setOpenId(null);
     if (op.op === 'open' || op.op === 'init') { setOpenId(null); setTypeKey(null); setPicker(null); }
     setPayload(body);
@@ -163,16 +168,34 @@ export function App() {
             <Icon name="search" size={15} />
             <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          <TableControls type={type} view={view} setView={setView} />
+          {type?.diagram && (
+            <div className="switch">
+              <button aria-current={view.mode !== 'diagram'} onClick={() => setView({ ...view, mode: 'list' })}>
+                <Icon name="list" size={14} /> List
+              </button>
+              <button aria-current={view.mode === 'diagram'} onClick={() => setView({ ...view, mode: 'diagram' })}>
+                <Icon name="diagram" size={14} /> Diagram
+              </button>
+            </div>
+          )}
+          {view.mode !== 'diagram' && <TableControls type={type} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
           {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
-          <button className="primary" onClick={() => type && void edit({ op: 'create', itemType: type.key })}>
+          <button className="primary" onClick={() => type && void edit(
+            view.mode === 'diagram' && type.diagram
+              ? { op: 'create', itemType: type.key, x: 60, y: 60 }
+              : { op: 'create', itemType: type.key })}>
             <Icon name="plus" size={15} /> New {type?.name ?? 'item'}
           </button>
         </header>
 
-        <Table project={project} type={type} items={items}
-          view={view} setView={setView} onOpen={setOpenId} />
+        {view.mode === 'diagram' && type?.diagram ? (
+          <Diagram project={project} type={type} items={items}
+            selectedId={onCanvas} onSelect={setOnCanvas} onOpen={setOpenId} edit={edit} />
+        ) : (
+          <Table project={project} type={type} items={items}
+            view={view} setView={setView} onOpen={setOpenId} />
+        )}
 
         {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
       </main>

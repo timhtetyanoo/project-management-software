@@ -17,6 +17,8 @@ export interface ItemTypeDef {
   plural: string;
   module: string;
   label: string;
+  /** Whether this type can be laid out on a canvas as well as listed. */
+  diagram: boolean;
   attributes: Record<string, AttributeDef>;
 }
 
@@ -90,6 +92,8 @@ export interface Project {
   root: string;
   schema: Schema;
   items: Item[];
+  /** Diagram positions by item id, from `.pmt/layout.yaml`. */
+  layout: Record<string, { x: number; y: number }>;
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;
   diagnostics: Diagnostic[];

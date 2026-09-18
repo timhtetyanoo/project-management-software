@@ -29,6 +29,9 @@ export function columnsFor(type?: ItemTypeDef): Column[] {
 }
 
 export interface View {
+  /** Which way this item type is being looked at. Only types whose schema sets
+   *  `diagram: true` can be in 'diagram'. */
+  mode: 'list' | 'diagram';
   sort: { key: string; dir: 'asc' | 'desc' } | null;
   hidden: string[];
   /** Enum attribute name → the values kept. An absent or empty list keeps all. */
@@ -36,7 +39,7 @@ export interface View {
   grouped: boolean;
 }
 
-export const DEFAULT_VIEW: View = { sort: null, hidden: [], filters: {}, grouped: true };
+export const DEFAULT_VIEW: View = { mode: 'list', sort: null, hidden: [], filters: {}, grouped: true };
 
 export function valueOf(item: Item, column: Column): string {
   switch (column.kind) {
