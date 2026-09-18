@@ -7,6 +7,7 @@ module: Needs
 
 ```yaml
 id: passage-between-reaches
+registered: 2023-01-12
 status: approved
 priority: must
 originator: skipper
@@ -18,6 +19,7 @@ Skippers need to move their vessels between the upper and lower reaches, which s
 
 ```yaml
 id: laden-barge-passage
+registered: 2023-01-12
 status: approved
 priority: must
 originator: skipper
@@ -29,6 +31,8 @@ Commercial traffic is the reason the canal earns its keep, and a laden barge sit
 
 ```yaml
 id: gates-never-both-open
+registered: 2023-02-03
+expires: 2028-02-03
 status: approved
 priority: must
 originator: safety-inspector
@@ -40,6 +44,7 @@ Opening both gates at once connects the two reaches directly and dumps the upper
 
 ```yaml
 id: fixed-sequence
+registered: 2023-02-18
 status: reviewed
 priority: must
 originator: lock-operator
@@ -51,6 +56,7 @@ The operator needs the gates and valves to follow one fixed order every cycle, s
 
 ```yaml
 id: safe-stop
+registered: 2023-02-18
 status: reviewed
 priority: must
 originator: lock-operator
@@ -62,6 +68,7 @@ The operator needs to halt the cycle at any moment — a vessel drifting, a line
 
 ```yaml
 id: single-handed-operation
+registered: 2023-06-04
 status: draft
 priority: should
 originator: skipper
@@ -73,6 +80,8 @@ Most leisure craft arrive with one person aboard who cannot both hold the vessel
 
 ```yaml
 id: peak-throughput
+registered: 2024-05-21
+expires: 2026-12-31
 status: draft
 priority: should
 originator: waterway-authority
@@ -84,6 +93,7 @@ Summer weekends queue traffic at both reaches. The authority needs cycle time sh
 
 ```yaml
 id: service-without-draining
+registered: 2024-09-02
 status: draft
 priority: could
 originator: maintenance-engineer

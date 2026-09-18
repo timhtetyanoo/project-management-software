@@ -56,8 +56,13 @@ export interface Item {
   description: string;
   attributes: Record<string, unknown>;
   links: TraceLink[];
-  /** Computed from position in the module — never stored. */
+  /** Stable ordinal, allocated once and stored. Never changes: not on reorder,
+   *  not when an earlier item is deleted. `number` is this with the type's
+   *  label, e.g. `N-3`. */
+  ref: number;
   number: string;
+  /** Where the item sits in its module. Presentational only — reordering moves
+   *  this and leaves `ref` alone. */
   position: number;
   /** 1-based line of the item's heading in its module, for error messages. */
   line: number;

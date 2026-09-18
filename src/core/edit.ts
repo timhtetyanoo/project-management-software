@@ -94,9 +94,13 @@ export function createItem(rootPath: string, typeKey: string, afterId?: string):
   let id = 'new-item';
   for (let n = 2; taken.has(id); n++) id = `new-item-${n}`;
 
+  // Continue above the highest ref in the module, never reusing a number that
+  // a deleted item once had.
+  const ref = entry.parsed.items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
+
   const item: Item = {
     id, type: typeKey, title: 'New item', description: '',
-    attributes: {}, links: [], number: '', position: 0, line: 0,
+    attributes: {}, links: [], ref, number: '', position: 0, line: 0,
   };
   const at = afterId ? entry.parsed.items.findIndex((i) => i.id === afterId) + 1 : entry.parsed.items.length;
   entry.parsed.items.splice(at, 0, item);
@@ -132,10 +136,18 @@ export function moveItem(rootPath: string, id: string, delta: number): void {
  *  is null, optionally setting one trace link at the same time. Dragging a row
  *  into another group is exactly this: a reorder plus a reassignment, applied
  *  as one write so the file is never briefly inconsistent. */
+export interface ReorderTarget {
+  /** Insert immediately before this item. */
+  beforeId?: string | null;
+  /** Insert immediately after this item. Used for dropping at the end of a
+   *  group, where there is no following row to sit before. */
+  afterId?: string | null;
+}
+
 export function reorderItem(
   rootPath: string,
   id: string,
-  beforeId: string | null,
+  target: ReorderTarget,
   setLink?: { role: string; to: string },
 ): void {
   const root = resolve(rootPath);
@@ -149,8 +161,15 @@ export function reorderItem(
     if (setLink.to) item.links.push({ role: setLink.role, to: setLink.to, where: 'yaml' });
   }
 
-  const at = beforeId ? items.findIndex((i) => i.id === beforeId) : -1;
-  items.splice(at < 0 ? items.length : at, 0, item);
+  let at = items.length;
+  if (target.beforeId) {
+    const found = items.findIndex((i) => i.id === target.beforeId);
+    if (found >= 0) at = found;
+  } else if (target.afterId) {
+    const found = items.findIndex((i) => i.id === target.afterId);
+    if (found >= 0) at = found + 1;
+  }
+  items.splice(at, 0, item);
   write(root, loaded, typeKey);
 }
 

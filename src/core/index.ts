@@ -7,7 +7,7 @@ export { updateItem, createItem, deleteItem, moveItem, reorderItem, renameItem }
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { initProject, listPresets } from './init.ts';
-export type { ItemPatch } from './edit.ts';
+export type { ItemPatch, ReorderTarget } from './edit.ts';
 export type { AppConfig } from './config.ts';
 export type { DirEntry, Listing } from './browse.ts';
 export type * from './types.ts';

@@ -23,7 +23,8 @@ export function serializeModule(opts: {
 
 function serializeItem(item: Item, schema: Schema): string {
   const typeDef = schema.itemTypes[item.type];
-  const block: Record<string, unknown> = { id: item.id };
+  // `id` and `ref` lead, and both are stable: reordering rewrites neither.
+  const block: Record<string, unknown> = { id: item.id, ref: item.ref };
 
   for (const name of Object.keys(typeDef?.attributes ?? {})) {
     const value = item.attributes[name];

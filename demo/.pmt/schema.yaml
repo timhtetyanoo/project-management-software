@@ -30,6 +30,10 @@ item-types:
         type: enum
         values: [must, should, could, wont]
         default: should
+      registered:
+        type: date
+      expires:
+        type: date
 
 link-types:
   originator:

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Diagnostic, Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
-import { Badge } from './badges.tsx';
+import { useCallback, useEffect, useState } from 'react';
+import type { Diagnostic, Item, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
+import { Table, TableControls } from './Table.tsx';
+import { DEFAULT_VIEW, type View } from './table.ts';
 
 type Payload =
   | { ok: true; project: Project; path: string; recent: string[] }
@@ -12,7 +13,7 @@ type EditOp =
   | { op: 'create'; itemType: string; afterId?: string }
   | { op: 'delete'; id: string }
   | { op: 'move'; id: string; delta: number }
-  | { op: 'reorder'; id: string; beforeId: string | null; setLink?: { role: string; to: string } }
+  | { op: 'reorder'; id: string; beforeId?: string | null; afterId?: string | null; setLink?: { role: string; to: string } }
   | { op: 'rename'; id: string; to: string }
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string };
@@ -25,6 +26,22 @@ const acceptsTo = (l: LinkTypeDef, target: string, from: string) =>
  *  type in the schema still renders. */
 const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need' };
 
+/** How each table is being looked at — sort, hidden columns, filters — is a
+ *  per-viewer convenience, not project data, so it stays in the browser and
+ *  never reaches a file. Reads and writes are guarded: storage can be blocked
+ *  or cleared. */
+const VIEWS_KEY = 'pmt.views';
+
+function loadViews(): Record<string, View> {
+  try {
+    return JSON.parse(localStorage.getItem(VIEWS_KEY) ?? '{}') as Record<string, View>;
+  } catch { return {}; }
+}
+
+function saveViews(views: Record<string, View>): void {
+  try { localStorage.setItem(VIEWS_KEY, JSON.stringify(views)); } catch { /* not essential */ }
+}
+
 /** Browsing starts one level up from the open project, so its siblings show. */
 const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
 
@@ -35,6 +52,7 @@ export function App() {
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
+  const [views, setViews] = useState<Record<string, View>>(loadViews);
 
   const reload = useCallback(async () => {
     setPayload(await (await fetch('/api/project')).json());
@@ -106,6 +124,13 @@ export function App() {
 
   const errors = project.diagnostics.filter((d) => d.severity === 'error').length;
 
+  const view = views[type?.key ?? ''] ?? DEFAULT_VIEW;
+  const setView = (next: View) => {
+    const updated = { ...views, [type?.key ?? '']: next };
+    setViews(updated);
+    saveViews(updated);
+  };
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -142,6 +167,7 @@ export function App() {
             <Icon name="search" size={15} />
             <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
+          <TableControls type={type} view={view} setView={setView} />
           {error && <span className="pill bad">{error}</span>}
           {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
           <button className="primary" onClick={() => type && void edit({ op: 'create', itemType: type.key })}>
@@ -149,7 +175,8 @@ export function App() {
           </button>
         </header>
 
-        <Table project={project} type={type} items={items} search={search} onOpen={setOpenId} edit={edit} />
+        <Table project={project} type={type} items={items} search={search}
+          view={view} setView={setView} onOpen={setOpenId} edit={edit} />
 
         {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
       </main>
@@ -175,108 +202,6 @@ export function App() {
   );
 }
 
-/** Rows group under the target of the item type's first single-target link —
- *  for needs that is `originator`, so needs sit under the stakeholder who
- *  raised them. Nothing here names a type. */
-function groupingLink(project: Project, type?: ItemTypeDef): LinkTypeDef | null {
-  if (!type) return null;
-  return Object.values(project.schema.linkTypes).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null;
-}
-
-function Table({ project, type, items, search, onOpen, edit }: {
-  project: Project; type?: ItemTypeDef; items: Item[]; search: string;
-  onOpen: (id: string) => void; edit: (op: EditOp) => Promise<void>;
-}) {
-  const attrs = Object.keys(type?.attributes ?? {});
-  const columns = `18px 80px minmax(180px, 1fr) ${attrs.map(() => '118px').join(' ')} 1fr`;
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [dropOn, setDropOn] = useState<{ id: string | null; group: string } | null>(null);
-  const link = groupingLink(project, type);
-  const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
-
-  const groups = useMemo(() => {
-    if (!link) return [{ key: '', header: null as Item | null, items }];
-    const out = new Map<string, { header: Item | null; items: Item[] }>();
-    for (const item of items) {
-      const to = item.links.find((l) => l.role === link.key)?.to ?? '';
-      const g = out.get(to) ?? { header: byId.get(to) ?? null, items: [] };
-      g.items.push(item);
-      out.set(to, g);
-    }
-    return [...out.entries()].map(([key, g]) => ({ key, ...g }));
-  }, [items, link, byId]);
-
-  /** Dropping reorders within the module. Dropping into a different group also
-   *  reassigns the grouping link, so dragging a need onto another stakeholder
-   *  moves it and changes who raised it, in one write. */
-  const drop = (beforeId: string | null, groupKey: string) => {
-    const id = dragId;
-    setDragId(null);
-    setDropOn(null);
-    if (!id || id === beforeId) return;
-    const dragged = project.items.find((i) => i.id === id);
-    const currentGroup = link ? dragged?.links.find((l) => l.role === link.key)?.to ?? '' : '';
-    const setLink = link && groupKey !== currentGroup ? { role: link.key, to: groupKey } : undefined;
-    void edit({ op: 'reorder', id, beforeId, setLink });
-  };
-
-  return (
-    <div className="table">
-      <div className="headrow" style={{ gridTemplateColumns: columns }}>
-        <div />
-        <div>ID</div>
-        <div>Title</div>
-        {attrs.map((a) => <div key={a}>{a}</div>)}
-        <div>Description</div>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="emptystate">
-          {search ? `No ${type?.plural.toLowerCase()} match your search.` : `No ${type?.plural.toLowerCase()} yet.`}
-        </div>
-      ) : (
-        groups.map((group) => (
-          <div key={group.key}>
-            {link && (
-              <div
-                className={`group${dropOn?.group === group.key && dropOn.id === null ? ' drop-into' : ''}`}
-                onDragOver={(e) => { if (!dragId) return; e.preventDefault(); setDropOn({ id: group.items[0]?.id ?? null, group: group.key }); }}
-                onDrop={(e) => { e.preventDefault(); drop(group.items[0]?.id ?? null, group.key); }}
-              >
-                <span className="name">{group.header?.title ?? 'Unassigned'}</span>
-                {group.header?.attributes.type != null && <Badge value={String(group.header.attributes.type)} />}
-                <span className="count">{group.items.length}</span>
-                <span className="rule" />
-              </div>
-            )}
-            {group.items.map((item) => (
-              <button key={item.id}
-                className={`row${dragId === item.id ? ' dragging' : ''}${dropOn?.id === item.id ? ' drop-before' : ''}`}
-                style={{ gridTemplateColumns: columns }}
-                draggable
-                onDragStart={(e) => { setDragId(item.id); e.dataTransfer.effectAllowed = 'move'; }}
-                onDragEnd={() => { setDragId(null); setDropOn(null); }}
-                onDragOver={(e) => { if (!dragId || dragId === item.id) return; e.preventDefault(); setDropOn({ id: item.id, group: group.key }); }}
-                onDrop={(e) => { e.preventDefault(); drop(item.id, group.key); }}
-                onClick={() => onOpen(item.id)}>
-                <span className="grip"><Icon name="grip" size={13} /></span>
-                <span className="id">{item.number}</span>
-                <span className="name">{item.title}</span>
-                {attrs.map((a) => (
-                  <span key={a}>
-                    {item.attributes[a] != null && <Badge value={String(item.attributes[a])} />}
-                  </span>
-                ))}
-                <span className="desc">{item.description.replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ')}</span>
-              </button>
-            ))}
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
-
 function Drawer({ item, project, edit, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<void>; onClose: () => void;
 }) {
@@ -295,7 +220,8 @@ function Drawer({ item, project, edit, onClose }: {
 
   const attrs = Object.entries(typeDef?.attributes ?? {});
   const enums = attrs.filter(([, d]) => d.type === 'enum');
-  const rest = attrs.filter(([, d]) => d.type !== 'enum');
+  const dates = attrs.filter(([, d]) => d.type === 'date');
+  const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date');
   const linkTypes = Object.values(project.schema.linkTypes).filter((l) => acceptsFrom(l, item.type));
 
   return (
@@ -353,6 +279,18 @@ function Drawer({ item, project, edit, onClose }: {
               </select>
             </div>
           ))}
+
+          {dates.length > 0 && (
+            <div className="grid2">
+              {dates.map(([name, def]) => (
+                <div className="field" key={name}>
+                  <label>{name}{!def.required && <span className="hint"> (optional)</span>}</label>
+                  <input type="date" value={String(item.attributes[name] ?? '')}
+                    onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
+                </div>
+              ))}
+            </div>
+          )}
 
           {rest.map(([name, def]) => (
             <div className="field" key={name}>

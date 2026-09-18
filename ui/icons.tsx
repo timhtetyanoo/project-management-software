@@ -23,10 +23,31 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M10 4.5v11M5.5 11 10 15.5 14.5 11" /></svg>;
     case 'swap':
       return <svg {...p}><path d="M4 7.5h9M10.5 5 13 7.5 10.5 10M16 12.5H7M9.5 10 7 12.5 9.5 15" /></svg>;
+    case 'filter':
+      return <svg {...p}><path d="M3.5 5h13l-5 5.6v4.2l-3 1.7v-5.9Z" /></svg>;
+    case 'columns':
+      return <svg {...p}><rect x="3.5" y="4.5" width="13" height="11" rx="1.6" /><path d="M8 4.5v11M12.5 4.5v11" /></svg>;
+    case 'check':
+      return <svg {...p} strokeWidth={2.2}><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>;
+    case 'asc':
+      return <svg {...p}><path d="M10 15V5M6.5 8.5 10 5l3.5 3.5" /></svg>;
+    case 'desc':
+      return <svg {...p}><path d="M10 5v10M6.5 11.5 10 15l3.5-3.5" /></svg>;
     case 'folder':
       return <svg {...p}><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h3l1.5 2h6.5A1.5 1.5 0 0 1 17 8.5v6A1.5 1.5 0 0 1 15.5 16h-11A1.5 1.5 0 0 1 3 14.5Z" /></svg>;
     case 'grip':
-      return <svg {...p}><circle cx="8" cy="6" r="1" /><circle cx="8" cy="10" r="1" /><circle cx="8" cy="14" r="1" /><circle cx="12" cy="6" r="1" /><circle cx="12" cy="10" r="1" /><circle cx="12" cy="14" r="1" /></svg>;
+      // The conventional 2x3 dot drag handle. Filled, not stroked: at this size
+      // a stroked circle reads as a blob.
+      return (
+        <svg width={size} height={size} viewBox="0 0 20 20" fill="currentColor" stroke="none">
+          {[6, 10, 14].map((y) => (
+            <g key={y}>
+              <circle cx="7.5" cy={y} r="1.15" />
+              <circle cx="12.5" cy={y} r="1.15" />
+            </g>
+          ))}
+        </svg>
+      );
     case 'mark':
       return <svg {...p} strokeWidth={1.8}><path d="M10 4.2 15.2 10 10 15.8 4.8 10Z" /></svg>;
     default:

@@ -7,7 +7,7 @@ export const SCHEMA_PATH = join('.pmt', 'schema.yaml');
 
 /** Keys an item's yaml block always has, which a type may therefore not
  *  declare as an attribute or a link role. */
-export const RESERVED_KEYS = new Set(['id']);
+export const RESERVED_KEYS = new Set(['id', 'ref']);
 
 export class SchemaError extends Error {}
 

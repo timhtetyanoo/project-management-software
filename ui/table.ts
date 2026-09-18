@@ -1,0 +1,88 @@
+import type { AttributeDef, Item, ItemTypeDef } from '../src/core/types.ts';
+
+export interface Column {
+  key: string;
+  label: string;
+  kind: 'ref' | 'title' | 'description' | 'attribute';
+  attr?: AttributeDef;
+  width: string;
+}
+
+/** Columns come from the schema: id, title, one per attribute, description.
+ *  Nothing is named here, so a new attribute shows up as a column for free. */
+export function columnsFor(type?: ItemTypeDef): Column[] {
+  if (!type) return [];
+  return [
+    { key: 'id', label: 'ID', kind: 'ref', width: '84px' },
+    { key: 'title', label: 'Title', kind: 'title', width: 'minmax(180px, 1.3fr)' },
+    ...Object.entries(type.attributes).map(([name, attr]): Column => ({
+      key: name,
+      label: name,
+      kind: 'attribute',
+      attr,
+      width: attr.type === 'date' ? '116px' : '112px',
+    })),
+    { key: 'description', label: 'Description', kind: 'description', width: 'minmax(120px, 1fr)' },
+  ];
+}
+
+export interface View {
+  sort: { key: string; dir: 'asc' | 'desc' } | null;
+  hidden: string[];
+  /** Enum attribute name → the values kept. An absent or empty list keeps all. */
+  filters: Record<string, string[]>;
+  grouped: boolean;
+}
+
+export const DEFAULT_VIEW: View = { sort: null, hidden: [], filters: {}, grouped: true };
+
+export function valueOf(item: Item, column: Column): string {
+  switch (column.kind) {
+    case 'ref': return String(item.ref);
+    case 'title': return item.title;
+    case 'description': return item.description.replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ').trim();
+    default: {
+      const raw = item.attributes[column.key] ?? column.attr?.default;
+      return raw == null ? '' : String(raw);
+    }
+  }
+}
+
+export function applyFilters(items: Item[], filters: Record<string, string[]>, columns: Column[]): Item[] {
+  const active = Object.entries(filters).filter(([, values]) => values.length > 0);
+  if (active.length === 0) return items;
+  return items.filter((item) =>
+    active.every(([key, values]) => {
+      const column = columns.find((c) => c.key === key);
+      return column ? values.includes(valueOf(item, column)) : true;
+    }));
+}
+
+/** Sorting is presentational — it never writes. An enum sorts by the order its
+ *  values are declared in the schema, so MoSCoW runs must → won't rather than
+ *  alphabetically. Blanks always sort last, in both directions. */
+export function sortItems(items: Item[], view: View, columns: Column[]): Item[] {
+  if (!view.sort) return items;
+  const column = columns.find((c) => c.key === view.sort!.key);
+  if (!column) return items;
+  const sign = view.sort.dir === 'asc' ? 1 : -1;
+
+  const rank = (item: Item): number | string => {
+    const value = valueOf(item, column);
+    if (column.kind === 'ref') return item.ref;
+    if (column.attr?.type === 'enum' && column.attr.values) {
+      const at = column.attr.values.indexOf(value);
+      return at < 0 ? column.attr.values.length : at;
+    }
+    if (column.attr?.type === 'number') return Number(value) || 0;
+    return value.toLowerCase();
+  };
+
+  return [...items].sort((a, b) => {
+    const [x, y] = [rank(a), rank(b)];
+    const [xs, ys] = [valueOf(a, column) === '', valueOf(b, column) === ''];
+    if (xs !== ys) return xs ? 1 : -1;
+    if (typeof x === 'number' && typeof y === 'number') return (x - y) * sign;
+    return String(x).localeCompare(String(y)) * sign;
+  });
+}

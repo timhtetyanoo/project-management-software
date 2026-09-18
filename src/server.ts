@@ -56,7 +56,10 @@ function applyEdit(body: any): { id?: string } {
     case 'create': return { id: createItem(projectPath, body.itemType, body.afterId) };
     case 'delete': deleteItem(projectPath, body.id); return {};
     case 'move':   moveItem(projectPath, body.id, body.delta); return { id: body.id };
-    case 'reorder': reorderItem(projectPath, body.id, body.beforeId ?? null, body.setLink); return { id: body.id };
+    case 'reorder':
+      reorderItem(projectPath, body.id,
+        { beforeId: body.beforeId ?? null, afterId: body.afterId ?? null }, body.setLink);
+      return { id: body.id };
     case 'rename': return { id: renameItem(projectPath, body.id, body.to) };
     case 'open': {
       const next = resolve(String(body.path ?? ''));

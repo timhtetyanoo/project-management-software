@@ -48,6 +48,7 @@ export function parseModule(
     if (item) items.push(item);
   }
 
+  assignRefs(items, typeDef);
   return { itemType, name, preamble, items, diagnostics };
 }
 
@@ -117,12 +118,16 @@ function readItem(
     return null;
   }
 
+  const ref = typeof fields.ref === 'number' && Number.isInteger(fields.ref) && fields.ref > 0
+    ? fields.ref
+    : 0; // 0 means unallocated; assignRefs gives it one.
+
   const description = (block ? section.content.replace(block[0], '') : section.content).trim();
 
   const links: TraceLink[] = [];
   const attributes: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (key === 'id') continue;
+    if (key === 'id' || key === 'ref') continue;
     if (typeDef && key in typeDef.attributes) {
       attributes[key] = value;
     } else {
@@ -145,10 +150,22 @@ function readItem(
     description,
     attributes,
     links,
-    number: typeDef ? `${typeDef.label}-${position + 1}` : String(position + 1),
+    ref,
+    number: '',
     position,
     line: section.line,
   };
+}
+
+/** Give a ref to any item that lacks one, continuing above the highest already
+ *  in the module so an existing number is never reused. Hand-written items get
+ *  numbered on their first save, since the serializer always writes `ref`. */
+function assignRefs(items: Item[], typeDef: ItemTypeDef | undefined): void {
+  let next = items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
+  for (const item of items) {
+    if (item.ref === 0) item.ref = next++;
+    item.number = typeDef ? `${typeDef.label}-${item.ref}` : String(item.ref);
+  }
 }
 
 function countLines(s: string): number {
