@@ -7,6 +7,8 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><circle cx="10" cy="6.5" r="3" /><path d="M4 16.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8" /></svg>;
     case 'need':
       return <svg {...p}><circle cx="10" cy="10" r="6.2" /></svg>;
+    case 'concept':
+      return <svg {...p}><circle cx="6.5" cy="7" r="2.6" /><circle cx="13.5" cy="13" r="2.6" /><path d="M8.6 8.9 11.4 11.1" /></svg>;
     case 'item':
       return <svg {...p}><rect x="4" y="4" width="12" height="12" rx="2.5" /></svg>;
     case 'search':

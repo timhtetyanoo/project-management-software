@@ -21,7 +21,7 @@ const acceptsTo = (l: LinkTypeDef, target: string, from: string) =>
 
 /** Icons are per item type, chosen by key with a generic fallback, so a new
  *  type in the schema still renders. */
-const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need' };
+const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need', concept: 'concept' };
 
 /** How each table is being looked at — sort, hidden columns, filters — is a
  *  per-viewer convenience, not project data, so it stays in the browser and

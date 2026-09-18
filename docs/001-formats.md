@@ -58,7 +58,7 @@ declared for its type in the schema — nothing is hardcoded in the engine,
 still a placeholder, then frozen, so links hold. `ref` is the stable number the
 UI shows as `N-2`.
 
-## The two item types so far
+## The item types so far
 
 **Stakeholder** — `id`, title, `type`, description.
 
@@ -70,8 +70,18 @@ user). It lives in the item's yaml block, so it doesn't collide with the module'
 **Need** — `id`, title, `status`, `priority`, `originator`, description.
 
 `status` is `draft` · `reviewed` · `approved` · `deprecated`; `priority` is MoSCoW;
-`originator` is the trace link to the stakeholder who raised the need, and is
-required — a need nobody holds is a defect worth reporting.
+`registered` and `expires` are dates; `originator` is the trace link to the
+stakeholder who raised the need, and is required — a need nobody holds is a
+defect worth reporting.
+
+**Concept** — `id`, title, description.
+
+A term in the project's domain vocabulary. No attributes and no links yet; both
+are expected to come, since concepts are meant to be linked to one another and
+shown as a diagram as well as a list.
+
+Adding this type took no engine change at all — five lines of schema and a module
+file — which is the open-ontology decision (§4.1 of the brainstorm) paying off.
 
 ## Numbers are fixed; order is presentational
 

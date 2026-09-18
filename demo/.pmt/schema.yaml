@@ -35,6 +35,12 @@ item-types:
       expires:
         type: date
 
+  concept:
+    name: Concept
+    plural: Concepts
+    module: concepts.md
+    label: C
+
 link-types:
   originator:
     name: Originator
