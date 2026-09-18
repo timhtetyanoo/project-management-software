@@ -1,0 +1,149 @@
+import { parse as parseYaml } from 'yaml';
+import type { Diagnostic, Item, ItemTypeDef, TraceLink } from './types.ts';
+
+const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
+const YAML_BLOCK = /^```ya?ml\r?\n([\s\S]*?)\r?\n```[ \t]*$/m;
+const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
+
+export interface ParsedModule {
+  itemType: string;
+  /** The module's display name from frontmatter. */
+  name?: string;
+  items: Item[];
+  diagnostics: Diagnostic[];
+}
+
+/** Parse one module file. Knows the file shape, not the schema — unknown
+ *  attributes and unresolved links are checked later, against the schema. */
+export function parseModule(
+  source: string,
+  moduleFile: string,
+  typeDef: ItemTypeDef | undefined,
+): ParsedModule {
+  const diagnostics: Diagnostic[] = [];
+  const text = source.replace(/\r\n/g, '\n');
+
+  const fm = text.match(FRONTMATTER);
+  let itemType = typeDef?.key ?? '';
+  let name: string | undefined;
+  if (fm) {
+    const front = (parseYaml(fm[1]) ?? {}) as Record<string, any>;
+    if (front['item-type']) itemType = String(front['item-type']);
+    if (front.module) name = String(front.module);
+  } else {
+    diagnostics.push({ severity: 'error', module: moduleFile, line: 1, message: 'Module has no frontmatter, so its item type is unknown.' });
+  }
+
+  const bodyStart = fm ? fm[0].length : 0;
+  const lineOffset = countLines(text.slice(0, bodyStart));
+  const body = text.slice(bodyStart);
+
+  const items: Item[] = [];
+  for (const section of splitSections(body, lineOffset)) {
+    const item = readItem(section, itemType, typeDef, moduleFile, items.length, diagnostics);
+    if (item) items.push(item);
+  }
+
+  return { itemType, name, items, diagnostics };
+}
+
+interface Section {
+  title: string;
+  content: string;
+  line: number;
+}
+
+/** Split a module body on `##` headings. Anything before the first heading is
+ *  module-level prose and is ignored. */
+function splitSections(body: string, lineOffset: number): Section[] {
+  const lines = body.split('\n');
+  const sections: Section[] = [];
+  let current: Section | null = null;
+  let inFence = false;
+
+  lines.forEach((line, i) => {
+    if (/^\s*```/.test(line)) inFence = !inFence;
+    const heading = !inFence && /^##\s+(.*\S)\s*$/.exec(line);
+    if (heading) {
+      if (current) sections.push(current);
+      current = { title: heading[1], content: '', line: lineOffset + i + 1 };
+    } else if (current) {
+      current.content += line + '\n';
+    }
+  });
+  if (current) sections.push(current);
+  return sections;
+}
+
+function readItem(
+  section: Section,
+  itemType: string,
+  typeDef: ItemTypeDef | undefined,
+  moduleFile: string,
+  position: number,
+  diagnostics: Diagnostic[],
+): Item | null {
+  const block = section.content.match(YAML_BLOCK);
+  let fields: Record<string, any> = {};
+  if (block) {
+    try {
+      fields = (parseYaml(block[1]) ?? {}) as Record<string, any>;
+    } catch (err) {
+      diagnostics.push({
+        severity: 'error', module: moduleFile, line: section.line,
+        message: `"${section.title}" has a yaml block that does not parse: ${(err as Error).message}`,
+      });
+    }
+  } else {
+    diagnostics.push({
+      severity: 'error', module: moduleFile, line: section.line,
+      message: `"${section.title}" has no yaml block, so it has no id.`,
+    });
+  }
+
+  const id = typeof fields.id === 'string' ? fields.id.trim() : '';
+  if (!id) {
+    diagnostics.push({
+      severity: 'error', module: moduleFile, line: section.line,
+      message: `"${section.title}" has no id.`,
+    });
+    return null;
+  }
+
+  const description = (block ? section.content.replace(block[0], '') : section.content).trim();
+
+  const links: TraceLink[] = [];
+  const attributes: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (key === 'id') continue;
+    if (typeDef && key in typeDef.attributes) {
+      attributes[key] = value;
+    } else {
+      // Not a declared attribute, so read it as a trace link. Whether the role
+      // actually exists is the schema check's business, not the parser's.
+      for (const target of Array.isArray(value) ? value : [value]) {
+        if (target != null) links.push({ role: key, to: String(target), where: 'yaml' });
+      }
+    }
+  }
+
+  for (const match of description.matchAll(INLINE_LINK)) {
+    links.push({ role: match[1], to: match[2], where: 'inline' });
+  }
+
+  return {
+    id,
+    type: itemType,
+    title: section.title,
+    description,
+    attributes,
+    links,
+    number: typeDef ? `${typeDef.label}-${position + 1}` : String(position + 1),
+    position,
+    line: section.line,
+  };
+}
+
+function countLines(s: string): number {
+  return s === '' ? 0 : s.split('\n').length - 1;
+}

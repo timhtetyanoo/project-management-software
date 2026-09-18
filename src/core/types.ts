@@ -1,0 +1,91 @@
+/** The vocabulary here follows docs/002-terminology.md: items, modules,
+ *  attributes, trace links, link types. Nothing in this file knows what a
+ *  "need" or a "stakeholder" is — that lives in a project's schema. */
+
+export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool';
+
+export interface AttributeDef {
+  type: AttributeKind;
+  values?: string[];
+  default?: unknown;
+  required?: boolean;
+}
+
+export interface ItemTypeDef {
+  key: string;
+  name: string;
+  plural: string;
+  module: string;
+  label: string;
+  attributes: Record<string, AttributeDef>;
+}
+
+export interface LinkTypeDef {
+  key: string;
+  name: string;
+  /** Name of the computed incoming link, shown on the target item. */
+  inverse?: string;
+  from: string[] | '*';
+  to: string[] | '*' | 'same-type';
+  cardinality: 'one' | 'many';
+  required: boolean;
+}
+
+export interface Schema {
+  version: number;
+  project: { name: string; description?: string };
+  itemTypes: Record<string, ItemTypeDef>;
+  linkTypes: Record<string, LinkTypeDef>;
+}
+
+/** A trace link as authored. `where` records which surface it came from — the
+ *  yaml block or the description — purely so the UI can show it; the graph
+ *  treats them identically. */
+export interface TraceLink {
+  role: string;
+  to: string;
+  where: 'yaml' | 'inline';
+}
+
+export interface Item {
+  id: string;
+  type: string;
+  /** The `##` heading. */
+  title: string;
+  /** The markdown body under the heading. */
+  description: string;
+  attributes: Record<string, unknown>;
+  links: TraceLink[];
+  /** Computed from position in the module — never stored. */
+  number: string;
+  position: number;
+  /** 1-based line of the item's heading in its module, for error messages. */
+  line: number;
+}
+
+export type Severity = 'error' | 'warning';
+
+export interface Diagnostic {
+  severity: Severity;
+  message: string;
+  /** Module file the problem is in, relative to the project root. */
+  module?: string;
+  line?: number;
+  itemId?: string;
+}
+
+export interface IncomingLink {
+  role: string;
+  /** The inverse role name, if the schema gave the link type one. */
+  inverse?: string;
+  from: string;
+}
+
+export interface Project {
+  root: string;
+  schema: Schema;
+  items: Item[];
+  /** Computed incoming trace links, keyed by target item id. */
+  incoming: Record<string, IncomingLink[]>;
+  diagnostics: Diagnostic[];
+}
