@@ -13,8 +13,8 @@ item-types:
     attributes:
       type:
         type: enum
-        values: [user, operator, owner, regulator, maintainer]
-        default: user
+        values: [primary, secondary]
+        default: primary
 
   need:
     name: Need

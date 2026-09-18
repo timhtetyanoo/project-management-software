@@ -67,6 +67,15 @@ Do **not** call this "staleness", "freshness" or "drift".
 - **Verification method** — Test · Analysis · Inspection · Demonstration. The
   standard four; use exactly these.
 
+## Stakeholder classification
+
+- **Primary** — directly uses the system, or is directly affected by it.
+- **Secondary** — involved with or affected by the system, but not a direct user.
+
+The fuller classical taxonomy (Sharp, Finkelstein & Galal) also has *tertiary*
+(affected by outcomes but never interacts) and *facilitating* (builds or maintains
+it). Add them only if a project needs the distinction.
+
 ## Attribute values
 
 - **Status:** `draft` · `reviewed` · `approved` · `deprecated`.

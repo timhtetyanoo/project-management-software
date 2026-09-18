@@ -7,7 +7,7 @@ module: Stakeholders
 
 ```yaml
 id: skipper
-type: user
+type: primary
 ```
 
 Operates a vessel on the Tuevaart canal and needs to get through the lock. Ranges
@@ -18,7 +18,7 @@ the lock's controls.
 
 ```yaml
 id: lock-operator
-type: operator
+type: primary
 ```
 
 Works the lock from the control cabin, often for hours at a stretch and in poor
@@ -29,7 +29,7 @@ controls permit.
 
 ```yaml
 id: waterway-authority
-type: owner
+type: secondary
 ```
 
 Owns the lock and answers for canal throughput and for incidents. Cares about the
@@ -39,7 +39,7 @@ lock's availability and its safety record, not about its controls.
 
 ```yaml
 id: safety-inspector
-type: regulator
+type: secondary
 ```
 
 Certifies the lock for operation and re-inspects periodically. Needs evidence that
@@ -49,7 +49,7 @@ the interlocks cannot be defeated, not an assurance that they usually work.
 
 ```yaml
 id: maintenance-engineer
-type: maintainer
+type: primary
 ```
 
 Services gates, valves and the control system, usually on a scheduled outage but

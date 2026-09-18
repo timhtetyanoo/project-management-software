@@ -56,9 +56,10 @@ type in the schema — nothing is hardcoded in the engine, `status` included.
 
 **Stakeholder** — `id`, title, `type`, description.
 
-`type` is the kind of stakeholder: `user` · `operator` · `owner` · `regulator` ·
-`maintainer`. It lives in the item's yaml block, so it doesn't collide with the
-module's `item-type`.
+`type` is the stakeholder's classification: `primary` (directly uses or is directly
+affected by the system) or `secondary` (affected or involved, but not a direct
+user). It lives in the item's yaml block, so it doesn't collide with the module's
+`item-type` in frontmatter.
 
 **Need** — `id`, title, `status`, `priority`, `originator`, description.
 
@@ -117,8 +118,8 @@ item-types:
     attributes:
       type:
         type: enum
-        values: [user, operator, owner, regulator, maintainer]
-        default: user
+        values: [primary, secondary]
+        default: primary
 
   need:
     name: Need
