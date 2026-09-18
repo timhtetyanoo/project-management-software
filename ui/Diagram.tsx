@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Item, ItemTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 
@@ -43,8 +43,26 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const stored = project.layouts[type.key] ?? {};
+  const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
+
+  // Where a box was just dropped, held until the saved layout catches up.
+  // Without this the box renders from the server's copy the instant the gesture
+  // ends and snaps back to where it started for one round trip.
+  const [dropped, setDropped] = useState<Record<string, Point>>({});
+
+  useEffect(() => {
+    setDropped((prev) => {
+      const next: Record<string, Point> = {};
+      let stale = false;
+      for (const [id, p] of Object.entries(prev)) {
+        const saved = stored[id];
+        if (saved && saved.x === p.x && saved.y === p.y) stale = true;
+        else next[id] = p;
+      }
+      return stale ? next : prev;
+    });
+  }, [stored]);
 
   // While a box is being dragged its position is local, so the pointer stays
   // glued to it; the move is written once, on release.
@@ -56,7 +74,9 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   const [dragging, setDragging] = useState<{ id: string; at: Point } | null>(null);
 
   const positionOf = (item: Item): Point =>
-    dragging && dragging.id === item.id ? dragging.at : placed[item.id];
+    dragging && dragging.id === item.id
+      ? dragging.at
+      : dropped[item.id] ?? placed[item.id];
 
   const onPointerDown = useCallback((e: React.PointerEvent, item: Item) => {
     if (e.button !== 0) return;
@@ -98,6 +118,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
     const at = { x: Math.max(0, snap(d.at.x)), y: Math.max(0, snap(d.at.y)) };
     if (at.x !== d.from.x || at.y !== d.from.y) {
+      setDropped((prev) => ({ ...prev, [d.id]: at }));
       void edit({ op: 'position', id: d.id, x: at.x, y: at.y });
     }
   }, [edit]);
@@ -119,12 +140,12 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     let right = 900;
     let bottom = 600;
     for (const item of items) {
-      const p = placed[item.id];
+      const p = dropped[item.id] ?? placed[item.id];
       right = Math.max(right, p.x + NODE_W + 160);
       bottom = Math.max(bottom, p.y + 300);
     }
     return { width: right, height: bottom };
-  }, [items, placed]);
+  }, [items, placed, dropped]);
 
   return (
     <div className="canvas" onMouseDown={(e) => { if (e.target === e.currentTarget) onSelect(null); }}>
