@@ -3,9 +3,9 @@
 *Terminology follows [002-terminology.md](002-terminology.md): items, modules,
 attributes, trace links, link types.*
 
-**Supersedes the first draft.** That draft had one `.md` per item, which
-dragged in a fractional-index `order` field, filename-vs-id sync, rename
-detection and alias machinery. One file *per type* deletes all of it.
+**Supersedes the first draft.** That draft had one `.md` per item, which dragged in
+a fractional-index `order` attribute, filename/id sync, rename detection and alias
+machinery. One file *per item type* deletes all of it.
 
 ## The shape
 
@@ -16,9 +16,10 @@ demo/
   needs.md
 ```
 
-One markdown file per item type. Every **item** is a `##` section in it.
+One markdown file — a **module** — per item type. Every **item** is a `##` section
+in it.
 
-## An item type file
+## A module
 
 ````markdown
 ---
@@ -30,56 +31,74 @@ module: Needs
 
 ```yaml
 id: laden-barge-passage
-originator: canal-skipper
+status: approved
 priority: must
+originator: skipper
 ```
 
-Skippers need to move laden vessels between the upper and lower reaches,
-which sit at different levels.
-
-## Safe operation under load
-
-```yaml
-id: safe-operation
-originator: lock-operator
-priority: must
-```
-
-...
+Commercial traffic is the reason the canal earns its keep, and a laden barge
+sits considerably deeper than a leisure craft.
 ````
 
 - **File frontmatter** declares the item type and the module's display name.
-- **`##` heading** is the item's title. Free prose, change it whenever.
-- **A fenced `yaml` block** directly under the heading holds the `id`, the item's
-  trace links, and its attributes. `status` is standard on every item
-  (`draft` · `reviewed` · `approved` · `deprecated`) and defaults to `draft` when
-  absent, so it only appears where it isn't `draft`. Fenced because it's unambiguous to parse, trivial to hand-edit, and
-  renders harmlessly in any markdown viewer.
-- **Everything after it, until the next `##`**, is the body.
+- **The `##` heading is the item's title.** Free prose, change it whenever —
+  nothing points at it. Not repeated in the yaml block.
+- **The fenced `yaml` block** directly under the heading holds `id`, the item's
+  trace links, and its attributes.
+- **Everything after it, until the next `##`, is the item's description.** Plain
+  markdown. There is no `description:` attribute; prose is written once, in the
+  body.
+
+`id` is the only universal key. Everything else an item carries is declared for its
+type in the schema — nothing is hardcoded in the engine, `status` included.
+
+## The two item types so far
+
+**Stakeholder** — `id`, title, `type`, description.
+
+`type` is the kind of stakeholder: `user` · `operator` · `owner` · `regulator` ·
+`maintainer`. It lives in the item's yaml block, so it doesn't collide with the
+module's `item-type`.
+
+**Need** — `id`, title, `status`, `priority`, `originator`, description.
+
+`status` is `draft` · `reviewed` · `approved` · `deprecated`; `priority` is MoSCoW;
+`originator` is the trace link to the stakeholder who raised the need, and is
+required — a need nobody holds is a defect worth reporting.
 
 ## Order is document order
 
-There is no `order` field. An item's position in the file *is* its order, and
-its number (`N-1`, `N-2`) is derived from that position at render time.
+There is no `order` attribute. An item's position in its module *is* its order, and
+its number (`N-1`, `N-2`) is **computed** from that position at render time.
 
-Reordering is moving a block. The numbers recompute. Nothing breaks, because links
-point at `id`, never at the number.
+Reordering is moving a block. The numbers recompute. Nothing breaks, because trace
+links point at `id`, never at the number.
 
-This is the whole point of the change — it's the Throughline limitation (§13 of the
-brainstorm) solved by removing a mechanism rather than adding one.
+This is the Throughline limitation (brainstorm §13) solved by removing a mechanism
+rather than adding one.
 
 ## Trace links
 
 In the yaml block, keyed by link role:
 
 ```yaml
-originator: canal-skipper        # cardinality: one  → scalar
+originator: skipper              # cardinality: one  → scalar
 refines: [passage-between-reaches] # cardinality: many → list
 ```
 
-Or inline in the body, where the reasoning is: `[[refines:passage-between-reaches]]`.
+Or inline in the description, where the reasoning is:
 
-Both compile to the same graph. Targets are always `id`s.
+```markdown
+A lock that only passes shallow vessels does not solve
+[[refines:passage-between-reaches]] for the traffic that matters.
+```
+
+Both compile to the same graph; nothing downstream distinguishes them. The yaml
+block is for structural links, inline is for links that belong to a sentence.
+Targets are always `id`s, never computed numbers — a link must survive a reorder.
+
+Incoming links (`raised`, the inverse of `originator`) are **computed**, never
+written to disk.
 
 ## `.pmt/schema.yaml`
 
@@ -92,41 +111,60 @@ project:
 item-types:
   stakeholder:
     name: Stakeholder
+    plural: Stakeholders
     module: stakeholders.md
     label: SH
+    attributes:
+      type:
+        type: enum
+        values: [user, operator, owner, regulator, maintainer]
+        default: user
+
   need:
     name: Need
+    plural: Needs
     module: needs.md
     label: N
     attributes:
-      priority: { type: enum, values: [must, should, could, wont], default: should }
+      status:
+        type: enum
+        values: [draft, reviewed, approved, deprecated]
+        default: draft
+      priority:
+        type: enum
+        values: [must, should, could, wont]
+        default: should
 
 link-types:
   originator:
+    name: Originator
+    inverse: raised
     from: [need]
-    to:   [stakeholder]
+    to: [stakeholder]
     cardinality: one
-    inverse: holds
+    required: true
 ```
 
-The engine knows item types, attributes and link types — never "need". Adding an item
-type is editing this file, not the app.
+The engine knows item types, attributes and link types — never "need". Adding an
+item type is editing this file, not the app.
+
+Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool`.
+Deliberately small; anything richer wants to be a linked item, not an attribute.
 
 ## Deliberately not doing
 
-- No `order` field — document order.
+- No `order` attribute — document order.
 - No per-item filenames, so no rename detection, no aliases, no id/filename sync.
-- No out-of-band edit recovery. The app is the interface.
+- No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.
 
 ## Reserved, not built
 
-`.pmt/baseline.yaml` — what each trace link was last cleared against, so links
-can be flagged **suspect** when their upstream item changes. No format decision here
-may make it impossible; nothing else about it is v1's problem.
+`.pmt/baseline.yaml` — what each trace link was last cleared against, so a link can
+be flagged **suspect** when its upstream item changes. No format decision here may
+make it impossible; nothing else about it is v1's problem.
 
 ## Scaling escape hatch
 
-Type is declared in the file's frontmatter, not its filename. If one type ever
-outgrows one file, `requirements/*.md` across several files works with no format
-change. Costs nothing to leave open.
+Item type is declared in the module's frontmatter, not its filename. If one type
+ever outgrows one file, splitting it across several costs no format change.
