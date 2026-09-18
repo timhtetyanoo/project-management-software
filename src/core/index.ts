@@ -3,6 +3,11 @@ export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo } from './
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule, slugify } from './serialize.ts';
-export { updateItem, createItem, deleteItem, moveItem, renameItem } from './edit.ts';
+export { updateItem, createItem, deleteItem, moveItem, reorderItem, renameItem } from './edit.ts';
+export { readConfig, writeConfig, rememberProject } from './config.ts';
+export { browse, isProject } from './browse.ts';
+export { initProject, listPresets } from './init.ts';
 export type { ItemPatch } from './edit.ts';
+export type { AppConfig } from './config.ts';
+export type { DirEntry, Listing } from './browse.ts';
 export type * from './types.ts';

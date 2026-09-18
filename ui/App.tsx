@@ -2,14 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Diagnostic, Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
+import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 
-type Payload = { ok: true; project: Project } | { ok: false; error: string };
+type Payload =
+  | { ok: true; project: Project; path: string; recent: string[] }
+  | { ok: false; error: string; path: string; recent: string[] };
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
   | { op: 'create'; itemType: string; afterId?: string }
   | { op: 'delete'; id: string }
   | { op: 'move'; id: string; delta: number }
-  | { op: 'rename'; id: string; to: string };
+  | { op: 'reorder'; id: string; beforeId: string | null; setLink?: { role: string; to: string } }
+  | { op: 'rename'; id: string; to: string }
+  | { op: 'open'; path: string }
+  | { op: 'init'; path: string; name: string };
 
 const acceptsFrom = (l: LinkTypeDef, t: string) => l.from === '*' || l.from.includes(t);
 const acceptsTo = (l: LinkTypeDef, target: string, from: string) =>
@@ -19,12 +25,16 @@ const acceptsTo = (l: LinkTypeDef, target: string, from: string) =>
  *  type in the schema still renders. */
 const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need' };
 
+/** Browsing starts one level up from the open project, so its siblings show. */
+const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
+
 export function App() {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [typeKey, setTypeKey] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
 
   const reload = useCallback(async () => {
     setPayload(await (await fetch('/api/project')).json());
@@ -55,6 +65,7 @@ export function App() {
     if (op.op === 'create' && body.id) setOpenId(body.id);
     if (op.op === 'rename' && body.id) setOpenId(body.id);
     if (op.op === 'delete') setOpenId(null);
+    if (op.op === 'open' || op.op === 'init') { setOpenId(null); setTypeKey(null); setPicker(null); }
     setPayload(body);
   }, []);
 
@@ -65,7 +76,23 @@ export function App() {
   }, []);
 
   if (!payload) return <div className="fatal">Loading…</div>;
-  if (!payload.ok) return <div className="fatal"><h2>Could not load the project</h2><pre>{payload.error}</pre></div>;
+
+  if (!payload.ok) {
+    return (
+      <>
+        <div className="fatal">
+          <h2>Could not load the project</h2>
+          <pre>{payload.error}</pre>
+          <button className="primary" onClick={() => setPicker('open')}>Open another project</button>
+        </div>
+        {picker === 'open' && (
+          <FolderPicker mode="open" start={parentOf(payload.path)}
+            onPick={(path) => void edit({ op: 'open', path })}
+            onClose={() => setPicker(null)} />
+        )}
+      </>
+    );
+  }
 
   const project = payload.project;
   const types = Object.values(project.schema.itemTypes);
@@ -96,13 +123,14 @@ export function App() {
             </button>
           ))}
         </nav>
-        <div className="projcard">
+        <button className="projcard" onClick={() => setPicker('menu')} title={payload.path}>
           <span className="swatch" />
-          <span>
+          <span style={{ minWidth: 0 }}>
             <div className="name">{project.schema.project.name}</div>
-            <div className="meta">{project.items.length} items</div>
+            <div className="meta">local files</div>
           </span>
-        </div>
+          <span className="chev"><Icon name="swap" size={15} /></span>
+        </button>
       </aside>
 
       <main className="main">
@@ -121,13 +149,27 @@ export function App() {
           </button>
         </header>
 
-        <Table project={project} type={type} items={items} search={search} onOpen={setOpenId} />
+        <Table project={project} type={type} items={items} search={search} onOpen={setOpenId} edit={edit} />
 
         {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
       </main>
 
       {open && (
         <Drawer key={open.id} item={open} project={project} edit={edit} onClose={() => setOpenId(null)} />
+      )}
+
+      {picker === 'menu' && (
+        <ProjectMenu path={payload.path}
+          onOpen={() => setPicker('open')}
+          onNew={() => setPicker('new')}
+          onClose={() => setPicker(null)} />
+      )}
+
+      {(picker === 'open' || picker === 'new') && (
+        <FolderPicker mode={picker} start={parentOf(payload.path)}
+          onPick={(path, name) =>
+            void (name ? edit({ op: 'init', path, name }) : edit({ op: 'open', path }))}
+          onClose={() => setPicker(null)} />
       )}
     </div>
   );
@@ -141,11 +183,14 @@ function groupingLink(project: Project, type?: ItemTypeDef): LinkTypeDef | null 
   return Object.values(project.schema.linkTypes).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null;
 }
 
-function Table({ project, type, items, search, onOpen }: {
-  project: Project; type?: ItemTypeDef; items: Item[]; search: string; onOpen: (id: string) => void;
+function Table({ project, type, items, search, onOpen, edit }: {
+  project: Project; type?: ItemTypeDef; items: Item[]; search: string;
+  onOpen: (id: string) => void; edit: (op: EditOp) => Promise<void>;
 }) {
   const attrs = Object.keys(type?.attributes ?? {});
-  const columns = `98px minmax(180px, 1fr) ${attrs.map(() => '118px').join(' ')} 1fr`;
+  const columns = `18px 80px minmax(180px, 1fr) ${attrs.map(() => '118px').join(' ')} 1fr`;
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropOn, setDropOn] = useState<{ id: string | null; group: string } | null>(null);
   const link = groupingLink(project, type);
   const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
 
@@ -161,9 +206,24 @@ function Table({ project, type, items, search, onOpen }: {
     return [...out.entries()].map(([key, g]) => ({ key, ...g }));
   }, [items, link, byId]);
 
+  /** Dropping reorders within the module. Dropping into a different group also
+   *  reassigns the grouping link, so dragging a need onto another stakeholder
+   *  moves it and changes who raised it, in one write. */
+  const drop = (beforeId: string | null, groupKey: string) => {
+    const id = dragId;
+    setDragId(null);
+    setDropOn(null);
+    if (!id || id === beforeId) return;
+    const dragged = project.items.find((i) => i.id === id);
+    const currentGroup = link ? dragged?.links.find((l) => l.role === link.key)?.to ?? '' : '';
+    const setLink = link && groupKey !== currentGroup ? { role: link.key, to: groupKey } : undefined;
+    void edit({ op: 'reorder', id, beforeId, setLink });
+  };
+
   return (
     <div className="table">
       <div className="headrow" style={{ gridTemplateColumns: columns }}>
+        <div />
         <div>ID</div>
         <div>Title</div>
         {attrs.map((a) => <div key={a}>{a}</div>)}
@@ -178,7 +238,11 @@ function Table({ project, type, items, search, onOpen }: {
         groups.map((group) => (
           <div key={group.key}>
             {link && (
-              <div className="group">
+              <div
+                className={`group${dropOn?.group === group.key && dropOn.id === null ? ' drop-into' : ''}`}
+                onDragOver={(e) => { if (!dragId) return; e.preventDefault(); setDropOn({ id: group.items[0]?.id ?? null, group: group.key }); }}
+                onDrop={(e) => { e.preventDefault(); drop(group.items[0]?.id ?? null, group.key); }}
+              >
                 <span className="name">{group.header?.title ?? 'Unassigned'}</span>
                 {group.header?.attributes.type != null && <Badge value={String(group.header.attributes.type)} />}
                 <span className="count">{group.items.length}</span>
@@ -186,8 +250,16 @@ function Table({ project, type, items, search, onOpen }: {
               </div>
             )}
             {group.items.map((item) => (
-              <button key={item.id} className="row" style={{ gridTemplateColumns: columns }}
+              <button key={item.id}
+                className={`row${dragId === item.id ? ' dragging' : ''}${dropOn?.id === item.id ? ' drop-before' : ''}`}
+                style={{ gridTemplateColumns: columns }}
+                draggable
+                onDragStart={(e) => { setDragId(item.id); e.dataTransfer.effectAllowed = 'move'; }}
+                onDragEnd={() => { setDragId(null); setDropOn(null); }}
+                onDragOver={(e) => { if (!dragId || dragId === item.id) return; e.preventDefault(); setDropOn({ id: item.id, group: group.key }); }}
+                onDrop={(e) => { e.preventDefault(); drop(item.id, group.key); }}
                 onClick={() => onOpen(item.id)}>
+                <span className="grip"><Icon name="grip" size={13} /></span>
                 <span className="id">{item.number}</span>
                 <span className="name">{item.title}</span>
                 {attrs.map((a) => (

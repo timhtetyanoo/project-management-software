@@ -128,6 +128,32 @@ export function moveItem(rootPath: string, id: string, delta: number): void {
   write(root, loaded, typeKey);
 }
 
+/** Move an item to sit immediately before `beforeId`, or to the end when that
+ *  is null, optionally setting one trace link at the same time. Dragging a row
+ *  into another group is exactly this: a reorder plus a reassignment, applied
+ *  as one write so the file is never briefly inconsistent. */
+export function reorderItem(
+  rootPath: string,
+  id: string,
+  beforeId: string | null,
+  setLink?: { role: string; to: string },
+): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { typeKey, index } = find(loaded, id);
+  const items = loaded.modules.get(typeKey)!.parsed.items;
+
+  const [item] = items.splice(index, 1);
+  if (setLink) {
+    item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === setLink.role));
+    if (setLink.to) item.links.push({ role: setLink.role, to: setLink.to, where: 'yaml' });
+  }
+
+  const at = beforeId ? items.findIndex((i) => i.id === beforeId) : -1;
+  items.splice(at < 0 ? items.length : at, 0, item);
+  write(root, loaded, typeKey);
+}
+
 /** Change an item's id, rewriting every reference to it — yaml links and
  *  inline `[[role:id]]` alike — across every module. */
 export function renameItem(rootPath: string, oldId: string, requested: string): string {

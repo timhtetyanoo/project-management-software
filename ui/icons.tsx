@@ -21,6 +21,12 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" /></svg>;
     case 'down':
       return <svg {...p}><path d="M10 4.5v11M5.5 11 10 15.5 14.5 11" /></svg>;
+    case 'swap':
+      return <svg {...p}><path d="M4 7.5h9M10.5 5 13 7.5 10.5 10M16 12.5H7M9.5 10 7 12.5 9.5 15" /></svg>;
+    case 'folder':
+      return <svg {...p}><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h3l1.5 2h6.5A1.5 1.5 0 0 1 17 8.5v6A1.5 1.5 0 0 1 15.5 16h-11A1.5 1.5 0 0 1 3 14.5Z" /></svg>;
+    case 'grip':
+      return <svg {...p}><circle cx="8" cy="6" r="1" /><circle cx="8" cy="10" r="1" /><circle cx="8" cy="14" r="1" /><circle cx="12" cy="6" r="1" /><circle cx="12" cy="10" r="1" /><circle cx="12" cy="14" r="1" /></svg>;
     case 'mark':
       return <svg {...p} strokeWidth={1.8}><path d="M10 4.2 15.2 10 10 15.8 4.8 10Z" /></svg>;
     default:

@@ -1,0 +1,48 @@
+schema: 1
+
+project:
+  name: PROJECT_NAME
+
+item-types:
+  stakeholder:
+    name: Stakeholder
+    plural: Stakeholders
+    module: stakeholders.md
+    label: SH
+    attributes:
+      type:
+        type: enum
+        values: [primary, secondary]
+        default: primary
+
+  need:
+    name: Need
+    plural: Needs
+    module: needs.md
+    label: N
+    attributes:
+      status:
+        type: enum
+        values: [draft, reviewed, approved, deprecated]
+        default: draft
+      priority:
+        type: enum
+        values: [must, should, could, wont]
+        default: should
+
+link-types:
+  originator:
+    name: Originator
+    inverse: raised
+    from: [need]
+    to: [stakeholder]
+    cardinality: one
+    required: true
+
+  refines:
+    name: Refines
+    inverse: refined-by
+    from: [need]
+    to: same-type
+    cardinality: many
+    required: false

@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Icon } from './icons.tsx';
+
+interface Entry { name: string; path: string; isProject: boolean }
+interface Listing { path: string; parent: string | null; isProject: boolean; entries: Entry[] }
+
+/** The popover over the project card: where you are, and the two ways out. */
+export function ProjectMenu({ path, onOpen, onNew, onClose }: {
+  path: string; onOpen: () => void; onNew: () => void; onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <>
+      <div className="menu-scrim" onClick={onClose} />
+      <div className="projmenu">
+        <div className="path">{path}</div>
+        <button onClick={onOpen}><Icon name="folder" size={16} /> Open project…</button>
+        <button onClick={onNew}><Icon name="plus" size={16} /> New project…</button>
+      </div>
+    </>
+  );
+}
+
+/** Folder picker. The browser cannot hand a web page a real path, so this
+ *  walks the filesystem through the local server instead of a native dialog. */
+export function FolderPicker({ mode, start, onPick, onClose }: {
+  mode: 'open' | 'new';
+  start: string;
+  onPick: (path: string, name?: string) => void;
+  onClose: () => void;
+}) {
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState('');
+
+  const load = useCallback(async (path?: string) => {
+    const body = await (await fetch(`/api/browse?path=${encodeURIComponent(path ?? '')}`)).json();
+    if (body.ok) { setListing(body); setError(null); } else setError(body.error);
+  }, []);
+
+  useEffect(() => { void load(start); }, [load, start]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const here = listing?.path ?? '';
+  const hereIsProject = listing?.isProject ?? false;
+
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="modal">
+        <div className="head">
+          <span className="kind">{mode === 'open' ? 'Open project' : 'New project'}</span>
+          <span className="spacer" />
+          <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>
+        </div>
+
+        <div className="modal-body">
+          <div className="crumb">
+            <button className="iconbtn" title="Up a level" disabled={!listing?.parent}
+              onClick={() => listing?.parent && void load(listing.parent)}>
+              <Icon name="up" size={14} />
+            </button>
+            <span className="path">{here}</span>
+          </div>
+
+          {error && <div className="modal-error">{error}</div>}
+
+          <div className="browse">
+            {listing?.entries.length === 0 && <div className="emptystate">No folders here.</div>}
+            {listing?.entries.map((entry) => (
+              <button key={entry.path} className="browse-row"
+                onClick={() => (mode === 'open' && entry.isProject ? onPick(entry.path) : void load(entry.path))}
+                onDoubleClick={() => void load(entry.path)}>
+                <Icon name={entry.isProject ? 'mark' : 'folder'} size={14} />
+                <span className="name">{entry.name}</span>
+                {entry.isProject && <span className="badge project">project</span>}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'open' ? (
+            <div className="modal-foot">
+              <span className="modal-hint">
+                {hereIsProject ? 'This folder is a project.' : 'Pick a folder marked as a project, or browse into one.'}
+              </span>
+              <button className="primary" disabled={!hereIsProject} onClick={() => onPick(here)}>
+                Open this folder
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="modal-label">Name</div>
+              <div className="newproj">
+                <input placeholder="Project name" value={name} autoFocus
+                  onChange={(e) => setName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && name.trim() && !hereIsProject) onPick(here, name.trim()); }} />
+                <button className="primary" disabled={!name.trim() || hereIsProject}
+                  onClick={() => onPick(here, name.trim())}>
+                  <Icon name="plus" size={15} /> Create
+                </button>
+              </div>
+              <div className="modal-hint">
+                {hereIsProject
+                  ? 'This folder is already a project — browse somewhere else.'
+                  : <>Creates <code>.pmt/schema.yaml</code> and an empty module per item type here.</>}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

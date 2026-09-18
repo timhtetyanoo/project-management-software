@@ -2,10 +2,13 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
-  createItem, deleteItem, loadProject, moveItem, renameItem, SchemaError, updateItem,
+  browse, createItem, deleteItem, initProject, isProject, loadProject, moveItem, readConfig,
+  rememberProject, renameItem, reorderItem, SchemaError, updateItem,
 } from './core/index.ts';
 
-const projectPath = resolve(process.argv[2] ?? './demo');
+/** The open project. Mutable: the UI can switch projects without a restart,
+ *  and the choice is remembered in app config, never inside a project. */
+let projectPath = resolve(process.argv[2] ?? readConfig().current ?? './demo');
 const port = Number(process.env.PMT_PORT ?? 4321);
 const uiDist = resolve('dist/ui');
 
@@ -13,10 +16,16 @@ const uiDist = resolve('dist/ui');
  *  handful of files and a parse; being correct under external edits is worth
  *  more than the microseconds. */
 function projectJson() {
+  const { recent } = readConfig();
   try {
-    return { ok: true as const, project: loadProject(projectPath) };
+    return { ok: true as const, project: loadProject(projectPath), path: projectPath, recent };
   } catch (err) {
-    return { ok: false as const, error: err instanceof SchemaError ? err.message : String(err) };
+    return {
+      ok: false as const,
+      error: err instanceof SchemaError ? err.message : String(err),
+      path: projectPath,
+      recent,
+    };
   }
 }
 
@@ -47,7 +56,21 @@ function applyEdit(body: any): { id?: string } {
     case 'create': return { id: createItem(projectPath, body.itemType, body.afterId) };
     case 'delete': deleteItem(projectPath, body.id); return {};
     case 'move':   moveItem(projectPath, body.id, body.delta); return { id: body.id };
+    case 'reorder': reorderItem(projectPath, body.id, body.beforeId ?? null, body.setLink); return { id: body.id };
     case 'rename': return { id: renameItem(projectPath, body.id, body.to) };
+    case 'open': {
+      const next = resolve(String(body.path ?? ''));
+      if (!isProject(next)) throw new Error(`${next} is not a project — it has no .pmt/schema.yaml.`);
+      projectPath = next;
+      rememberProject(next);
+      return {};
+    }
+    case 'init': {
+      const created = initProject(String(body.path ?? ''), String(body.name ?? ''), body.preset);
+      projectPath = created;
+      rememberProject(created);
+      return {};
+    }
     default: throw new Error(`Unknown edit "${body.op}".`);
   }
 }
@@ -75,6 +98,17 @@ const server = createServer((req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/browse') {
+    try {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, ...browse(url.searchParams.get('path') ?? undefined) }));
+    } catch (err) {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: (err as Error).message }));
+    }
+    return;
+  }
+
   if (url.pathname === '/api/project') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
     res.end(JSON.stringify(projectJson()));
@@ -90,16 +124,23 @@ const server = createServer((req, res) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      stopPoll();
       watcher.close();
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ changed }));
     };
-    const watcher = watch(projectPath, { recursive: true }, () => reply(true));
+    const watching = projectPath;
+    const watcher = watch(watching, { recursive: true }, () => reply(true));
+    // Switching projects also counts as a change worth reloading for.
+    const poll = setInterval(() => { if (projectPath !== watching) reply(true); }, 500);
+    const stopPoll = () => clearInterval(poll);
+    res.on('close', stopPoll);
     const timer = setTimeout(() => reply(false), 25_000);
     req.on('close', () => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      stopPoll();
       watcher.close();
     });
     return;
