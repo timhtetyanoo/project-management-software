@@ -310,3 +310,76 @@ file.
 | D3 | Stack | Rust core + TS UI · all-TS (Node) · all-Rust |
 | D4 | Identity scheme | slug · slug+ulid · numeric |
 | D7 | Name | see §8 |
+
+---
+
+## 13. Identity, order and label are three different things
+
+Throughline's `N-001` does three jobs at once, and two of them are in conflict:
+
+| Job | Wants to be | Throughline |
+|-----|-------------|-------------|
+| **Identity** — what a link points at | permanent | `N-001` |
+| **Label** — what you read and say | readable | `N-001` |
+| **Order** — where it sits in a sequence | freely rearrangeable | `N-001` |
+
+Because the number *is* the identity *and* the filename, renumbering would break
+every link to it. So you can never renumber, so **you can never reorder**. That is
+a real, felt limitation, not a theoretical one.
+
+### Decision (D4): split the three
+
+- **Identity** = slug filename. `needs/laden-barge-passage.md`, id = `laden-barge-passage`.
+  Stable, greppable, readable in a diff, no central allocator to conflict on.
+  Links point here and only here. Rename is a tool operation that rewrites
+  references (Throughline already had to build this for component handles).
+- **Order** = `order:` in frontmatter, a **fractional index** — a sortable string
+  key, so inserting between two siblings rewrites *one* file rather than
+  renumbering every sibling after it. Order is scoped per type and per parent,
+  not global.
+- **Label** = the number, **derived at render time** from order (and tree depth,
+  where a type nests): `N-4`, or hierarchical `2.3.1`. Recomputes on reorder the
+  way a word processor renumbers headings.
+
+You keep numbers everywhere in the UI. You stop paying for them with immutability.
+
+**Implication for the UI:** reordering is a first-class operation (drag in a list,
+or a command), and it must feel free. If reordering is expensive or scary, this
+whole decision bought nothing.
+
+**Implication for prose links:** inline links read `[[satisfies:laden-barge-passage]]`,
+not `[[satisfies:N-4]]`. Slightly longer, but it survives every reorder, and it
+says what it means when you read the raw markdown in any editor.
+
+## 14. The demo project
+
+`demo/` is a project folder in this repo, used to develop and test against. It is
+**test data for the app**, not the app modelling itself.
+
+The distinction matters because it is precisely where Throughline's tax comes
+from. Its CLAUDE.md requires `docs/` (a Throughline project modelling Throughline)
+to be updated *in the same commit* as every code change, and separately requires
+every new feature to be reflected in `examples/pound-lock/`. That is two parallel
+corpora maintained forever by hand.
+
+Our rule:
+
+- One demo project, `demo/`, exercising the engine.
+- It is updated when the **engine's** needs change (a new schema feature needs a
+  case to test), not as a ritual attached to every commit.
+- It must be a real enough domain to stress the model — enough artifacts to make
+  ordering, nesting, cross-type links and broken links all observable.
+- It is never the app's self-model. If we ever want to dogfood, that is a separate
+  folder outside this repo, with no sync obligation.
+
+## 15. Decisions taken (cumulative)
+
+| # | Decision | Chosen |
+|---|----------|--------|
+| D1 | Core model | Schema-defined ontology |
+| D2 | Delivery | CLI + locally-served web UI |
+| D3 | Stack | All-TS (Node + React) |
+| D4 | Identity | Slug id + fractional order + derived number label |
+| D5 | v1 focus | The app itself: engine + minimal UI (§11) |
+| D6 | First user | Solo, own projects |
+| D7 | Name | **Deferred.** Placeholder `pmt` / `.pmt/`, held in one constant. |
