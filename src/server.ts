@@ -1,7 +1,9 @@
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
-import { loadProject, SchemaError } from './core/index.ts';
+import {
+  createItem, deleteItem, loadProject, moveItem, renameItem, SchemaError, updateItem,
+} from './core/index.ts';
 
 const projectPath = resolve(process.argv[2] ?? './demo');
 const port = Number(process.env.PMT_PORT ?? 4321);
@@ -26,8 +28,52 @@ const MIME: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
 };
 
+function readBody(req: import('node:http').IncomingMessage): Promise<any> {
+  return new Promise((done, fail) => {
+    let raw = '';
+    req.on('data', (chunk) => { raw += chunk; });
+    req.on('end', () => {
+      try { done(raw ? JSON.parse(raw) : {}); } catch (err) { fail(err); }
+    });
+    req.on('error', fail);
+  });
+}
+
+/** Every edit is a whole-module rewrite, so the reply is the reloaded project
+ *  rather than a patch — the UI never has to guess what changed. */
+function applyEdit(body: any): { id?: string } {
+  switch (body.op) {
+    case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
+    case 'create': return { id: createItem(projectPath, body.itemType, body.afterId) };
+    case 'delete': deleteItem(projectPath, body.id); return {};
+    case 'move':   moveItem(projectPath, body.id, body.delta); return { id: body.id };
+    case 'rename': return { id: renameItem(projectPath, body.id, body.to) };
+    default: throw new Error(`Unknown edit "${body.op}".`);
+  }
+}
+
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
+
+  if (url.pathname === '/api/edit' && req.method === 'POST') {
+    void readBody(req).then(
+      (body) => {
+        try {
+          const result = applyEdit(body);
+          res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ...result, ...projectJson() }));
+        } catch (err) {
+          res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: (err as Error).message }));
+        }
+      },
+      (err) => {
+        res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: String(err) }));
+      },
+    );
+    return;
+  }
 
   if (url.pathname === '/api/project') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });

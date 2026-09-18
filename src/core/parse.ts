@@ -9,6 +9,9 @@ export interface ParsedModule {
   itemType: string;
   /** The module's display name from frontmatter. */
   name?: string;
+  /** Prose between the frontmatter and the first `##`. Kept so writing the
+   *  module back does not silently delete it. */
+  preamble: string;
   items: Item[];
   diagnostics: Diagnostic[];
 }
@@ -39,12 +42,13 @@ export function parseModule(
   const body = text.slice(bodyStart);
 
   const items: Item[] = [];
-  for (const section of splitSections(body, lineOffset)) {
+  const { preamble, sections } = splitSections(body, lineOffset);
+  for (const section of sections) {
     const item = readItem(section, itemType, typeDef, moduleFile, items.length, diagnostics);
     if (item) items.push(item);
   }
 
-  return { itemType, name, items, diagnostics };
+  return { itemType, name, preamble, items, diagnostics };
 }
 
 interface Section {
@@ -54,11 +58,12 @@ interface Section {
 }
 
 /** Split a module body on `##` headings. Anything before the first heading is
- *  module-level prose and is ignored. */
-function splitSections(body: string, lineOffset: number): Section[] {
+ *  module-level prose, returned separately so it survives a write-back. */
+function splitSections(body: string, lineOffset: number): { preamble: string; sections: Section[] } {
   const lines = body.split('\n');
   const sections: Section[] = [];
   let current: Section | null = null;
+  let preamble = '';
   let inFence = false;
 
   lines.forEach((line, i) => {
@@ -69,10 +74,12 @@ function splitSections(body: string, lineOffset: number): Section[] {
       current = { title: heading[1], content: '', line: lineOffset + i + 1 };
     } else if (current) {
       current.content += line + '\n';
+    } else {
+      preamble += line + '\n';
     }
   });
   if (current) sections.push(current);
-  return sections;
+  return { preamble: preamble.trim(), sections };
 }
 
 function readItem(
