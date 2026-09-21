@@ -20,6 +20,13 @@ type EditOp =
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string };
 
+/** A relation is identified by its ends and its role — there is nothing else
+ *  to identify it by, and the same pair may be related more than one way. */
+export interface Relation { from: string; role: string; to: string }
+
+const sameRelation = (a: Relation, b: Relation) =>
+  a.from === b.from && a.role === b.role && a.to === b.to;
+
 const acceptsFrom = (l: LinkTypeDef, t: string) => l.from === '*' || l.from.includes(t);
 const acceptsTo = (l: LinkTypeDef, target: string, from: string) =>
   l.to === '*' ? true : l.to === 'same-type' ? target === from : l.to.includes(target);
@@ -51,6 +58,10 @@ export function App() {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [typeKey, setTypeKey] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  /** A single relation, opened for its own detail view. Identified by its two
+   *  ends and its role, because that triple is what a relation *is* — there is
+   *  no relation record to carry an id of its own. */
+  const [openRel, setOpenRel] = useState<Relation | null>(null);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
@@ -93,7 +104,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenId(null); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Escape unstacks one level: out of a relation back to the item it came
+      // from, and only then out of the item.
+      setOpenRel((rel) => { if (!rel) setOpenId(null); return null; });
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
@@ -195,7 +211,8 @@ export function App() {
 
         {view.mode === 'diagram' && type?.diagram ? (
           <Diagram project={project} type={type} items={items}
-            selectedId={onCanvas} onSelect={setOnCanvas} onOpen={setOpenId} edit={edit} />
+            selectedId={onCanvas} onSelect={setOnCanvas} onOpen={setOpenId}
+            onOpenRelation={setOpenRel} edit={edit} />
         ) : (
           <Table project={project} type={type} items={items}
             view={view} setView={setView} onOpen={setOpenId} />
@@ -204,9 +221,17 @@ export function App() {
         {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
       </main>
 
-      {open && (
-        <Drawer key={open.id} item={open} project={project} edit={edit} onClose={() => setOpenId(null)} />
-      )}
+      {openRel ? (
+        <RelationDrawer key={`${openRel.from}/${openRel.role}/${openRel.to}`}
+          relation={openRel} project={project} edit={edit}
+          onRetarget={setOpenRel}
+          onOpenItem={(id) => { setOpenRel(null); setOpenId(id); }}
+          onBack={open ? () => setOpenRel(null) : undefined}
+          onClose={() => { setOpenRel(null); setOpenId(null); }} />
+      ) : open ? (
+        <Drawer key={open.id} item={open} project={project} edit={edit}
+          onOpenRelation={setOpenRel} onClose={() => setOpenId(null)} />
+      ) : null}
 
       {picker === 'menu' && (
         <ProjectMenu path={payload.path}
@@ -225,8 +250,10 @@ export function App() {
   );
 }
 
-function Drawer({ item, project, edit, onClose }: {
-  item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>; onClose: () => void;
+function Drawer({ item, project, edit, onOpenRelation, onClose }: {
+  item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
+  onOpenRelation: (rel: Relation) => void;
+  onClose: () => void;
 }) {
   const typeDef = project.schema.itemTypes[item.type];
   const problems = problemsByItem(project.diagnostics).get(item.id) ?? [];
@@ -236,10 +263,6 @@ function Drawer({ item, project, edit, onClose }: {
   const save = (patch: Record<string, unknown>) => void edit({ op: 'update', id: item.id, patch });
 
   const yamlLinks = item.links.filter((l) => l.where === 'yaml');
-  const setLink = (role: string, to: string) => {
-    const kept = yamlLinks.filter((l) => l.role !== role).map((l) => ({ role: l.role, to: l.to }));
-    save({ links: to ? [...kept, { role, to }] : kept });
-  };
 
   const attrs = Object.entries(typeDef?.attributes ?? {});
   const enums = attrs.filter(([, d]) => d.type === 'enum');
@@ -290,18 +313,50 @@ function Drawer({ item, project, edit, onClose }: {
             </div>
           )}
 
-          {linkTypes.map((linkType) => (
-            <div className="field" key={linkType.key}>
-              <label>{linkType.name}{linkType.required && <span className="hint"> (required)</span>}</label>
-              <select value={yamlLinks.find((l) => l.role === linkType.key)?.to ?? ''}
-                onChange={(e) => setLink(linkType.key, e.target.value)}>
-                <option value="">— none —</option>
-                {project.items
-                  .filter((c) => acceptsTo(linkType, c.type, item.type) && c.id !== item.id)
-                  .map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-              </select>
-            </div>
-          ))}
+          {linkTypes.map((linkType) => {
+            const mine = yamlLinks.filter((l) => l.role === linkType.key);
+            // One target is one target; many means many, and a list is the only
+            // honest way to show it. A picker that held a single value would
+            // hide every relation but the first and overwrite them on change.
+            const canAdd = linkType.cardinality === 'many' || mine.length === 0;
+            const taken = new Set(mine.map((l) => l.to));
+            const candidates = project.items.filter((c) =>
+              acceptsTo(linkType, c.type, item.type) && c.id !== item.id && !taken.has(c.id));
+            return (
+              <div className="field" key={linkType.key}>
+                <label>
+                  {linkType.name}
+                  {linkType.required && <span className="hint"> (required)</span>}
+                  {linkType.cardinality === 'many' && mine.length > 1 && (
+                    <span className="hint"> · {mine.length}</span>
+                  )}
+                </label>
+                {mine.length > 0 && (
+                  <div className="rel-list">
+                    {mine.map((l) => (
+                      <RelationRow key={l.to} notation={linkType.notation}
+                        target={project.items.find((c) => c.id === l.to)} fallback={l.to}
+                        onClick={() => onOpenRelation({ from: item.id, role: linkType.key, to: l.to })} />
+                    ))}
+                  </div>
+                )}
+                {canAdd && (
+                  <select className="rel-add" value=""
+                    disabled={candidates.length === 0}
+                    onChange={(e) => e.target.value && void edit({
+                      op: 'link', from: item.id, role: linkType.key, to: e.target.value,
+                    })}>
+                    <option value="">
+                      {candidates.length === 0
+                        ? `Nothing left to ${linkType.name.toLowerCase()}`
+                        : `Add ${linkType.name.toLowerCase()}…`}
+                    </option>
+                    {candidates.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
+                  </select>
+                )}
+              </div>
+            );
+          })}
 
           {dates.length > 0 && (
             <div className="grid2">
@@ -330,6 +385,144 @@ function Drawer({ item, project, edit, onClose }: {
               onBlur={() => description !== item.description && save({ description })} />
           </div>
 
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** One relation as a row: the notation it is drawn with, and the item at the
+ *  other end. Clicking opens the relation itself, not the item. */
+function RelationRow({ notation, target, fallback, onClick }: {
+  notation: string; target?: Item; fallback: string; onClick: () => void;
+}) {
+  return (
+    <button className="rel-row" onClick={onClick}
+      title="Open this relation">
+      <span className="rel-mark"><Icon name={`notation-${notation}`} size={18} /></span>
+      <span className="rel-num">{target?.number ?? '—'}</span>
+      <span className="rel-title">{target?.title ?? fallback}</span>
+      <span className="rel-go"><Icon name="right" size={15} /></span>
+    </button>
+  );
+}
+
+/** The detail view for a single relation. A relation has no record of its own —
+ *  it is a role between two items — so everything here reads from the ends and
+ *  the schema, and every edit is an unlink and a link. */
+function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBack, onClose }: {
+  relation: Relation;
+  project: Project;
+  edit: (op: EditOp) => Promise<unknown>;
+  onRetarget: (rel: Relation) => void;
+  onOpenItem: (id: string) => void;
+  onBack?: () => void;
+  onClose: () => void;
+}) {
+  const byId = (id: string) => project.items.find((i) => i.id === id);
+  const from = byId(relation.from);
+  const to = byId(relation.to);
+  const linkType = project.schema.linkTypes[relation.role];
+
+  const gone = !from || !to || !linkType;
+
+  /** Relation kinds this pair could be related by instead. */
+  const kinds = Object.values(project.schema.linkTypes).filter((l) =>
+    from && to && acceptsFrom(l, from.type) && acceptsTo(l, to.type, from.type));
+
+  /** Every change is a move: drop the old relation, make the new one. Order
+   *  matters — unlinking first keeps a cardinality-one role from briefly
+   *  holding two targets and failing its own check. */
+  const moveTo = async (next: Relation) => {
+    if (sameRelation(next, relation)) return;
+    await edit({ op: 'unlink', from: relation.from, role: relation.role, to: relation.to });
+    await edit({ op: 'link', from: next.from, role: next.role, to: next.to });
+    onRetarget(next);
+  };
+
+  const targets = from
+    ? project.items.filter((c) => acceptsTo(linkType, c.type, from.type) && c.id !== from.id)
+    : [];
+
+  const sentence = from && to && linkType
+    ? `${from.title} — ${linkType.name.toLowerCase()} — ${to.title}`
+    : 'This relation no longer exists.';
+
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="drawer">
+        <div className="head">
+          {onBack && (
+            <button className="iconbtn" title="Back to the item" onClick={onBack}>
+              <Icon name="left" size={15} />
+            </button>
+          )}
+          <span style={{ display: 'flex', color: 'var(--sub)' }}>
+            <Icon name={`notation-${linkType?.notation ?? 'association'}`} size={18} />
+          </span>
+          <span className="kind">Relation</span>
+          <span className="spacer" />
+          <button className="iconbtn danger" title="Delete this relation" disabled={gone}
+            onClick={() => {
+              void edit({ op: 'unlink', from: relation.from, role: relation.role, to: relation.to });
+              onBack ? onBack() : onClose();
+            }}><Icon name="trash" size={15} /></button>
+          <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>
+        </div>
+
+        <div className="body">
+          <div className="rel-sentence">{sentence}</div>
+
+          <div className="field">
+            <label>Source</label>
+            <button className="rel-row" onClick={() => onOpenItem(relation.from)}
+              title="Open this item">
+              <span className="rel-mark">
+                <Icon name={ICON[from?.type ?? ''] ?? 'item'} size={16} />
+              </span>
+              <span className="rel-num">{from?.number ?? '—'}</span>
+              <span className="rel-title">{from?.title ?? relation.from}</span>
+              <span className="rel-go"><Icon name="right" size={15} /></span>
+            </button>
+          </div>
+
+          <div className="field">
+            <label>Relation</label>
+            <select value={relation.role} disabled={gone}
+              onChange={(e) => void moveTo({ ...relation, role: e.target.value })}>
+              {kinds.map((l) => <option key={l.key} value={l.key}>{l.name}</option>)}
+            </select>
+          </div>
+
+          <div className="field">
+            <label>Target</label>
+            <select value={relation.to} disabled={gone}
+              onChange={(e) => void moveTo({ ...relation, to: e.target.value })}>
+              {targets.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
+            </select>
+            {to && (
+              <button className="rel-open" onClick={() => onOpenItem(relation.to)}>
+                Open {to.number} <Icon name="right" size={13} />
+              </button>
+            )}
+          </div>
+
+          {linkType && (
+            <div className="field">
+              <label>Defined as</label>
+              <dl className="rel-facts">
+                <dt>Read back</dt>
+                <dd>{linkType.inverse ?? '—'}</dd>
+                <dt>Allowed</dt>
+                <dd>{linkType.cardinality === 'many'
+                  ? `Many per ${project.schema.itemTypes[from?.type ?? '']?.name.toLowerCase() ?? 'item'}`
+                  : 'One only'}</dd>
+                <dt>Drawn as</dt>
+                <dd>{linkType.notation}</dd>
+              </dl>
+            </div>
+          )}
         </div>
       </div>
     </>

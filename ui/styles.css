@@ -571,3 +571,51 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-variant-numeric: tabular-nums;
 }
 .zoombar button:disabled { opacity: 0.3; cursor: default; }
+
+/* ── relations in the drawer ─────────────────────────────── */
+/* A relation is a row, never a single-value picker: an item may hold several
+   of the same kind and a picker would show only the first. */
+.rel-list {
+  border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
+  overflow: hidden; margin-bottom: 7px;
+}
+.rel-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 8px 11px; cursor: pointer; color: var(--ink);
+}
+.rel-list .rel-row + .rel-row { border-top: 1px solid rgba(var(--line), 0.07); }
+.rel-row:hover { background: rgba(var(--line), 0.04); }
+.rel-row .rel-mark { display: flex; color: var(--sub); flex: none; }
+.rel-row .rel-num { font: 500 11.5px var(--mono); color: var(--ter); flex: none; }
+.rel-row .rel-title {
+  font: 400 13px var(--sans); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.rel-row .rel-go { display: flex; margin-left: auto; color: var(--faint); flex: none; }
+.rel-row:hover .rel-go { color: var(--sub); }
+
+/* The field's own border is enough for a lone row. */
+.field > .rel-row {
+  border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
+}
+
+.rel-add { color: var(--sub); }
+.rel-add:disabled { color: var(--faint); cursor: default; }
+
+.rel-sentence {
+  font: 400 15px/1.5 var(--sans); color: var(--ink);
+  margin-bottom: 20px;
+}
+
+.rel-open {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 7px;
+  font: 400 12px var(--sans); color: var(--sub); cursor: pointer;
+}
+.rel-open:hover { color: var(--ink); }
+
+.rel-facts {
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 16px;
+  margin: 0; font: 400 12.5px var(--sans);
+}
+.rel-facts dt { color: var(--ter); }
+.rel-facts dd { margin: 0; color: var(--ink); }

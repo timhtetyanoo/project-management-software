@@ -74,13 +74,15 @@ function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string
   return out;
 }
 
-export function Diagram({ project, type, items, selectedId, onSelect, onOpen, edit }: {
+export function Diagram({ project, type, items, selectedId, onSelect, onOpen, onOpenRelation, edit }: {
   project: Project;
   type: ItemTypeDef;
   items: Item[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onOpen: (id: string) => void;
+  /** A line, like a box, opens its own detail. */
+  onOpenRelation: (rel: { from: string; role: string; to: string }) => void;
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -545,6 +547,10 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
                       e.stopPropagation();
                       onSelect(null);
                       setSelectedEdge({ from: edge.from, role: edge.role, to: edge.to });
+                    }}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      onOpenRelation({ from: edge.from, role: edge.role, to: edge.to });
                     }} />
                   <path
                     className={`edge${on ? ' on' : ''}`}
@@ -645,6 +651,13 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
         <button disabled={undoStack.length === 0} title="Undo the last canvas change"
           onClick={() => void undo()}>
           <Icon name="undo" size={16} /> Undo
+        </button>
+        <button disabled={!selectedId && !selectedEdge} title="Open the selection (or double-click it)"
+          onClick={() => {
+            if (selectedEdge) onOpenRelation(selectedEdge);
+            else if (selectedId) onOpen(selectedId);
+          }}>
+          <Icon name="right" size={16} /> Details
         </button>
         <button disabled={!selectedId && !selectedEdge} title="Delete the selection"
           onClick={() => void deleteSelection()}>

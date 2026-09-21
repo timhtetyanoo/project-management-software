@@ -39,6 +39,10 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
         <path d="M2.5 10h10" strokeDasharray="3 2.4" />
         <path d="M12.5 6.6 17.5 10l-5 3.4" fill="none" />
       </svg>;
+    case 'right':
+      return <svg {...p}><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>;
+    case 'left':
+      return <svg {...p}><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>;
     case 'list':
       return <svg {...p}><path d="M4 6h12M4 10h12M4 14h12" /></svg>;
     case 'diagram':
