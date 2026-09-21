@@ -619,3 +619,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .rel-facts dt { color: var(--ter); }
 .rel-facts dd { margin: 0; color: var(--ink); }
+
+/* A trace link the item merely holds: shown, removable, but not a page of its
+   own the way a relation is. */
+.rel-row.static { cursor: default; }
+.rel-row.static:hover { background: none; }
+.rel-row.static .iconbtn { width: 22px; height: 22px; margin-left: auto; }
+
+/* A required field that is empty. The label says what the field is; only the
+   flag says something is wrong, and only when something is. */
+.field > label .missing { display: inline-flex; vertical-align: -1px; margin-left: 5px; color: var(--warn); }

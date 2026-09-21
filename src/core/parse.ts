@@ -1,5 +1,5 @@
 import { parse as parseYaml } from 'yaml';
-import type { Diagnostic, Item, ArtifactDef, TraceLink } from './types.ts';
+import type { Diagnostic, Item, ArtifactDef, Link } from './types.ts';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const YAML_BLOCK = /^```ya?ml\r?\n([\s\S]*?)\r?\n```[ \t]*$/m;
@@ -124,7 +124,7 @@ function readItem(
 
   const description = (block ? section.content.replace(block[0], '') : section.content).trim();
 
-  const links: TraceLink[] = [];
+  const links: Link[] = [];
   const attributes: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
     if (key === 'id' || key === 'ref') continue;

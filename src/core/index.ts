@@ -1,6 +1,6 @@
 export { APP_KEY, APP_NAME, APP_DIR } from './app.ts';
 export { loadProject } from './project.ts';
-export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo } from './schema.ts';
+export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo, relatesOn } from './schema.ts';
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule, slugify } from './serialize.ts';

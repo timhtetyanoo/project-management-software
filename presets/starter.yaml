@@ -41,44 +41,44 @@ artifacts:
     label: C
     diagram: true
 
-link-types:
-  originator:
-    name: Originator
-    inverse: raised
+# Between artifacts: the traceability graph. Which need belongs to which
+# stakeholder, and later which requirement meets which need.
+trace-links:
+  stakeholder:
+    name: Stakeholder
+    inverse: Needs
     from: [need]
     to: [stakeholder]
     cardinality: one
     required: true
 
+# Within one artifact: the model that artifact describes, drawn on its diagram.
+# Nothing here says where anything came from.
+relations:
   is-a-kind-of:
     name: Is a kind of
     inverse: Kinds of this
-    from: [concept]
-    to: same-artifact
+    on: concept
     cardinality: many
     notation: generalization
 
   is-related:
     name: Is related
     inverse: Related
-    from: [concept]
-    to: same-artifact
+    on: concept
     cardinality: many
     notation: association
 
   consists-of:
     name: Consists of
     inverse: Part of
-    from: [concept]
-    to: same-artifact
+    on: concept
     cardinality: many
     notation: aggregation
 
   synonym:
     name: Synonym
     inverse: Synonym of
-    from: [concept]
-    to: same-artifact
+    on: concept
     cardinality: many
     notation: dependency
-    stereotype: Synonym

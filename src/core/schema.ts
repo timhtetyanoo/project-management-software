@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import type { AttributeDef, ArtifactDef, LinkTypeDef, Schema } from './types.ts';
+import type { AttributeDef, ArtifactDef, RelationDef, Schema, TraceLinkDef } from './types.ts';
 import { APP_DIR } from './app.ts';
 
 export const SCHEMA_PATH = join(APP_DIR, 'schema.yaml');
@@ -42,20 +42,45 @@ export function loadSchema(root: string): Schema {
     throw new SchemaError(`${SCHEMA_PATH} declares no artifacts.`);
   }
 
-  const linkTypes: Record<string, LinkTypeDef> = {};
-  for (const [key, def] of Object.entries(doc['link-types'] ?? {})) {
+  // Two registries, never merged. A trace link joins artifacts; a relation
+  // joins items inside one. Keeping them apart in the file is what stops the
+  // UI, the checks and the diagram having to guess which kind they are holding.
+  const traceLinks: Record<string, TraceLinkDef> = {};
+  for (const [key, def] of Object.entries(doc['trace-links'] ?? {})) {
     const d = def as Record<string, any>;
-    linkTypes[key] = {
+    traceLinks[key] = {
       key,
       name: d.name ?? key,
-      notation: NOTATIONS.has(d.notation) ? d.notation : 'association',
-      stereotype: d.stereotype,
       inverse: d.inverse,
       from: d.from ?? '*',
       to: d.to ?? '*',
       cardinality: d.cardinality === 'one' ? 'one' : 'many',
       required: d.required === true,
     };
+  }
+
+  const relations: Record<string, RelationDef> = {};
+  for (const [key, def] of Object.entries(doc['relations'] ?? {})) {
+    const d = def as Record<string, any>;
+    if (!d.on) throw new SchemaError(`Relation "${key}" does not say which artifact it is "on".`);
+    if (!artifacts[d.on]) throw new SchemaError(`Relation "${key}" is on "${d.on}", which is not an artifact.`);
+    relations[key] = {
+      key,
+      name: d.name ?? key,
+      inverse: d.inverse,
+      on: String(d.on),
+      cardinality: d.cardinality === 'one' ? 'one' : 'many',
+      notation: NOTATIONS.has(d.notation) ? d.notation : 'association',
+      stereotype: d.stereotype,
+    };
+  }
+
+  for (const key of Object.keys(relations)) {
+    if (traceLinks[key]) {
+      throw new SchemaError(
+        `"${key}" is declared both as a trace link and as a relation. A role name means one or the other.`,
+      );
+    }
   }
 
   // A link role and an attribute share one namespace inside an item's yaml
@@ -66,9 +91,9 @@ export function loadSchema(root: string): Schema {
       if (RESERVED_KEYS.has(attr)) {
         throw new SchemaError(`Artifact "${type.key}" declares the reserved attribute "${attr}".`);
       }
-      if (linkTypes[attr]) {
+      if (traceLinks[attr] || relations[attr]) {
         throw new SchemaError(
-          `Artifact "${type.key}" declares an attribute "${attr}", which collides with the link type of the same name.`,
+          `Artifact "${type.key}" declares an attribute "${attr}", which collides with the link role of the same name.`,
         );
       }
     }
@@ -78,7 +103,8 @@ export function loadSchema(root: string): Schema {
     version: Number(doc.schema ?? 1),
     project: { name: doc.project?.name ?? 'Untitled project', description: doc.project?.description },
     artifacts,
-    linkTypes,
+    traceLinks,
+    relations,
   };
 }
 
@@ -99,14 +125,17 @@ function readAttributes(artifactKey: string, raw: Record<string, any>): Record<s
   return out;
 }
 
-/** Whether a link type accepts a source of this artifact. */
-export function acceptsFrom(link: LinkTypeDef, fromType: string): boolean {
-  return link.from === '*' || link.from.includes(fromType);
+/** Whether a trace link accepts a source of this artifact. */
+export function acceptsFrom(link: TraceLinkDef, artifact: string): boolean {
+  return link.from === '*' || link.from.includes(artifact);
 }
 
-/** Whether a link type accepts a target of this artifact. */
-export function acceptsTo(link: LinkTypeDef, toType: string, fromType: string): boolean {
-  if (link.to === '*') return true;
-  if (link.to === 'same-artifact') return toType === fromType;
-  return link.to.includes(toType);
+/** Whether a trace link accepts a target of this artifact. */
+export function acceptsTo(link: TraceLinkDef, artifact: string): boolean {
+  return link.to === '*' || link.to.includes(artifact);
+}
+
+/** Relations never cross artifacts, so one test covers both ends. */
+export function relatesOn(relation: RelationDef, artifact: string): boolean {
+  return relation.on === artifact;
 }

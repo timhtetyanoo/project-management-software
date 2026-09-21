@@ -12,15 +12,25 @@ DOORS, Jama, Polarion or SysML should recognise what things are called.
 | **Item** | A single stakeholder, need, requirement, test — one entry inside an artifact. The unit of identity and linking. | Jama "items", Polarion "work items" |
 | **Module** | The `.md` file an artifact is written in, holding its items in order. | DOORS module |
 | **Attribute** | A typed field on an item (`priority`, `source`). | DOORS, universal in RM |
-| **Trace link** | A typed, directed link between two items. | universal |
-| **Link type** | The kind of a trace link, with a role name and legality rules. | DOORS link type, Polarion link role |
+| **Trace link** | A typed, directed link *between two artifacts* — a need to the stakeholder who raised it. The traceability graph: coverage, suspect links, baselines. | DOORS/Jama/Polarion link |
+| **Relation** | A typed link *within one artifact* — a concept is a kind of another concept. A statement about the domain that artifact models, drawn on its diagram. | UML/SysML association |
 | **Baseline** | A recorded snapshot of what an item said at a point in time. | universal |
 
 **Artifact** and **module** are two views of one thing: the artifact is what it
 holds and what the tab is called, the module is the file it lives in. Say
 "artifact" unless the file itself is the point.
 
-Avoid: "item type" (say artifact), "relation" (use link type), "node" (use item).
+**Trace links and relations are not the same thing and never share a
+registry.** A trace link answers "where did this come from, and what covers
+it?" — it crosses artifacts, it can be *required*, and a missing one is a hole
+in the traceability graph. A relation answers "how does this artifact's subject
+hang together?" — it stays inside one artifact, it is drawn in UML notation, and
+an item with no relations is simply an item with no relations. The schema
+declares them under `trace-links:` and `relations:`, and a role name may appear
+in one or the other, never both.
+
+Avoid: "item type" (say artifact), "link type" (say which kind — trace link or
+relation), "node" (use item).
 
 ## Link roles
 

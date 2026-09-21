@@ -47,16 +47,23 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
 
     const rolesUsed = new Map<string, number>();
     for (const link of item.links) {
-      const linkType = schema.linkTypes[link.role];
-      if (!linkType) {
+      // A role is a trace link or a relation, never both — the schema refuses
+      // a name declared in both registries — so which one it resolves in says
+      // which rules to apply.
+      const trace = schema.traceLinks[link.role];
+      const relation = schema.relations[link.role];
+      if (!trace && !relation) {
         out.push({ severity: 'error', ...where, message: `Unknown link role "${link.role}".` });
         continue;
       }
       rolesUsed.set(link.role, (rolesUsed.get(link.role) ?? 0) + 1);
 
-      if (!acceptsFrom(linkType, item.artifact)) {
-        const allowed = linkType.from === '*' ? 'any type' : linkType.from.join(', ');
-        out.push({ severity: 'error', ...where, message: `A ${item.artifact} cannot be the source of "${link.role}" (allowed: ${allowed}).` });
+      if (trace && !acceptsFrom(trace, item.artifact)) {
+        const allowed = trace.from === '*' ? 'any artifact' : trace.from.join(', ');
+        out.push({ severity: 'error', ...where, message: `A ${item.artifact} cannot be the source of trace link "${link.role}" (allowed: ${allowed}).` });
+      }
+      if (relation && relation.on !== item.artifact) {
+        out.push({ severity: 'error', ...where, message: `"${link.role}" is a relation on ${relation.on}, so a ${item.artifact} cannot hold it.` });
       }
 
       const target = byId.get(link.to);
@@ -64,25 +71,37 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
         out.push({ severity: 'error', ...where, message: `"${link.role}" points at "${link.to}", which does not exist.` });
         continue;
       }
-      if (!acceptsTo(linkType, target.artifact, item.artifact)) {
-        const allowed = linkType.to === '*' ? 'any type'
-          : linkType.to === 'same-artifact' ? `the same type (${item.artifact})`
-          : linkType.to.join(', ');
-        out.push({ severity: 'error', ...where, message: `"${link.role}" points at a ${target.artifact} (allowed: ${allowed}).` });
+      if (trace && !acceptsTo(trace, target.artifact)) {
+        const allowed = trace.to === '*' ? 'any artifact' : trace.to.join(', ');
+        out.push({ severity: 'error', ...where, message: `Trace link "${link.role}" points at a ${target.artifact} (allowed: ${allowed}).` });
+      }
+      if (relation && target.artifact !== relation.on) {
+        out.push({ severity: 'error', ...where, message: `"${link.role}" relates ${relation.on}s, but points at a ${target.artifact}.` });
       }
       if (link.to === item.id) {
         out.push({ severity: 'warning', ...where, message: `"${link.role}" points at itself.` });
       }
     }
 
-    for (const linkType of Object.values(schema.linkTypes)) {
-      if (!acceptsFrom(linkType, item.artifact)) continue;
-      const count = rolesUsed.get(linkType.key) ?? 0;
-      if (linkType.required && count === 0) {
-        out.push({ severity: 'error', ...where, message: `Missing required link "${linkType.key}".` });
+    // Only a trace link can be required: an item with nothing to trace to is a
+    // hole in the traceability graph, while a concept that relates to nothing
+    // is just a concept.
+    for (const trace of Object.values(schema.traceLinks)) {
+      if (!acceptsFrom(trace, item.artifact)) continue;
+      const count = rolesUsed.get(trace.key) ?? 0;
+      if (trace.required && count === 0) {
+        out.push({ severity: 'error', ...where, message: `Missing required trace link "${trace.key}".` });
       }
-      if (linkType.cardinality === 'one' && count > 1) {
-        out.push({ severity: 'error', ...where, message: `"${linkType.key}" allows one target but has ${count}.` });
+      if (trace.cardinality === 'one' && count > 1) {
+        out.push({ severity: 'error', ...where, message: `"${trace.key}" allows one target but has ${count}.` });
+      }
+    }
+
+    for (const relation of Object.values(schema.relations)) {
+      if (relation.on !== item.artifact) continue;
+      const count = rolesUsed.get(relation.key) ?? 0;
+      if (relation.cardinality === 'one' && count > 1) {
+        out.push({ severity: 'error', ...where, message: `"${relation.key}" allows one target but has ${count}.` });
       }
     }
   }

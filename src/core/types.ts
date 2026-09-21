@@ -22,36 +22,73 @@ export interface ArtifactDef {
   attributes: Record<string, AttributeDef>;
 }
 
-/** How UML draws a relation. The schema says what a link *is*; the renderer
- *  knows what each of these looks like, so adding a relation is a schema edit. */
+/** Two kinds of link, kept apart on purpose.
+ *
+ *  A **trace link** runs *between* artifacts — a need to the stakeholder who
+ *  raised it, later a requirement to the need it meets. It is the traceability
+ *  graph: what covers what, what is unowned, what goes suspect when its
+ *  upstream changes. Direction and legality are about which artifact sits at
+ *  each end.
+ *
+ *  A **relation** runs *within* one artifact — a concept is a kind of another
+ *  concept, consists of another. It is a statement about the domain the
+ *  artifact models, drawn on that artifact's diagram in UML notation. It says
+ *  nothing about where anything came from, and no coverage or baseline
+ *  question is ever asked of it.
+ *
+ *  They share a storage shape in an item's yaml block and nothing else. */
+
+/** How UML draws a relation. The schema says what a relation *is*; the renderer
+ *  knows what each of these looks like, so adding one is a schema edit.
+ *  Trace links have no notation — they are not drawn. */
 export type Notation = 'association' | 'generalization' | 'aggregation' | 'composition' | 'dependency';
 
-export interface LinkTypeDef {
+/** A link type between two artifacts: the traceability graph. */
+export interface TraceLinkDef {
   key: string;
   name: string;
-  /** Drawing convention on a diagram. Defaults to a plain association line. */
-  notation: Notation;
-  /** Guillemet label drawn on the line, as in «Synonym». */
-  stereotype?: string;
   /** Name of the computed incoming link, shown on the target item. */
   inverse?: string;
   from: string[] | '*';
-  to: string[] | '*' | 'same-artifact';
+  to: string[] | '*';
   cardinality: 'one' | 'many';
+  /** Whether an item of a `from` artifact must have one. Only a trace link can
+   *  be required: an item with nothing to trace to is a gap in coverage, while
+   *  a concept that happens to relate to nothing is just a concept. */
   required: boolean;
+}
+
+/** A relation type inside one artifact's model, drawn on its diagram. */
+export interface RelationDef {
+  key: string;
+  name: string;
+  /** Name of the computed incoming relation, shown on the target item. */
+  inverse?: string;
+  /** The artifact this relation belongs to. Both ends are items of it — a
+   *  domain model relates its own concepts, not concepts to needs. */
+  on: string;
+  cardinality: 'one' | 'many';
+  /** Drawing convention. Defaults to a plain association line. */
+  notation: Notation;
+  /** Guillemet label drawn on the line, as in «Synonym». */
+  stereotype?: string;
 }
 
 export interface Schema {
   version: number;
   project: { name: string; description?: string };
   artifacts: Record<string, ArtifactDef>;
-  linkTypes: Record<string, LinkTypeDef>;
+  /** Between artifacts. */
+  traceLinks: Record<string, TraceLinkDef>;
+  /** Within one artifact. */
+  relations: Record<string, RelationDef>;
 }
 
-/** A trace link as authored. `where` records which surface it came from — the
- *  yaml block or the description — purely so the UI can show it; the graph
- *  treats them identically. */
-export interface TraceLink {
+/** A link as authored, of either kind — the role says which registry it came
+ *  from. `where` records which surface it was written on, the yaml block or the
+ *  description, purely so the UI can show it; the graph treats them
+ *  identically. */
+export interface Link {
   role: string;
   to: string;
   where: 'yaml' | 'inline';
@@ -67,7 +104,7 @@ export interface Item {
   /** The markdown body under the heading. */
   description: string;
   attributes: Record<string, unknown>;
-  links: TraceLink[];
+  links: Link[];
   /** Stable ordinal, allocated once and stored. Never changes: not on reorder,
    *  not when an earlier item is deleted. `number` is this with the artifact's
    *  label, e.g. `N-3`. */

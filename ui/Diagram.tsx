@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Item, ArtifactDef, LinkTypeDef, Project } from '../src/core/types.ts';
+import type { Item, ArtifactDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
@@ -487,14 +487,12 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
     if (was.y !== frame.y) canvas.scrollTop += (was.y - frame.y) * zoom;
   }, [frame.x, frame.y, zoom]);
 
-  const tools = useMemo(() => {
-    const relations = Object.values(project.schema.linkTypes).filter((l: LinkTypeDef) => {
-      const fromOk = l.from === '*' || l.from.includes(type.key);
-      const toOk = l.to === '*' || l.to === 'same-artifact' || l.to.includes(type.key);
-      return fromOk && toOk;
-    });
-    return relations;
-  }, [project.schema.linkTypes, type.key]);
+  // Only relations are drawable. A trace link joins two artifacts and belongs
+  // to neither one's diagram, so it never appears in this palette.
+  const tools = useMemo(
+    () => Object.values(project.schema.relations).filter((r) => r.on === type.key),
+    [project.schema.relations, type.key],
+  );
 
   return (
     <div className="diagram">
@@ -534,8 +532,8 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
             <g transform={`translate(${-frame.x}, ${-frame.y})`}>
             {edges.map((edge) => {
               const r = route(rectOf(edge.from), rectOf(edge.to));
-              const linkType = project.schema.linkTypes[edge.role];
-              const style = EDGE_STYLE[linkType?.notation ?? 'association'] ?? {};
+              const def = project.schema.relations[edge.role];
+              const style = EDGE_STYLE[def?.notation ?? 'association'] ?? {};
               const on = selectedEdge?.from === edge.from
                 && selectedEdge?.role === edge.role
                 && selectedEdge?.to === edge.to;
@@ -559,9 +557,9 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
                     markerStart={style.markerStart}
                     markerEnd={style.markerEnd}
                   />
-                  {linkType?.stereotype && (
+                  {def?.stereotype && (
                     <text className="edge-label" x={r.mid.x} y={r.mid.y - 6} textAnchor="middle">
-                      {`\u00ab${linkType.stereotype}\u00bb`}
+                      {`\u00ab${def.stereotype}\u00bb`}
                     </text>
                   )}
                 </g>

@@ -1,7 +1,7 @@
 nodes:
   chamber:
-    x: 0
-    y: 120
+    x: -180
+    y: 60
   gate:
     x: 440
     y: 280

@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { loadSchema } from './schema.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule, slugify } from './serialize.ts';
-import type { Item, Schema, TraceLink } from './types.ts';
+import type { Item, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
@@ -57,7 +57,7 @@ function find(loaded: Loaded, id: string): { artifactKey: string; index: number 
 
 /** Re-read inline links out of a description, so editing prose keeps the graph
  *  in step with what the prose actually says. */
-function inlineLinks(description: string): TraceLink[] {
+function inlineLinks(description: string): Link[] {
   return [...description.matchAll(INLINE_LINK)].map((m) => ({ role: m[1], to: m[2], where: 'inline' as const }));
 }
 

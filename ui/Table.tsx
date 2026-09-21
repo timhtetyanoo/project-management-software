@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { Diagnostic, Item, ArtifactDef, LinkTypeDef, Project } from '../src/core/types.ts';
+import type { Diagnostic, Item, ArtifactDef, Project, TraceLinkDef } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 
-const acceptsFrom = (l: LinkTypeDef, t: string) => l.from === '*' || l.from.includes(t);
+const acceptsFrom = (l: TraceLinkDef, artifact: string) => l.from === '*' || l.from.includes(artifact);
 
 export function TableControls({ type, view, setView }: {
   type?: ArtifactDef; view: View; setView: (v: View) => void;
@@ -124,13 +124,15 @@ export function Table({ project, type, items, view, setView, onOpen }: {
 
   const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
 
-  /** Rows group under the target of the artifact's first single-target link —
-   *  for needs that is `originator`. Nothing here names an artifact. */
+  /** Rows group under the target of the artifact's first single-target trace
+   *  link — for needs that is the stakeholder. Grouping is a traceability
+   *  question ("whose needs are these?"), so relations are not candidates.
+   *  Nothing here names an artifact. */
   const link = useMemo(
     () => (type && view.grouped
-      ? Object.values(project.schema.linkTypes).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null
+      ? Object.values(project.schema.traceLinks).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null
       : null),
-    [project.schema.linkTypes, type, view.grouped],
+    [project.schema.traceLinks, type, view.grouped],
   );
 
   const shown = useMemo(

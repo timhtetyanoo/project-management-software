@@ -1,7 +1,7 @@
 # The file formats
 
 *Terminology follows [002-terminology.md](002-terminology.md): items, modules,
-attributes, trace links, link types.*
+attributes, trace links, relations.*
 
 **Supersedes the first draft.** That draft had one `.md` per item, which dragged in
 a fractional-index `order` attribute, filename/id sync, rename detection and alias
@@ -34,7 +34,7 @@ id: laden-barge-passage
 ref: 2
 status: approved
 priority: must
-originator: skipper
+stakeholder: skipper
 ```
 
 Commercial traffic is the reason the canal earns its keep, and a laden barge
@@ -67,12 +67,13 @@ affected by the system) or `secondary` (affected or involved, but not a direct
 user). It lives in the item's yaml block, so it doesn't collide with the module's
 `artifact` in frontmatter.
 
-**Need** — `id`, title, `status`, `priority`, `originator`, description.
+**Need** — `id`, title, `status`, `priority`, `stakeholder`, description.
 
 `status` is `draft` · `reviewed` · `approved` · `deprecated`; `priority` is MoSCoW;
-`registered` and `expires` are dates; `originator` is the trace link to the
+`registered` and `expires` are dates; `stakeholder` is the trace link to the
 stakeholder who raised the need, and is required — a need nobody holds is a
-defect worth reporting.
+defect worth reporting. In the drawer it reads as a plain field, because that is
+what a single-target trace link is.
 
 **Concept** — `id`, title, description.
 
@@ -81,7 +82,7 @@ other through the Domain Concept Model's four relations — `is-a-kind-of`,
 `is-related`, `consists-of` and `synonym` (see
 [002-terminology.md](002-terminology.md)).
 
-Each link type declares a `notation` — `association`, `generalization`,
+Each relation declares a `notation` — `association`, `generalization`,
 `aggregation`, `composition` or `dependency` — and optionally a `stereotype`
 such as `Synonym`. **The schema says what a relation *is*; the renderer knows
 what each notation *looks like*.** So adding a relation is a schema edit: it
@@ -111,22 +112,22 @@ and order is a property of the view — not of the file.
 In the yaml block, keyed by link role:
 
 ```yaml
-originator: skipper              # cardinality: one  → scalar
-refines: [passage-between-reaches] # cardinality: many → list
+stakeholder: skipper               # cardinality: one  → scalar
+consists-of: [chamber, gate]       # cardinality: many → list
 ```
 
 Or inline in the description, where the reasoning is:
 
 ```markdown
 A lock that only passes shallow vessels does not solve
-[[refines:passage-between-reaches]] for the traffic that matters.
+[[stakeholder:skipper]] for the traffic that matters.
 ```
 
 Both compile to the same graph; nothing downstream distinguishes them. The yaml
 block is for structural links, inline is for links that belong to a sentence.
 Targets are always `id`s, never computed numbers — a link must survive a reorder.
 
-Incoming links (`raised`, the inverse of `originator`) are **computed**, never
+Incoming links (`Needs`, the inverse of `stakeholder`) are **computed**, never
 written to disk.
 
 ## `.pma/schema.yaml`
@@ -164,18 +165,35 @@ artifacts:
         values: [must, should, could, wont]
         default: should
 
-link-types:
-  originator:
-    name: Originator
-    inverse: raised
+# Between artifacts. Directed, and the only kind that can be required.
+trace-links:
+  stakeholder:
+    name: Stakeholder
+    inverse: Needs
     from: [need]
     to: [stakeholder]
     cardinality: one
     required: true
+
+# Within one artifact, drawn on its diagram. `on` names that artifact; both
+# ends are items of it.
+relations:
+  consists-of:
+    name: Consists of
+    inverse: Part of
+    on: concept
+    cardinality: many
+    notation: aggregation
 ```
 
-The engine knows artifacts, attributes and link types — never "need". Adding an
-artifact is editing this file, not the app.
+**Two registries, never merged.** A **trace link** joins two artifacts — that is
+the traceability graph, and a missing required one is a gap in coverage. A
+**relation** joins two items of one artifact — that is the model the artifact
+describes, and it is drawn rather than traced. A role name may be declared in
+one or the other, never both; the loader refuses a name in both.
+
+The engine knows artifacts, attributes, trace links and relations — never
+"need". Adding an artifact is editing this file, not the app.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool`.
 Deliberately small; anything richer wants to be a linked item, not an attribute.

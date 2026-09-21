@@ -33,10 +33,11 @@ function serializeItem(item: Item, schema: Schema): string {
 
   // Only links authored in the yaml block are written there. Inline links live
   // in the description and round-trip as part of the prose.
-  for (const linkType of Object.values(schema.linkTypes)) {
-    const targets = item.links.filter((l) => l.where === 'yaml' && l.role === linkType.key).map((l) => l.to);
+  const roles = [...Object.values(schema.traceLinks), ...Object.values(schema.relations)];
+  for (const role of roles) {
+    const targets = item.links.filter((l) => l.where === 'yaml' && l.role === role.key).map((l) => l.to);
     if (targets.length === 0) continue;
-    block[linkType.key] = linkType.cardinality === 'one' ? targets[0] : targets;
+    block[role.key] = role.cardinality === 'one' ? targets[0] : targets;
   }
 
   const yaml = stringify(block, { lineWidth: 0 }).trimEnd();
