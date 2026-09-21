@@ -769,10 +769,7 @@ export function Diagram({
           </button>
         ))}
 
-        <div className="palette-label">
-          Filter
-          <Info text={`Choose which ${type.plural.toLowerCase()} this diagram shows. A line appears when both its ends are shown. Save view keeps the selection.`} />
-        </div>
+        <div className="palette-label">Filter</div>
         <button disabled={!selectedId}
           onClick={() => {
             if (!selectedId) return;

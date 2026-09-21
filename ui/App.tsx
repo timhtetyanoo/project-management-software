@@ -697,9 +697,6 @@ function RelationRow({ notation, target, fallback, onClick }: {
   );
 }
 
-const MULTIPLICITY_INFO =
-  'How many take part at this end. 1: exactly one. 0..1: at most one. * or 0..*: any number. 1..*: at least one.';
-
 /** A picker over the allowed multiplicities, which are all there are. A value
  *  a file holds that is not one of them is a schema error the check reports,
  *  not something to offer here. */
@@ -726,7 +723,7 @@ function Mult({ end, relation, link, disabled, edit }: {
 }) {
   return (
     <div className="submult">
-      <span>Multiplicity<Info text={MULTIPLICITY_INFO} /></span>
+      <span>Multiplicity</span>
       <MultiplicityInput value={link?.multiplicity?.[end] ?? ''} disabled={disabled}
         onCommit={(value) => void edit({
           op: 'multiplicity', from: relation.from, role: relation.role, to: relation.to, end, value,
