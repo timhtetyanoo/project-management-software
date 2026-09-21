@@ -325,9 +325,3 @@ browser.
 `.pma/baseline.yaml` — what each trace link was last cleared against, so a link can
 be flagged **suspect** when its upstream item changes. No format decision here may
 make it impossible; nothing else about it is v1's problem.
-
-## Scaling
-
-A module's artifact is known from its filename. If one artifact ever outgrows one
-file, splitting it is a format change — a new `format` number and a step to bring
-older projects forward — not a free edit.
