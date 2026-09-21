@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
+import { Info } from './info.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
@@ -280,10 +281,13 @@ export function App() {
 /** A field's label. "(required)" and "(optional)" on every label is noise on
  *  the fields that are fine; what matters is the one that is required and
  *  empty, and that earns a flag. */
-function FieldLabel({ children, missing }: { children: React.ReactNode; missing?: boolean }) {
+function FieldLabel({ children, missing, info }: {
+  children: React.ReactNode; missing?: boolean; info?: string;
+}) {
   return (
     <label>
       {children}
+      {info && <Info text={info} />}
       {missing && (
         <span className="missing" title="Required, and empty">
           <Icon name="warn" size={12} />
@@ -497,7 +501,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
             <div className="grid2">
               {enums.map(([name, def]) => (
                 <div className="field" key={name}>
-                  <FieldLabel missing={def.required && !item.attributes[name] && !def.default}>{name}</FieldLabel>
+                  <FieldLabel missing={def.required && !item.attributes[name] && !def.default} info={def.description}>{name}</FieldLabel>
                   <select value={String(item.attributes[name] ?? def.default ?? '')}
                     onChange={(e) => save({ attributes: { [name]: e.target.value } })}>
                     {(def.values ?? []).map((v) => (
@@ -641,7 +645,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
             <div className="grid2">
               {dates.map(([name, def]) => (
                 <div className="field" key={name}>
-                  <FieldLabel missing={def.required && !item.attributes[name]}>{name}</FieldLabel>
+                  <FieldLabel missing={def.required && !item.attributes[name]} info={def.description}>{name}</FieldLabel>
                   <input type="date" value={String(item.attributes[name] ?? '')}
                     onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
                 </div>
@@ -651,7 +655,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
 
           {rest.map(([name, def]) => (
             <div className="field" key={name}>
-              <FieldLabel missing={def.required && !item.attributes[name]}>{name}</FieldLabel>
+              <FieldLabel missing={def.required && !item.attributes[name]} info={def.description}>{name}</FieldLabel>
               <input value={String(item.attributes[name] ?? '')}
                 onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
             </div>
@@ -693,6 +697,9 @@ function RelationRow({ notation, target, fallback, onClick }: {
   );
 }
 
+const MULTIPLICITY_INFO =
+  'How many take part at this end. 1: exactly one. 0..1: at most one. * or 0..*: any number. 1..*: at least one.';
+
 /** A picker over the allowed multiplicities, which are all there are. A value
  *  a file holds that is not one of them is a schema error the check reports,
  *  not something to offer here. */
@@ -719,7 +726,7 @@ function Mult({ end, relation, link, disabled, edit }: {
 }) {
   return (
     <div className="submult">
-      <span>Multiplicity</span>
+      <span>Multiplicity<Info text={MULTIPLICITY_INFO} /></span>
       <MultiplicityInput value={link?.multiplicity?.[end] ?? ''} disabled={disabled}
         onCommit={(value) => void edit({
           op: 'multiplicity', from: relation.from, role: relation.role, to: relation.to, end, value,
@@ -843,7 +850,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
           </div>
 
           <div className="field">
-            <label>Relation</label>
+            <label>Relation{def?.description && <Info text={def.description} />}</label>
             <select value={relation.role} disabled={gone}
               onChange={(e) => void moveTo({ ...relation, role: e.target.value })}>
               {kinds.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}

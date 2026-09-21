@@ -9,6 +9,9 @@ export interface AttributeDef {
   values?: string[];
   default?: unknown;
   required?: boolean;
+  /** One or two sentences on what the field means, shown behind an (i) beside
+   *  it. Only worth writing where the name does not say enough. */
+  description?: string;
 }
 
 export interface ArtifactDef {
@@ -110,6 +113,8 @@ export interface RelationDef {
   notation: Notation;
   /** Guillemet label drawn on the line, as in «Synonym». */
   stereotype?: string;
+  /** What the relation means and which way it reads, shown behind an (i). */
+  description?: string;
 }
 
 export interface Schema {

@@ -14,6 +14,7 @@ artifacts:
         type: enum
         values: [primary, secondary]
         default: primary
+        description: "Primary: uses the system or is directly affected by it. Secondary: affected or involved, but not a direct user."
 
   need:
     name: Need
@@ -57,6 +58,7 @@ trace-links:
 relations:
   is-a-kind-of:
     name: Is a kind of
+    description: The source is a more specific kind of the target. An upper reach is a kind of reach.
     inverse: Specialised by
     on: concept
     cardinality: many
@@ -64,6 +66,7 @@ relations:
 
   is-related:
     name: Is related
+    description: The two are associated, with neither part of the other. Reads the same both ways.
     symmetric: true
     on: concept
     cardinality: many
@@ -71,6 +74,7 @@ relations:
 
   consists-of:
     name: Consists of
+    description: The target is a part of the source. A pound lock consists of gates.
     inverse: Part of
     on: concept
     cardinality: many
@@ -78,6 +82,7 @@ relations:
 
   synonym:
     name: Synonym
+    description: Two names for the same thing. The arrow points at the more commonly used one.
     symmetric: true
     on: concept
     cardinality: many

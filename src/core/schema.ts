@@ -73,6 +73,7 @@ export function loadSchema(root: string): Schema {
       cardinality: d.cardinality === 'one' ? 'one' : 'many',
       notation: NOTATIONS.has(d.notation) ? d.notation : 'association',
       stereotype: d.stereotype,
+      description: typeof d.description === 'string' ? d.description : undefined,
     };
   }
 
@@ -121,6 +122,7 @@ function readAttributes(artifactKey: string, raw: Record<string, any>): Record<s
       values: d.values,
       default: d.default,
       required: d.required === true,
+      description: typeof d.description === 'string' ? d.description : undefined,
     };
   }
   return out;

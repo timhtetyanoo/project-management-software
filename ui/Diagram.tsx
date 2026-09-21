@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Item, ArtifactDef, Multiplicity, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
+import { Info } from './info.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
 import { resolveFilter, type DiagramFilter } from './view.ts';
@@ -766,10 +767,14 @@ export function Diagram({
             title="Click the source, then the target"
             onClick={() => { setTool({ kind: 'link', role: relation.key }); setLinkFrom(null); }}>
             <Icon name={`notation-${relation.notation}`} size={18} /> {relation.name}
+            {relation.description && <Info text={relation.description} />}
           </button>
         ))}
 
-        <div className="palette-label">Filter</div>
+        <div className="palette-label">
+          Filter
+          <Info text={`Choose which ${type.plural.toLowerCase()} this diagram shows. A line appears when both its ends are shown. Save view keeps the selection.`} />
+        </div>
         <button disabled={!selectedId}
           title={`Keep only this ${type.name.toLowerCase()} and whatever links to or from it`}
           onClick={() => {

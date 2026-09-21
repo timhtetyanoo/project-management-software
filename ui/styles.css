@@ -714,3 +714,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .viewpicker-row .num { font: 400 11px var(--mono); color: var(--ter); flex: none; min-width: 34px; }
 .viewpicker-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+
+/* (i): a quiet mark beside a label, and the note it opens. */
+.info {
+  display: inline-grid; place-items: center; flex: none;
+  width: 13px; height: 13px; margin-left: 5px; vertical-align: -1px;
+  border: 1px solid rgba(var(--line), 0.3); border-radius: 50%;
+  font: 600 9px/1 var(--serif, Georgia, serif); font-style: italic;
+  color: var(--ter); cursor: help; user-select: none;
+  text-transform: none; letter-spacing: 0;
+}
+.info:hover, .info:focus-visible { color: var(--ink); border-color: rgba(var(--line), 0.55); outline: none; }
+.info-note {
+  position: fixed; z-index: 60; width: 240px; padding: 8px 10px;
+  background: var(--ink); color: var(--surface); border-radius: 7px;
+  font: 400 12px/1.45 var(--sans); font-style: normal;
+  text-transform: none; letter-spacing: 0; text-align: left; white-space: normal;
+  box-shadow: 0 6px 20px rgba(var(--line), 0.2); pointer-events: none;
+}
+/* In a palette tool, the (i) sits at the far end of the row. */
+.palette button .info { margin-left: auto; }

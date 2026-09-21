@@ -267,6 +267,10 @@ The engine knows artifacts, attributes, trace links and relations — never
 "need". Adding an artifact is editing this file, not the app.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool`.
+
+An attribute or a relation may carry a `description`: a sentence or two on what it
+means, shown behind an (i) beside it. Worth writing only where the name does not
+say enough — which way a relation reads, what separates two enum values.
 Deliberately small; anything richer wants to be a linked item, not an attribute.
 
 ## Deliberately not doing
