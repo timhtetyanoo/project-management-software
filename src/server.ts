@@ -2,10 +2,10 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
-  APP_NAME, SCHEMA_PATH,
+  APP_NAME, PROJECT_FILE,
   addLink, browse, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
   readLayout,
-  moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, SchemaError, setMultiplicity, setNode, updateItem,
+  moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, ProjectError, setMultiplicity, setNode, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -24,7 +24,7 @@ function projectJson() {
   } catch (err) {
     return {
       ok: false as const,
-      error: err instanceof SchemaError ? err.message : String(err),
+      error: err instanceof ProjectError ? err.message : String(err),
       path: projectPath,
       recent,
     };
@@ -124,13 +124,13 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     }
     case 'open': {
       const next = resolve(String(body.path ?? ''));
-      if (!isProject(next)) throw new Error(`${next} is not a project — it has no ${SCHEMA_PATH}.`);
+      if (!isProject(next)) throw new Error(`${next} is not a project — it has no ${PROJECT_FILE}.`);
       projectPath = next;
       rememberProject(next);
       return {};
     }
     case 'init': {
-      const created = initProject(String(body.path ?? ''), String(body.name ?? ''), body.preset);
+      const created = initProject(String(body.path ?? ''), String(body.name ?? ''));
       projectPath = created;
       rememberProject(created);
       return {};

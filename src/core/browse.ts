@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { SCHEMA_PATH } from './schema.ts';
+import { PROJECT_FILE } from './projectfile.ts';
 
 export interface DirEntry {
   name: string;
@@ -18,7 +18,7 @@ export interface Listing {
 }
 
 export function isProject(path: string): boolean {
-  return existsSync(join(path, SCHEMA_PATH));
+  return existsSync(join(path, PROJECT_FILE));
 }
 
 /** List the directories under `path`, marking which are already projects.

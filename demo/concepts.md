@@ -1,8 +1,3 @@
----
-artifact: concept
-module: Concepts
----
-
 ## Reach
 
 ```yaml

@@ -1,8 +1,3 @@
----
-artifact: need
-module: Needs
----
-
 ## Passage between reaches
 
 ```yaml

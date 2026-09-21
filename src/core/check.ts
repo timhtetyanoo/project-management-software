@@ -1,4 +1,4 @@
-import { acceptsFrom, acceptsTo } from './schema.ts';
+import { acceptsFrom, acceptsTo } from './definitions.ts';
 import { hasMultiplicity, isMultiplicity, MULTIPLICITIES } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 
@@ -60,7 +60,7 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       rolesUsed.set(link.role, (rolesUsed.get(link.role) ?? 0) + 1);
 
       if (trace && !acceptsFrom(trace, item.artifact)) {
-        const allowed = trace.from === '*' ? 'any artifact' : trace.from.join(', ');
+        const allowed = trace.from.join(', ');
         out.push({ severity: 'error', ...where, message: `A ${item.artifact} cannot be the source of trace link "${link.role}" (allowed: ${allowed}).` });
       }
       if (relation && relation.on !== item.artifact) {
@@ -73,7 +73,7 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
         continue;
       }
       if (trace && !acceptsTo(trace, target.artifact)) {
-        const allowed = trace.to === '*' ? 'any artifact' : trace.to.join(', ');
+        const allowed = trace.to.join(', ');
         out.push({ severity: 'error', ...where, message: `Trace link "${link.role}" points at a ${target.artifact} (allowed: ${allowed}).` });
       }
       if (relation && target.artifact !== relation.on) {

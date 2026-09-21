@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { loadSchema } from './schema.ts';
+import { SCHEMA } from './definitions.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { readRelations, writeRelations } from './relations.ts';
@@ -23,11 +23,11 @@ interface Loaded {
 }
 
 function loadAll(root: string): Loaded {
-  const schema = loadSchema(root);
+  const schema = SCHEMA;
   const modules = new Map<string, { path: string; parsed: ParsedModule }>();
   for (const artifactDef of Object.values(schema.artifacts)) {
     const path = join(root, artifactDef.module);
-    const parsed = parseModule(readFileSync(path, 'utf8'), artifactDef.module, artifactDef);
+    const parsed = parseModule(existsSync(path) ? readFileSync(path, 'utf8') : '', artifactDef);
     readRelations(root, schema, artifactDef, parsed.items);
     modules.set(artifactDef.key, { path, parsed });
   }
@@ -41,8 +41,6 @@ function write(root: string, loaded: Loaded, artifactKey: string): void {
   writeFileSync(
     entry.path,
     serializeModule({
-      artifact: artifactKey,
-      name: entry.parsed.name ?? artifactDef.plural,
       preamble: entry.parsed.preamble,
       items: entry.parsed.items,
       schema: loaded.schema,

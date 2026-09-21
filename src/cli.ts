@@ -1,5 +1,5 @@
 import { relative, resolve } from 'node:path';
-import { loadProject, SchemaError } from './core/index.ts';
+import { loadProject, ProjectError } from './core/index.ts';
 import { APP_KEY } from './core/app.ts';
 
 const [command = 'check', path = './demo'] = process.argv.slice(2);
@@ -15,7 +15,7 @@ try {
   const warnings = project.diagnostics.filter((d) => d.severity === 'warning');
   const where = relative(process.cwd(), resolve(path)) || '.';
 
-  console.log(`${project.schema.project.name} — ${project.items.length} items in ${where}`);
+  console.log(`${project.name} — ${project.items.length} items in ${where}`);
 
   for (const d of [...errors, ...warnings]) {
     const at = [d.module, d.line].filter(Boolean).join(':');
@@ -25,6 +25,6 @@ try {
   if (project.diagnostics.length === 0) console.log('  no problems found');
   process.exit(errors.length > 0 ? 1 : 0);
 } catch (err) {
-  console.error(err instanceof SchemaError ? err.message : err);
+  console.error(err instanceof ProjectError ? err.message : err);
   process.exit(2);
 }

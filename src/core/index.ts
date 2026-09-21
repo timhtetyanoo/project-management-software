@@ -1,6 +1,7 @@
 export { APP_KEY, APP_NAME, APP_DIR } from './app.ts';
 export { loadProject } from './project.ts';
-export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo, relatesOn } from './schema.ts';
+export { SCHEMA, acceptsFrom, acceptsTo, relatesOn } from './definitions.ts';
+export { PROJECT_FILE, ProjectError, readProjectFile, writeProjectFile } from './projectfile.ts';
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule } from './serialize.ts';
@@ -8,7 +9,7 @@ export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, m
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';
-export { initProject, listPresets } from './init.ts';
+export { initProject } from './init.ts';
 export { readViews, readAllViews, saveView, renameView, deleteView, viewsPath, VIEWS_DIR } from './views.ts';
 export { readRelations, writeRelations, relationsPath } from './relations.ts';
 export type { ItemPatch, DeletedItem } from './edit.ts';

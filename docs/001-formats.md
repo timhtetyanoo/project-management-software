@@ -11,22 +11,22 @@ machinery. One file *per artifact* deletes all of it.
 
 ```
 demo/
-  .pma/schema.yaml
-  stakeholders.md
+  .pma/project.yaml            what the project is called
+  .pma/layouts/  .pma/views/   how its diagrams are drawn
+  stakeholders.md              one module per artifact
   needs.md
+  concepts.md
+  concepts.relations.yaml      concept relations
 ```
 
-One markdown file — a **module** — per artifact. Every **item** is a `##` section
-in it.
+**The format is the tool's.** Which artifacts exist, what their items hold and how
+they link is defined once, in `src/core/definitions.ts`, and every project follows
+it. A project's files say only what is *in* it. One markdown file — a **module** —
+per artifact, named by the tool; every **item** is a `##` section in it.
 
 ## A module
 
 ````markdown
----
-artifact: need
-module: Needs
----
-
 ## Passage for laden barges
 
 ```yaml
@@ -40,7 +40,8 @@ Commercial traffic is the reason the canal earns its keep, and a laden barge
 sits considerably deeper than a leisure craft.
 ````
 
-- **File frontmatter** declares the artifact and the module's display name.
+- **The filename says which artifact the module holds**, so the file itself is
+  only items — no header.
 - **The `##` heading is the item's title.** Free prose, change it whenever —
   nothing points at it. Not repeated in the yaml block.
 - **The fenced `yaml` block** directly under the heading holds `id`, the item's
@@ -49,9 +50,10 @@ sits considerably deeper than a leisure craft.
   markdown. There is no `description:` attribute; prose is written once, in the
   body.
 
-`id` is the only universal key. Everything else an item carries is
-declared for its artifact in the schema — nothing is hardcoded in the engine,
-`status` included.
+`id` is the only universal key. Everything else an item carries is declared for
+its artifact in the definitions — `status` included. The checks, the files and the
+screens read their rules from there and never name an artifact themselves, so
+adding an artifact or a relation is an edit to that one file.
 
 `id` is the item's number exactly as the tool shows it — the artifact's `label`,
 a dash, a number: `N-2`, `SH-1`, `C-3` — and it is the item's only identity.
@@ -65,8 +67,7 @@ it is given the next number on load and keeps it from its first save.
 
 `type` is the stakeholder's classification: `primary` (directly uses or is directly
 affected by the system) or `secondary` (affected or involved, but not a direct
-user). It lives in the item's yaml block, so it doesn't collide with the module's
-`artifact` in frontmatter.
+user).
 
 **Need** — `id`, title, `status`, `priority`, `stakeholder`, description.
 
@@ -84,17 +85,14 @@ other through the Domain Concept Model's four relations — `is-a-kind-of`,
 [002-terminology.md](002-terminology.md)).
 
 Each relation declares a `notation` — `association`, `generalization`,
-`aggregation`, `composition` or `dependency` — and optionally a `stereotype`
-such as `Synonym`. **The schema says what a relation *is*; the renderer knows
-what each notation *looks like*.** So adding a relation is a schema edit: it
-gets a line end, a palette tool and a drawer field without any UI change.
+`aggregation`, `composition` or `dependency`. **The definitions say what a
+relation *is*; the renderer knows what each notation *looks like*.** So adding a
+relation is an edit to the definitions: it gets a line end, a palette tool and a
+place on the item page without any UI change.
 
-Its type declares `diagram: true`, which is what gives it a List/Diagram switch.
-The diagram draws each concept as a UML-style class box — a ruled name
+Concepts are declared `diagram: true`, which is what gives them a List/Diagram
+switch. The diagram draws each concept as a UML-style class box — a ruled name
 compartment over a description compartment — on a snapped grid.
-
-Adding this artifact took no engine change at all — five lines of schema and a module
-file — which is the open-ontology decision (§4.1 of the brainstorm) paying off.
 
 ## Numbers are fixed; order is presentational
 
@@ -140,7 +138,7 @@ relations are the model — they belong in the repo with the concepts, not with
 layouts and views, which are ways of looking at it.
 
 The file is written in a fixed order — by concept as they sit in the module,
-then by relation in the order the schema declares them, then as added — so a new
+then by relation in the order the definitions declare them, then as added — so a new
 relation is a one-line diff in a predictable place. The module and its relations
 file are saved together: deleting a concept takes its relations, in either
 direction, out of the file, and undoing puts each back where it was, multiplicity
@@ -156,7 +154,7 @@ A closed set — the picker offers these and the check accepts these, so a file
 cannot hold one the UI has no way to show or set. It belongs to **the relation,
 not its kind** — one concept may consist of exactly two gates
 where another consists of any number — so it is stored on the link and edited on
-the relation's page, not declared in the schema. The diagram draws each end's
+the relation's page, not declared in the definitions. The diagram draws each end's
 multiplicity just outside its box, beside the line.
 
 A relation entry carries `multiplicity` only when one is set, so a file only grows
@@ -168,7 +166,7 @@ barriers" says nothing) and neither does a dependency, so the relation's
 `notation` decides whether it has multiplicity at all.
 
 Trace links never carry one either: "this need has 0..1 stakeholders" is the
-cardinality the schema already declares, not a statement about the domain.
+cardinality the definitions already declare, not a statement about the domain.
 
 ### Inline links
 
@@ -201,77 +199,44 @@ A relation's own page reads from wherever it was opened. From Gate it says
 Gate**; from the diagram, the way it is stored. The source and target pickers
 below always show the stored direction, since that is what they edit.
 
-## `.pma/schema.yaml`
+## `.pma/project.yaml`
+
+All a project says about itself:
 
 ```yaml
-schema: 1
-
-project:
-  name: Tuevaart Pound Lock
-
-artifacts:
-  stakeholder:
-    name: Stakeholder
-    plural: Stakeholders
-    module: stakeholders.md
-    label: SH
-    attributes:
-      type:
-        type: enum
-        values: [primary, secondary]
-        default: primary
-
-  need:
-    name: Need
-    plural: Needs
-    module: needs.md
-    label: N
-    attributes:
-      status:
-        type: enum
-        values: [draft, reviewed, approved, deprecated]
-        default: draft
-      priority:
-        type: enum
-        values: [must, should, could, wont]
-        default: should
-
-# Between artifacts. Directed, and the only kind that can be required.
-trace-links:
-  stakeholder:
-    name: Stakeholder
-    inverse: Needs
-    from: [need]
-    to: [stakeholder]
-    cardinality: one
-    required: true
-
-# Within one artifact, drawn on its diagram. `on` names that artifact; both
-# ends are items of it.
-relations:
-  consists-of:
-    name: Consists of
-    inverse: Part of
-    on: concept
-    cardinality: many
-    notation: aggregation
+format: 1
+name: Tuevaart Pound Lock
+description: Control system for a two-gate canal lock between two reaches.
 ```
 
-**Two registries, never merged.** A **trace link** joins two artifacts — that is
-the traceability graph, and a missing required one is a gap in coverage. A
-**relation** joins two items of one artifact — that is the model the artifact
-describes, and it is drawn rather than traced. A role name may be declared in
-one or the other, never both; the loader refuses a name in both.
+Its presence is what makes a folder a project. `format` is the version of the
+tool's format the project was written in, so a later change to the format can tell
+which projects to bring forward. A new project is this file and nothing else: each
+module is written the first time its artifact has something in it, and a missing
+module simply means none of that artifact yet.
 
-The engine knows artifacts, attributes, trace links and relations — never
-"need". Adding an artifact is editing this file, not the app.
+## The definitions
+
+`src/core/definitions.ts` declares every artifact — its name, file, label, icon,
+attributes and whether it has a diagram — and every link between them, in two
+registries that are never merged:
+
+- **Trace links** join two artifacts. That is the traceability graph, and a
+  missing required one is a gap in coverage. Directed, and the only kind that can
+  be required.
+- **Relations** join two items of one artifact (`on`). That is the model the
+  artifact describes, drawn rather than traced.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool`.
+Deliberately small; anything richer wants to be a linked item, not an attribute.
 
 An attribute or a relation may carry a `description`: a sentence or two on what it
-means, shown behind an (i) beside it. Worth writing only where the name does not
-say enough — which way a relation reads, what separates two enum values.
-Deliberately small; anything richer wants to be a linked item, not an attribute.
+means, shown behind an (i) beside it. Written only where the name does not say
+enough — which way a relation reads, what separates two enum values.
+
+(Until format 1 each project declared its own artifacts in a `.pma/schema.yaml`.
+Every project in fact wanted the same ones, and a project-level copy of the tool's
+vocabulary only let them drift apart, so the definitions moved into the tool.)
 
 ## Deliberately not doing
 
@@ -361,7 +326,8 @@ browser.
 be flagged **suspect** when its upstream item changes. No format decision here may
 make it impossible; nothing else about it is v1's problem.
 
-## Scaling escape hatch
+## Scaling
 
-Artifact is declared in the module's frontmatter, not its filename. If one type
-ever outgrows one file, splitting it across several costs no format change.
+A module's artifact is known from its filename. If one artifact ever outgrows one
+file, splitting it is a format change — a new `format` number and a step to bring
+older projects forward — not a free edit.

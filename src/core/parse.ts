@@ -9,37 +9,25 @@ export const ID_PATTERN = /^([A-Za-z]+)-([1-9]\d*)$/;
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
 export interface ParsedModule {
-  artifact: string;
-  /** The module's display name from frontmatter. */
-  name?: string;
-  /** Prose between the frontmatter and the first `##`. Kept so writing the
-   *  module back does not silently delete it. */
+  /** Prose before the first `##`. Kept so writing the module back does not
+   *  silently delete it. */
   preamble: string;
   items: Item[];
   diagnostics: Diagnostic[];
 }
 
-/** Parse one module file. Knows the file shape, not the schema — unknown
- *  attributes and unresolved links are checked later, against the schema. */
-export function parseModule(
-  source: string,
-  moduleFile: string,
-  artifactDef: ArtifactDef | undefined,
-): ParsedModule {
+/** Parse one module file. Which artifact it holds is the tool's to say — the
+ *  file is named for it — so the file itself is only items. Knows the file's
+ *  shape, not the rules: unknown attributes and unresolved links are checked
+ *  later, against the definitions. */
+export function parseModule(source: string, artifactDef: ArtifactDef): ParsedModule {
   const diagnostics: Diagnostic[] = [];
+  const moduleFile = artifactDef.module;
   const text = source.replace(/\r\n/g, '\n');
 
+  // A header from before the format was the tool's said which artifact the
+  // file held. The filename says that now; skip it, and the next save drops it.
   const fm = text.match(FRONTMATTER);
-  let artifact = artifactDef?.key ?? '';
-  let name: string | undefined;
-  if (fm) {
-    const front = (parseYaml(fm[1]) ?? {}) as Record<string, any>;
-    if (front['artifact']) artifact = String(front['artifact']);
-    if (front.module) name = String(front.module);
-  } else {
-    diagnostics.push({ severity: 'error', module: moduleFile, line: 1, message: 'Module has no frontmatter, so its artifact is unknown.' });
-  }
-
   const bodyStart = fm ? fm[0].length : 0;
   const lineOffset = countLines(text.slice(0, bodyStart));
   const body = text.slice(bodyStart);
@@ -47,12 +35,12 @@ export function parseModule(
   const items: Item[] = [];
   const { preamble, sections } = splitSections(body, lineOffset);
   for (const section of sections) {
-    const item = readItem(section, artifact, artifactDef, moduleFile, items.length, diagnostics);
+    const item = readItem(section, artifactDef.key, artifactDef, moduleFile, items.length, diagnostics);
     if (item) items.push(item);
   }
 
   assignRefs(items, artifactDef);
-  return { artifact, name, preamble, items, diagnostics };
+  return { preamble, items, diagnostics };
 }
 
 interface Section {

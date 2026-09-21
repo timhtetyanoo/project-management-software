@@ -688,11 +688,6 @@ export function Diagram({
                     markerStart={style.markerStart}
                     markerEnd={style.markerEnd}
                   />
-                  {def?.stereotype && (
-                    <text className="edge-label" x={r.mid.x} y={r.mid.y - 6} textAnchor="middle">
-                      {`\u00ab${def.stereotype}\u00bb`}
-                    </text>
-                  )}
                   <EndLabel at={r.from} dir={r.fromDir} text={edge.multiplicity?.source} />
                   <EndLabel at={r.to} dir={r.toDir} text={edge.multiplicity?.target} />
                 </g>
@@ -756,7 +751,7 @@ export function Diagram({
         </button>
         <button className={tool.kind === 'item' ? 'on' : ''}
           onClick={() => { setTool({ kind: 'item' }); setLinkFrom(null); }}>
-          <Icon name={type.key === 'concept' ? 'concept' : 'item'} size={16} /> {type.name}
+          <Icon name={type.icon} size={16} /> {type.name}
         </button>
 
         {tools.length > 0 && <div className="palette-label">Relations</div>}

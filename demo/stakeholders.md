@@ -1,8 +1,3 @@
----
-artifact: stakeholder
-module: Stakeholders
----
-
 ## Skipper
 
 ```yaml

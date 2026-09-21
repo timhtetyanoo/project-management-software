@@ -113,7 +113,7 @@ export function FolderPicker({ mode, start, onPick, onClose }: {
               <div className="modal-hint">
                 {hereIsProject
                   ? 'This folder is already a project — browse somewhere else.'
-                  : <>Creates <code>{APP_DIR}/schema.yaml</code> and an empty module per artifact here.</>}
+                  : <>Creates <code>{APP_DIR}/project.yaml</code> here. Each artifact's file is written the first time it has something in it.</>}
               </div>
             </>
           )}

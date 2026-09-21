@@ -1,24 +1,16 @@
 import { stringify } from 'yaml';
 import type { Item, Schema } from './types.ts';
 
-/** Write a module back out. Deterministic: `id` first, then attributes and
- *  trace links in the order the schema declares them, so an edit produces a
- *  clean diff rather than a reshuffled file. */
-export function serializeModule(opts: {
-  artifact: string;
-  name?: string;
-  preamble: string;
-  items: Item[];
-  schema: Schema;
-}): string {
-  const { artifact, name, preamble, items, schema } = opts;
-  const front = [`artifact: ${artifact}`];
-  if (name) front.push(`module: ${name}`);
-
-  const parts = [`---\n${front.join('\n')}\n---\n`];
-  if (preamble) parts.push(`\n${preamble}\n`);
-  for (const item of items) parts.push(`\n${serializeItem(item, schema)}`);
-  return parts.join('');
+/** Write a module back out: its items, and nothing to say which artifact it
+ *  holds — the file is named for that. Deterministic: `id` first, then
+ *  attributes and trace links in the order the definitions declare them, so an
+ *  edit produces a clean diff rather than a reshuffled file. */
+export function serializeModule(opts: { preamble: string; items: Item[]; schema: Schema }): string {
+  const { preamble, items, schema } = opts;
+  const parts: string[] = [];
+  if (preamble) parts.push(`${preamble}\n`);
+  for (const item of items) parts.push(serializeItem(item, schema));
+  return parts.join('\n');
 }
 
 function serializeItem(item: Item, schema: Schema): string {

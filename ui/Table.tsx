@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { Diagnostic, Item, ArtifactDef, Project, TraceLinkDef } from '../src/core/types.ts';
+import type { Diagnostic, Item, ArtifactDef, Project } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
+import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 
-const acceptsFrom = (l: TraceLinkDef, artifact: string) => l.from === '*' || l.from.includes(artifact);
 
 export function TableControls({ type, view, setView }: {
   type?: ArtifactDef; view: View; setView: (v: View) => void;

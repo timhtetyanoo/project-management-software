@@ -1,6 +1,7 @@
-/** The vocabulary here follows docs/002-terminology.md: items, modules,
- *  attributes, trace links, link types. Nothing in this file knows what a
- *  "need" or a "stakeholder" is — that lives in a project's schema. */
+/** The vocabulary here follows docs/002-terminology.md: artifacts, items,
+ *  modules, attributes, trace links, relations. These are the shapes of the
+ *  tool's format; the format itself — which artifacts there are — is declared
+ *  once, in definitions.ts. */
 
 export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool';
 
@@ -20,6 +21,8 @@ export interface ArtifactDef {
   plural: string;
   module: string;
   label: string;
+  /** Name of the icon it is shown with. */
+  icon: string;
   /** Whether this artifact can be laid out on a canvas as well as listed. */
   diagram: boolean;
   attributes: Record<string, AttributeDef>;
@@ -52,8 +55,8 @@ export interface TraceLinkDef {
   name: string;
   /** Name of the computed incoming link, shown on the target item. */
   inverse?: string;
-  from: string[] | '*';
-  to: string[] | '*';
+  from: string[];
+  to: string[];
   cardinality: 'one' | 'many';
   /** Whether an item of a `from` artifact must have one. Only a trace link can
    *  be required: an item with nothing to trace to is a gap in coverage, while
@@ -111,15 +114,12 @@ export interface RelationDef {
   cardinality: 'one' | 'many';
   /** Drawing convention. Defaults to a plain association line. */
   notation: Notation;
-  /** Guillemet label drawn on the line, as in «Synonym». */
-  stereotype?: string;
   /** What the relation means and which way it reads, shown behind an (i). */
   description?: string;
 }
 
+/** The tool's format, as a whole: see definitions.ts. */
 export interface Schema {
-  version: number;
-  project: { name: string; description?: string };
   artifacts: Record<string, ArtifactDef>;
   /** Between artifacts. */
   traceLinks: Record<string, TraceLinkDef>;
@@ -201,6 +201,10 @@ export interface IncomingLink {
 
 export interface Project {
   root: string;
+  /** From `.pma/project.yaml` — all a project says about itself. */
+  name: string;
+  description?: string;
+  /** The tool's format, sent along so the screens read their rules from it. */
   schema: Schema;
   items: Item[];
   /** Diagram nodes — position and optional size — by artifact then item id,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
+import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
@@ -8,6 +8,7 @@ import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
 import { hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from '../src/core/types.ts';
+import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -42,12 +43,10 @@ export type OpenRelation = Relation & { viewpoint?: string };
 const sameRelation = (a: Relation, b: Relation) =>
   a.from === b.from && a.role === b.role && a.to === b.to;
 
-const acceptsFrom = (l: TraceLinkDef, artifact: string) => l.from === '*' || l.from.includes(artifact);
-const acceptsTo = (l: TraceLinkDef, artifact: string) => l.to === '*' || l.to.includes(artifact);
 
-/** Icons are per artifact, chosen by key with a generic fallback, so a new
- *  type in the schema still renders. */
-const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need', concept: 'concept' };
+/** An item's icon, from its artifact's definition. */
+const iconOf = (project: Project, artifact: string | undefined) =>
+  project.schema.artifacts[artifact ?? '']?.icon ?? 'item';
 
 /** How each table is being looked at — sort, hidden columns, filters — is a
  *  per-viewer convenience, not project data, so it stays in the browser and
@@ -185,7 +184,7 @@ export function App() {
           {types.map((t) => (
             <button key={t.key} aria-current={t.key === type?.key}
               onClick={() => { setTypeKey(t.key); setSearch(''); }}>
-              <Icon name={ICON[t.key] ?? 'item'} size={16} />
+              <Icon name={t.icon} size={16} />
               {t.plural}
               <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
             </button>
@@ -194,7 +193,7 @@ export function App() {
         <button className="projcard" onClick={() => setPicker('menu')} title={payload.path}>
           <span className="swatch" />
           <span style={{ minWidth: 0 }}>
-            <div className="name">{project.schema.project.name}</div>
+            <div className="name">{project.name}</div>
             <div className="meta">local files</div>
           </span>
           <span className="chev"><Icon name="swap" size={15} /></span>
@@ -476,7 +475,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
       <div className="scrim" onClick={onClose} />
       <div className="drawer">
         <div className="head">
-          <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={ICON[item.artifact] ?? 'item'} size={16} /></span>
+          <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(project, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>
           <span className="sep" />
           <span className="kind">{artifactDef?.name ?? item.artifact}</span>
@@ -548,7 +547,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
                       return (
                         <div className="rel-row static" key={l.to}>
                           <span className="rel-mark">
-                            <Icon name={ICON[target?.artifact ?? ''] ?? 'item'} size={16} />
+                            <Icon name={iconOf(project, target?.artifact)} size={16} />
                           </span>
                           <span className="rel-num">{target?.id ?? '—'}</span>
                           <span className="rel-title">{target?.title ?? l.to}</span>

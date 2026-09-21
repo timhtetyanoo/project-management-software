@@ -381,7 +381,7 @@ Our rule:
 
 | # | Decision | Chosen |
 |---|----------|--------|
-| D1 | Core model | Schema-defined ontology |
+| D1 | Core model | ~~Schema-defined ontology~~ **Revised:** one format, defined by the tool (`src/core/definitions.ts`); every project follows it. Still declared as data, so the engine names no artifact. See 001-formats. |
 | D2 | Delivery | CLI + locally-served web UI |
 | D3 | Stack | All-TS (Node + React) |
 | D4 | Identity | Slug id + fractional order + derived number label |

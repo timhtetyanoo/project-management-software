@@ -6,12 +6,14 @@ links typed and checked.
 
 An **artifact** is a class of thing the project records: Stakeholders, Needs,
 Concepts. Each artifact is one markdown file and one tab in the UI, and holds
-**items** — a single stakeholder, a single need. Which artifacts exist is a
-per-project decision, declared in the schema; the engine names none of them.
+**items** — a single stakeholder, a single need. The artifacts, their fields and
+how they link are the tool's, defined once in `src/core/definitions.ts`; every
+project follows that format and says only what is in it.
 
 The rest of the vocabulary follows
-[`docs/002-terminology.md`](docs/002-terminology.md): items carry **attributes**
-and are joined by **trace links** whose **link types** are declared per project.
+[`docs/002-terminology.md`](docs/002-terminology.md): items carry **attributes**,
+are joined across artifacts by **trace links**, and within one by **relations**.
+The file formats are in [`docs/001-formats.md`](docs/001-formats.md).
 
 ## Running
 
@@ -28,30 +30,28 @@ edits made in any editor show up without a refresh.
 
 | Path | What |
 |------|------|
-| `src/core/` | The engine. Loads a project folder, parses modules, resolves trace links, computes incoming links and numbers, validates against the schema. |
+| `src/core/` | The engine. The tool's definitions, and loading, checking and writing a project against them. |
 | `src/server.ts` | Local HTTP API + change long-poll. |
 | `src/cli.ts` | `pma check <path>`. |
 | `ui/` | React app. Talks to the API; holds no model logic. |
 | `demo/` | A project to develop against. Test data, not a self-model. |
 | `docs/` | Design record: brainstorm, formats, terminology. |
 
-**The rule:** nothing in `server.ts`, `cli.ts` or `ui/` may know a schema rule. If
-it does, it belongs in `src/core/`.
+**The rule:** nothing in `server.ts`, `cli.ts` or `ui/` may name an artifact or know
+a rule about one. The screens read the definitions; if something needs a rule, it
+belongs in `src/core/`.
 
 ## What works
 
-- A project is any folder with `.pma/schema.yaml`. The engine knows artifacts,
-  attributes and link types — never "need" or "stakeholder".
-- Modules parse into items: `##` heading is the title, the fenced yaml block is
-  id/links/attributes, the rest is the description.
-- Trace links resolve from the yaml block *and* from inline `[[role:id]]` in the
-  prose, into one graph. Incoming links are computed, never stored.
-- Item numbers (`N-1`, `SH-2`) are computed from document order, so reordering is
-  moving a block.
-- `check` validates ids, enums, unknown roles, illegal source/target types,
-  cardinality and required links — all from the schema.
+- A project is a folder with `.pma/project.yaml` — its name, nothing more. Modules
+  appear as artifacts gain items.
+- Stakeholders, Needs and Concepts, each as a sortable, filterable table; Concepts
+  also as a UML-style diagram with drawing, relations, multiplicity, zoom, pan and
+  saved views.
+- Items have fixed numbers (`N-1`, `C-3`) as their identity; nothing renumbers.
+- Trace links (a need's stakeholder) and relations (between concepts) are checked
+  against the definitions; relations read from either end.
 
 ## Not built yet
 
-Editing from the UI, suspect links and the baseline, search, and any artifact
-beyond stakeholders and needs.
+Suspect links and the baseline, and artifacts beyond the three above.
