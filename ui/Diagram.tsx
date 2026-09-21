@@ -792,7 +792,7 @@ export function Diagram({
         </button>
         <button disabled={items.length < 2} onClick={arrange}>
           <Icon name="arrange" size={16} /> Auto layout
-          <Info text="Tidies the current view into rows, with parents above their parts and kinds. Uses a Sugiyama layout." />
+          <Info text="Tidies the current view into rows, with parents above their parts and kinds." />
         </button>
 
         {tools.length > 0 && <div className="palette-label">Relations</div>}
