@@ -521,9 +521,11 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
     onRetarget(next);
   };
 
-  const targets = from && def
-    ? project.items.filter((c) => c.artifact === def.on && c.id !== from.id)
-    : [];
+  /** Either end may be any item of the artifact the relation is on, except
+   *  the one at the other end — nothing relates to itself. */
+  const ends = def ? project.items.filter((c) => c.artifact === def.on) : [];
+  const sources = ends.filter((c) => c.id !== relation.to);
+  const targets = ends.filter((c) => c.id !== relation.from);
 
   return (
     <>
@@ -565,6 +567,14 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
           </div>
 
           {gone && <div className="rel-gone">This relation no longer exists.</div>}
+
+          <div className="field">
+            <label>Source</label>
+            <select value={relation.from} disabled={gone}
+              onChange={(e) => void moveTo({ ...relation, from: e.target.value })}>
+              {sources.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
+            </select>
+          </div>
 
           <div className="field">
             <label>Relation</label>
