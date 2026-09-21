@@ -107,29 +107,43 @@ This is the Throughline limitation (brainstorm §13) resolved by separating the
 three jobs its `N-001` was doing at once. Identity is `id`, the label is `ref`,
 and order is a property of the view — not of the file.
 
-## Links
+## Trace links
 
-Both kinds — trace links and relations — are written the same way, in the yaml
-block, keyed by role:
+In the item's yaml block, keyed by role, like any other field of the item:
 
 ```yaml
 stakeholder: skipper               # cardinality: one  → scalar
-consists-of: [chamber, gate]       # cardinality: many → list
 ```
 
-A bare id is the whole entry while that is all there is to say. When an entry
-carries more, it becomes a map with `to` and the rest — and goes back to a bare
-id if the rest is cleared, so a file only grows the shape where it holds
-something:
+## Relations
+
+In their own file beside the module — `concepts.md` keeps its relations in
+`concepts.relations.yaml` — one line per relation:
 
 ```yaml
-consists-of:
-  - chamber
-  - to: gate
-    multiplicity:
-      source: "1"
-      target: 1..*
+relations:
+  - { from: gate, relation: is-related, to: sill }
+  - { from: pound-lock, relation: consists-of, to: gate, multiplicity: { source: "1", target: 1..* } }
+  - { from: upper-reach, relation: is-a-kind-of, to: reach }
 ```
+
+**Out of the module, because a relation belongs to neither of its ends.** "Gate
+is related to sill" is no more Gate's than Sill's, and its multiplicity is a
+property of the relation, not a field on one concept. Kept in an item's block,
+a relation had to live on whichever end it was drawn from, and the other end
+knew nothing of it. **Beside the module rather than in `.pma/`**, because
+relations are the model — they belong in the repo with the concepts, not with
+layouts and views, which are ways of looking at it.
+
+The file is written in a fixed order — by concept as they sit in the module,
+then by relation in the order the schema declares them, then as added — so a new
+relation is a one-line diff in a predictable place. The module and its relations
+file are saved together: deleting a concept takes its relations, in either
+direction, out of the file, and undoing puts each back where it was, multiplicity
+and all. An artifact with no relations declared on it has no such file.
+
+A relation still found in an item's block, from an older file, is read as before
+and moved into the relations file on the next save.
 
 ### Multiplicity
 
@@ -141,6 +155,9 @@ where another consists of any number — so it is stored on the link and edited 
 the relation's page, not declared in the schema. The diagram draws each end's
 multiplicity just outside its box, beside the line.
 
+A relation entry carries `multiplicity` only when one is set, so a file only grows
+the extra field where it says something.
+
 Associations only — which in UML includes aggregation and composition, because
 both are associations. A generalization takes none ("a gate is a kind of 2
 barriers" says nothing) and neither does a dependency, so the relation's
@@ -149,20 +166,24 @@ barriers" says nothing) and neither does a dependency, so the relation's
 Trace links never carry one either: "this need has 0..1 stakeholders" is the
 cardinality the schema already declares, not a statement about the domain.
 
-Or inline in the description, where the reasoning is:
+### Inline links
+
+A link can also be written inside a description, where the reasoning is:
 
 ```markdown
 A lock that only passes shallow vessels does not solve
 [[stakeholder:skipper]] for the traffic that matters.
 ```
 
-Both compile to the same graph; nothing downstream distinguishes them. The yaml
-block is for structural links, inline is for links that belong to a sentence.
-Targets are always `id`s, never computed numbers — a link must survive a reorder.
+It compiles to the same graph as a stored one. The stored forms are for
+structure; inline is for a link that belongs to a sentence. Targets are always
+`id`s, never computed numbers — a link must survive a reorder.
 
-**A link is stored once, on the item it was drawn from.** `gate` holds
-`is-related: [sill]`; `sill` holds nothing. The other end is **computed** on load
-and never written, so the two halves of one link can never disagree.
+### Reading both ways
+
+**Every link is stored once.** A relation is one line in the relations file, and
+the far end is **computed** on load and never written, so the two halves of one
+relation can never disagree.
 
 The item page shows both directions. The far end is named by the relation's
 `inverse` — `consists-of` reads back as **Part of**, `is-a-kind-of` as
@@ -170,6 +191,11 @@ The item page shows both directions. The far end is named by the relation's
 either end, so `is related` and `synonym` show under one heading on both items.
 For a symmetric relation the arrow a notation draws only records which way round
 it was written: a synonym's arrow points at the more commonly used term.
+
+A relation's own page reads from wherever it was opened. From Gate it says
+**Gate · part of · Pound lock**; from Pound lock, **Pound lock · consists of ·
+Gate**; from the diagram, the way it is stored. The source and target pickers
+below always show the stored direction, since that is what they edit.
 
 ## `.pma/schema.yaml`
 

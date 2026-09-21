@@ -33,7 +33,11 @@ function serializeItem(item: Item, schema: Schema): string {
 
   // Only links authored in the yaml block are written there. Inline links live
   // in the description and round-trip as part of the prose.
-  const roles = [...Object.values(schema.traceLinks), ...Object.values(schema.relations)];
+  // Trace links only. Relations are written to the artifact's relations file:
+  // a relation belongs to neither of its ends, so it is not a field on one.
+  // One still found here from an older file is carried into that file on the
+  // next save, and so leaves the block as it does.
+  const roles = Object.values(schema.traceLinks);
   for (const role of roles) {
     const mine = item.links.filter((l) => l.where === 'yaml' && l.role === role.key);
     if (mine.length === 0) continue;

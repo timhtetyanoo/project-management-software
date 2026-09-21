@@ -5,6 +5,7 @@ import { loadSchema } from './schema.ts';
 import { parseModule } from './parse.ts';
 import { readLayouts } from './layout.ts';
 import { readAllViews } from './views.ts';
+import { readRelations } from './relations.ts';
 import type { Diagnostic, IncomingLink, Item, Project } from './types.ts';
 
 /** Load a project from a folder: read its schema, parse every module it
@@ -34,6 +35,7 @@ export function loadProject(path: string): Project {
       });
     }
     diagnostics.push(...parsed.diagnostics);
+    diagnostics.push(...readRelations(root, schema, artifactDef, parsed.items));
     for (const item of parsed.items) {
       moduleOf.set(item.id, artifactDef.module);
       items.push(item);

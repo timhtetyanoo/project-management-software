@@ -1,0 +1,11 @@
+relations:
+  - { from: reach, relation: is-related, to: head }
+  - { from: chamber, relation: is-a-kind-of, to: head }
+  - { from: gate, relation: is-related, to: sill }
+  - { from: lock-cycle, relation: is-related, to: pound-lock }
+  - { from: pound-lock, relation: consists-of, to: chamber, multiplicity: { source: "1", target: "1" } }
+  - { from: pound-lock, relation: consists-of, to: gate, multiplicity: { source: "1", target: 1..* } }
+  - { from: pound-lock, relation: consists-of, to: paddle, multiplicity: { source: "1", target: 1..* } }
+  - { from: upper-reach, relation: is-a-kind-of, to: reach }
+  - { from: lower-reach, relation: is-a-kind-of, to: reach }
+  - { from: pound, relation: synonym, to: reach }

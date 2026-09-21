@@ -10,6 +10,7 @@ export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';
 export { initProject, listPresets } from './init.ts';
 export { readViews, readAllViews, saveView, renameView, deleteView, viewsPath, VIEWS_DIR } from './views.ts';
+export { readRelations, writeRelations, relationsPath } from './relations.ts';
 export type { ItemPatch, DeletedItem } from './edit.ts';
 export type { AppConfig } from './config.ts';
 export type { DirEntry, Listing } from './browse.ts';
