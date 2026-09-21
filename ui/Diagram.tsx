@@ -792,6 +792,7 @@ export function Diagram({
         </button>
         <button disabled={items.length < 2} onClick={arrange}>
           <Icon name="arrange" size={16} /> Auto layout
+          <Info text={`Sugiyama layered layout. Hierarchy runs top to bottom — the general above its kinds, the whole above its parts — related ${type.plural.toLowerCase()} share a row, and rows are ordered to cross as few lines as possible. Arranges the current view.`} />
         </button>
 
         {tools.length > 0 && <div className="palette-label">Relations</div>}
@@ -819,6 +820,7 @@ export function Diagram({
             narrow('scope', near);
           }}>
           <Icon name="scope" size={16} /> Scope
+          <Info text={`Keeps only the selected ${type.name.toLowerCase()} and the ones directly related to it, in either direction. Everything else is taken out of the view.`} />
         </button>
         <button disabled={!selectedId}
           onClick={() => {
