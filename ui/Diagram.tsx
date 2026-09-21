@@ -792,7 +792,7 @@ export function Diagram({
         </button>
         <button disabled={items.length < 2} onClick={arrange}>
           <Icon name="arrange" size={16} /> Auto layout
-          <Info text={`Sugiyama layered layout. Hierarchy runs top to bottom — the general above its kinds, the whole above its parts — related ${type.plural.toLowerCase()} share a row, and rows are ordered to cross as few lines as possible. Arranges the current view.`} />
+          <Info text="Tidies the current view into rows, with parents above their parts and kinds. Uses a Sugiyama layout." />
         </button>
 
         {tools.length > 0 && <div className="palette-label">Relations</div>}
