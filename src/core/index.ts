@@ -4,7 +4,7 @@ export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo, relatesOn
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule, slugify } from './serialize.ts';
-export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink } from './edit.ts';
+export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, setMultiplicity } from './edit.ts';
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';

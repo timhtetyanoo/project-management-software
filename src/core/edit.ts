@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { loadSchema } from './schema.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule, slugify } from './serialize.ts';
-import type { Item, Schema, Link } from './types.ts';
+import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
@@ -148,6 +148,26 @@ export function removeLink(rootPath: string, fromId: string, role: string, toId:
   const before = item.links.length;
   item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === role && l.to === toId));
   if (item.links.length === before) return;
+  write(root, loaded, artifactKey);
+}
+
+/** Set or clear the multiplicity at one end of an existing link. An empty
+ *  value clears that end, and a link with neither end set goes back to being
+ *  written as a bare id. */
+export function setMultiplicity(
+  rootPath: string, fromId: string, role: string, toId: string,
+  end: 'source' | 'target', value: string,
+): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { artifactKey, index } = find(loaded, fromId);
+  const item = loaded.modules.get(artifactKey)!.parsed.items[index];
+
+  const link = item.links.find((l) => l.where === 'yaml' && l.role === role && l.to === toId);
+  if (!link) throw new Error(`No "${role}" link from "${fromId}" to "${toId}".`);
+
+  const next: Multiplicity = { ...link.multiplicity, [end]: value.trim() || undefined };
+  link.multiplicity = next.source || next.target ? next : undefined;
   write(root, loaded, artifactKey);
 }
 

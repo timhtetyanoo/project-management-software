@@ -5,7 +5,7 @@ import {
   APP_NAME, SCHEMA_PATH,
   addLink, browse, createItem, deleteItem, forgetNode, initProject, isProject, loadProject,
   readLayout,
-  readConfig, removeLink, rememberProject, restoreItem, SchemaError, setNode, updateItem,
+  readConfig, removeLink, rememberProject, restoreItem, SchemaError, setMultiplicity, setNode, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -90,6 +90,11 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     }
     case 'link': addLink(projectPath, body.from, body.role, body.to); return { id: body.from };
     case 'unlink': removeLink(projectPath, body.from, body.role, body.to); return { id: body.from };
+    case 'multiplicity': {
+      const end = body.end === 'source' ? 'source' : 'target';
+      setMultiplicity(projectPath, body.from, body.role, body.to, end, String(body.value ?? ''));
+      return { id: body.from };
+    }
     case 'node': {
       const type = artifactOf(body.id);
       if (!type) throw new Error(`No item with id "${body.id}".`);

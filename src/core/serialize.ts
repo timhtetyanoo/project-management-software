@@ -35,9 +35,20 @@ function serializeItem(item: Item, schema: Schema): string {
   // in the description and round-trip as part of the prose.
   const roles = [...Object.values(schema.traceLinks), ...Object.values(schema.relations)];
   for (const role of roles) {
-    const targets = item.links.filter((l) => l.where === 'yaml' && l.role === role.key).map((l) => l.to);
-    if (targets.length === 0) continue;
-    block[role.key] = role.cardinality === 'one' ? targets[0] : targets;
+    const mine = item.links.filter((l) => l.where === 'yaml' && l.role === role.key);
+    if (mine.length === 0) continue;
+    // A bare id while that is all there is to say, a map once it is not, so a
+    // file only grows the extra shape where it carries something.
+    const written = mine.map((l) => {
+      const m = l.multiplicity;
+      if (!m || (!m.source && !m.target)) return l.to;
+      const out: Record<string, unknown> = { to: l.to, multiplicity: {} };
+      const mult = out.multiplicity as Record<string, string>;
+      if (m.source) mult.source = m.source;
+      if (m.target) mult.target = m.target;
+      return out;
+    });
+    block[role.key] = role.cardinality === 'one' ? written[0] : written;
   }
 
   const yaml = stringify(block, { lineWidth: 0 }).trimEnd();

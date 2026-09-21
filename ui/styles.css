@@ -546,6 +546,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 400 10.5px var(--sans); fill: var(--ter);
   paint-order: stroke; stroke: var(--surface2); stroke-width: 3px; stroke-linejoin: round;
 }
+/* Multiplicities read as part of the line, so they are monospaced and sit in
+   the same ink as the line rather than competing with the box titles. */
+.edge-mult {
+  font: 400 10px var(--mono); fill: var(--sub);
+  paint-order: stroke; stroke: var(--surface2); stroke-width: 3px; stroke-linejoin: round;
+  pointer-events: none; user-select: none;
+}
 .edge-hit {
   fill: none; stroke: transparent; stroke-width: 12;
   pointer-events: stroke; cursor: pointer;
@@ -629,3 +636,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* A required field that is empty. The label says what the field is; only the
    flag says something is wrong, and only when something is. */
 .field > label .missing { display: inline-flex; vertical-align: -1px; margin-left: 5px; color: var(--warn); }
+
+/* A relation end's multiplicity, subordinate to the end it describes. */
+.submult { display: flex; align-items: center; gap: 9px; margin-top: 7px; }
+.submult > span {
+  font: 400 11.5px var(--sans); color: var(--ter);
+}
+.field .submult input { width: 96px; padding: 5px 9px; font: 400 12.5px var(--mono); }

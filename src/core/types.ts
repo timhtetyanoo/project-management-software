@@ -88,10 +88,25 @@ export interface Schema {
  *  from. `where` records which surface it was written on, the yaml block or the
  *  description, purely so the UI can show it; the graph treats them
  *  identically. */
+/** How many of the thing at one end take part, in UML's notation: `1`, `0..1`,
+ *  `*`, `1..*`, `2..5`. A property of this one relation, not of its kind — two
+ *  concepts may consist of different numbers of the same thing. */
+export interface Multiplicity {
+  /** At the source end of the line. */
+  source?: string;
+  /** At the target end. */
+  target?: string;
+}
+
 export interface Link {
   role: string;
   to: string;
   where: 'yaml' | 'inline';
+  /** Relations only, and only when the author has given one. Trace links do
+   *  not carry multiplicity: "this need has 0..1 stakeholders" is the
+   *  cardinality the schema already declares, not a statement about the
+   *  domain. */
+  multiplicity?: Multiplicity;
 }
 
 export interface Item {

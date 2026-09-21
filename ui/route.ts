@@ -14,6 +14,10 @@ export interface Route {
   to: { x: number; y: number };
   /** Where a stereotype label sits — on the middle segment, clear of both boxes. */
   mid: { x: number; y: number };
+  /** Which way the line leaves each box, as a unit vector. Multiplicities sit
+   *  just outside the box along it, the way UML places them. */
+  fromDir: { x: number; y: number };
+  toDir: { x: number; y: number };
 }
 
 export function route(a: Rect, b: Rect): Route {
@@ -31,6 +35,8 @@ export function route(a: Rect, b: Rect): Route {
       from: { x: x1, y: ac.y },
       to: { x: x2, y: bc.y },
       mid: { x: mid, y: Math.round((ac.y + bc.y) / 2) },
+      fromDir: { x: dx >= 0 ? 1 : -1, y: 0 },
+      toDir: { x: dx >= 0 ? -1 : 1, y: 0 },
     };
   }
 
@@ -42,5 +48,7 @@ export function route(a: Rect, b: Rect): Route {
     from: { x: ac.x, y: y1 },
     to: { x: bc.x, y: y2 },
     mid: { x: Math.round((ac.x + bc.x) / 2), y: mid },
+    fromDir: { x: 0, y: dy >= 0 ? 1 : -1 },
+    toDir: { x: 0, y: dy >= 0 ? -1 : 1 },
   };
 }

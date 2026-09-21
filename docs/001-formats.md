@@ -107,14 +107,41 @@ This is the Throughline limitation (brainstorm §13) resolved by separating the
 three jobs its `N-001` was doing at once. Identity is `id`, the label is `ref`,
 and order is a property of the view — not of the file.
 
-## Trace links
+## Links
 
-In the yaml block, keyed by link role:
+Both kinds — trace links and relations — are written the same way, in the yaml
+block, keyed by role:
 
 ```yaml
 stakeholder: skipper               # cardinality: one  → scalar
 consists-of: [chamber, gate]       # cardinality: many → list
 ```
+
+A bare id is the whole entry while that is all there is to say. When an entry
+carries more, it becomes a map with `to` and the rest — and goes back to a bare
+id if the rest is cleared, so a file only grows the shape where it holds
+something:
+
+```yaml
+consists-of:
+  - chamber
+  - to: gate
+    multiplicity:
+      source: "1"
+      target: "2"
+```
+
+### Multiplicity
+
+UML's, one per end: `1`, `0..1`, `*`, `1..*`, or a range like `2..5`. It belongs
+to **the relation, not its kind** — one concept may consist of exactly two gates
+where another consists of any number — so it is stored on the link and edited on
+the relation's page, not declared in the schema. The diagram draws each end's
+multiplicity just outside its box, beside the line.
+
+Relations only. A trace link does not carry one: "this need has 0..1
+stakeholders" is the cardinality the schema already declares, not a statement
+about the domain.
 
 Or inline in the description, where the reasoning is:
 

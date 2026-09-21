@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Diagnostic, Item, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
+import type { Diagnostic, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
@@ -16,6 +16,7 @@ type EditOp =
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
+  | { op: 'multiplicity'; from: string; role: string; to: string; end: 'source' | 'target'; value: string }
   | { op: 'restore'; removed: unknown; box?: { x: number; y: number; w?: number; h?: number } }
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }
@@ -488,6 +489,48 @@ function RelationRow({ notation, target, fallback, onClick }: {
   );
 }
 
+/** UML multiplicity at one end. Free text, because the notation allows ranges
+ *  like `2..5`, with the common ones offered rather than imposed. Committed on
+ *  blur, so a half-typed `1..` is never written. */
+function MultiplicityInput({ value, disabled, onCommit }: {
+  value: string; disabled?: boolean; onCommit: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => { setDraft(value); }, [value]);
+  return (
+    <>
+      <input list="multiplicities" value={draft} placeholder="—" disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => draft !== value && onCommit(draft)}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+      <datalist id="multiplicities">
+        <option value="1" /><option value="0..1" /><option value="*" />
+        <option value="1..*" /><option value="0..*" />
+      </datalist>
+    </>
+  );
+}
+
+/** One end's multiplicity, under the end it belongs to. UML writes it beside
+ *  that end of the line, so it reads as part of that end here too. */
+function Mult({ end, relation, link, disabled, edit }: {
+  end: 'source' | 'target';
+  relation: Relation;
+  link?: Link;
+  disabled?: boolean;
+  edit: (op: EditOp) => Promise<unknown>;
+}) {
+  return (
+    <div className="submult">
+      <span>Multiplicity</span>
+      <MultiplicityInput value={link?.multiplicity?.[end] ?? ''} disabled={disabled}
+        onCommit={(value) => void edit({
+          op: 'multiplicity', from: relation.from, role: relation.role, to: relation.to, end, value,
+        })} />
+    </div>
+  );
+}
+
 /** The detail view for a single relation. A relation has no record of its own —
  *  it is a role between two items — so everything here reads from the ends and
  *  the schema, and every edit is an unlink and a link. */
@@ -506,6 +549,10 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
   const def: RelationDef | undefined = project.schema.relations[relation.role];
 
   const gone = !from || !to || !def;
+
+  /** The stored link, for whatever it carries beyond its two ends. */
+  const link = from?.links.find((l) => l.where === 'yaml'
+    && l.role === relation.role && l.to === relation.to);
 
   /** The other kinds of relation this artifact's model offers. A relation never
    *  leaves its artifact, so this is every relation declared on it. */
@@ -574,6 +621,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
               onChange={(e) => void moveTo({ ...relation, from: e.target.value })}>
               {sources.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
             </select>
+            <Mult end="source" relation={relation} link={link} disabled={gone} edit={edit} />
           </div>
 
           <div className="field">
@@ -590,6 +638,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
               onChange={(e) => void moveTo({ ...relation, to: e.target.value })}>
               {targets.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
             </select>
+            <Mult end="target" relation={relation} link={link} disabled={gone} edit={edit} />
           </div>
         </div>
       </div>

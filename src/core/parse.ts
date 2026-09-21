@@ -134,7 +134,23 @@ function readItem(
       // Not a declared attribute, so read it as a trace link. Whether the role
       // actually exists is the schema check's business, not the parser's.
       for (const target of Array.isArray(value) ? value : [value]) {
-        if (target != null) links.push({ role: key, to: String(target), where: 'yaml' });
+        if (target == null) continue;
+        // A link is written as a bare id until it needs to say more, and then
+        // as a map with `to` and whatever else. Both shapes mean one link.
+        if (typeof target === 'object') {
+          const entry = target as Record<string, unknown>;
+          if (entry.to == null) continue;
+          const link: Link = { role: key, to: String(entry.to), where: 'yaml' };
+          const m = entry.multiplicity as Record<string, unknown> | undefined;
+          if (m && typeof m === 'object') {
+            const source = m.source == null ? undefined : String(m.source);
+            const target_ = m.target == null ? undefined : String(m.target);
+            if (source || target_) link.multiplicity = { source, target: target_ };
+          }
+          links.push(link);
+        } else {
+          links.push({ role: key, to: String(target), where: 'yaml' });
+        }
       }
     }
   }

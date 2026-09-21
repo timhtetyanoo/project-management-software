@@ -80,9 +80,18 @@ One complete passage of a vessel: level the chamber with the reach it is in, ope
 id: pound-lock
 ref: 8
 consists-of:
-  - chamber
-  - gate
-  - paddle
+  - to: chamber
+    multiplicity:
+      source: "1"
+      target: "1"
+  - to: gate
+    multiplicity:
+      source: "1"
+      target: "2"
+  - to: paddle
+    multiplicity:
+      source: "1"
+      target: 2..*
 ```
 
 The lock as a whole: a chamber closed by a gate at each end, with paddles to fill and empty it. Named for the pound of water it impounds between the gates.

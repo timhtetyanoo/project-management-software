@@ -14,6 +14,7 @@ DOORS, Jama, Polarion or SysML should recognise what things are called.
 | **Attribute** | A typed field on an item (`priority`, `source`). | DOORS, universal in RM |
 | **Trace link** | A typed, directed link *between two artifacts* — a need to the stakeholder who raised it. The traceability graph: coverage, suspect links, baselines. | DOORS/Jama/Polarion link |
 | **Relation** | A typed link *within one artifact* — a concept is a kind of another concept. A statement about the domain that artifact models, drawn on its diagram. | UML/SysML association |
+| **Multiplicity** | How many take part at one end of a relation: `1`, `0..1`, `*`, `1..*`, `2..5`. Per relation, not per kind. | UML association end |
 | **Baseline** | A recorded snapshot of what an item said at a point in time. | universal |
 
 **Artifact** and **module** are two views of one thing: the artifact is what it

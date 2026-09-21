@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Item, ArtifactDef, Project } from '../src/core/types.ts';
+import type { Item, ArtifactDef, Multiplicity, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
@@ -11,6 +11,7 @@ export type DiagramOp =
   | { op: 'create'; artifact: string; x: number; y: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
+  | { op: 'multiplicity'; from: string; role: string; to: string; end: 'source' | 'target'; value: string }
   | { op: 'delete'; id: string }
   | { op: 'restore'; removed: unknown; box?: NodeBox };
 
@@ -72,6 +73,26 @@ function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string
     n++;
   }
   return out;
+}
+
+/** A multiplicity sits just off the box it belongs to, beside the line — out
+ *  along the direction the line leaves, and clear of it across. */
+function EndLabel({ at, dir, text }: {
+  at: { x: number; y: number }; dir: { x: number; y: number }; text?: string;
+}) {
+  if (!text) return null;
+  const along = 11;
+  const clear = 8;
+  return (
+    <text
+      className="edge-mult"
+      x={at.x + dir.x * along + (dir.x === 0 ? clear : 0)}
+      y={at.y + dir.y * along + (dir.y === 0 ? -clear : 4)}
+      textAnchor={dir.x > 0 ? 'start' : dir.x < 0 ? 'end' : 'start'}
+    >
+      {text}
+    </text>
+  );
 }
 
 export function Diagram({ project, type, items, selectedId, onSelect, onOpen, onOpenRelation, edit }: {
@@ -437,7 +458,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
    *  which are on the canvas. Drawn once per pair per role. */
   const edges = useMemo(() => {
     const here = new Set(items.map((i) => i.id));
-    const out: { key: string; role: string; from: string; to: string }[] = [];
+    const out: { key: string; role: string; from: string; to: string; multiplicity?: Multiplicity }[] = [];
     for (const item of items) {
       const seen = new Set<string>();
       for (const link of item.links) {
@@ -445,7 +466,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
         const key = `${item.id}:${link.role}:${link.to}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        out.push({ key, role: link.role, from: item.id, to: link.to });
+        out.push({ key, role: link.role, from: item.id, to: link.to, multiplicity: link.multiplicity });
       }
     }
     return out;
@@ -562,6 +583,8 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
                       {`\u00ab${def.stereotype}\u00bb`}
                     </text>
                   )}
+                  <EndLabel at={r.from} dir={r.fromDir} text={edge.multiplicity?.source} />
+                  <EndLabel at={r.to} dir={r.toDir} text={edge.multiplicity?.target} />
                 </g>
               );
             })}

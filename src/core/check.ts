@@ -3,6 +3,9 @@ import type { Diagnostic, Item, Schema } from './types.ts';
 
 /** Validate items against the project's schema. Everything here is a schema
  *  rule — no artifact or link role is named. */
+/** UML multiplicity: a number, a star, or a range of the two. */
+const MULTIPLICITY = /^(\*|\d+|\d+\.\.(\d+|\*))$/;
+
 export function check(schema: Schema, items: Item[], moduleOf: Map<string, string>): Diagnostic[] {
   const out: Diagnostic[] = [];
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -80,6 +83,17 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       }
       if (link.to === item.id) {
         out.push({ severity: 'warning', ...where, message: `"${link.role}" points at itself.` });
+      }
+
+      if (link.multiplicity) {
+        if (trace) {
+          out.push({ severity: 'error', ...where, message: `Trace link "${link.role}" cannot carry a multiplicity — that is a relation's.` });
+        }
+        for (const [end, value] of Object.entries(link.multiplicity)) {
+          if (value && !MULTIPLICITY.test(value)) {
+            out.push({ severity: 'error', ...where, message: `"${link.role}" has multiplicity "${value}" at its ${end} end; write it as 1, 0..1, *, 1..* or 2..5.` });
+          }
+        }
       }
     }
 
