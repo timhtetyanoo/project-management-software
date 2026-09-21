@@ -706,7 +706,7 @@ export function Diagram({
           <Icon name="hide" size={16} /> Remove from view
         </button>
         <button disabled={!filtered} title="Show everything again"
-          onClick={() => setFilter({ name: '', scope: null, hidden: [] })}>
+          onClick={() => setFilter({ ...filter, scope: null, hidden: [] })}>
           <Icon name="close" size={16} /> Clear filter
         </button>
         {filtered && (

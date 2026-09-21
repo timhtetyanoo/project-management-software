@@ -329,6 +329,13 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
   edit: (op: EditOp) => Promise<unknown>;
 }) {
   const current = saved.find((v) => v.name === filter.name);
+  /** Whether the view on screen still matches the one that was saved. Clearing
+   *  or narrowing is an edit to the view you are in, not a step out of it, so
+   *  the name stays and this says the change is not kept yet. */
+  const edited = !!current && (
+    (current.scope ?? null) !== filter.scope
+    || [...(current.hidden ?? [])].sort().join('\u0000') !== [...filter.hidden].sort().join('\u0000')
+  );
   /** Non-null while naming: a field in the row, not a `prompt()`, which throws
    *  outright in some of the browsers this runs in. */
   const [naming, setNaming] = useState<string | null>(null);
@@ -378,6 +385,8 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
         <option value="">Default</option>
         {saved.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
       </select>
+
+      {edited && <span className="unsaved" title="This view has changes that are not saved">•</span>}
 
       <button className="primary"
         title={current ? `Save over "${current.name}"` : 'Keep this filter under a name'}
