@@ -53,6 +53,12 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M4 16h12" /><path d="M12.4 4.6a1.7 1.7 0 0 1 2.4 2.4l-6.3 6.3-3.1.7.7-3.1Z" /></svg>;
     case 'arrange':
       return <svg {...p}><rect x="7.5" y="3" width="5" height="4" rx="1" /><rect x="3" y="13" width="5" height="4" rx="1" /><rect x="12" y="13" width="5" height="4" rx="1" /><path d="M10 7v3M5.5 13v-3h9v3" /></svg>;
+    case 'requirement':
+      return <svg {...p}><path d="M5.5 3.5h6.5l3 3v10h-9.5z" /><path d="M8 9.5h5M8 12.5h5" /></svg>;
+    case 'test':
+      return <svg {...p}><rect x="4" y="4" width="12" height="12" rx="2.5" /><path d="m7.2 10.2 2 2 3.8-4.2" /></svg>;
+    case 'trace':
+      return <svg {...p}><circle cx="4.5" cy="10" r="1.8" /><circle cx="15.5" cy="5.5" r="1.8" /><circle cx="15.5" cy="14.5" r="1.8" /><path d="M6.3 10c4 0 5.2-4.5 7.4-4.5M6.3 10c4 0 5.2 4.5 7.4 4.5" /></svg>;
     case 'list':
       return <svg {...p}><path d="M4 6h12M4 10h12M4 14h12" /></svg>;
     case 'diagram':

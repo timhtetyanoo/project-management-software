@@ -20,3 +20,5 @@ export type { DiagramView } from './views.ts';
 export { hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from './types.ts';
 export type * from './types.ts';
 export { autoLayout } from './autolayout.ts';
+export { traceGraph, upstream, downstream, chainOf, traceEdges, coveredBy } from './trace.ts';
+export type { TraceGraph, TraceEdge } from './trace.ts';

@@ -4,6 +4,7 @@ import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
+import { Traceability } from './Trace.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
@@ -72,6 +73,8 @@ const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
 export function App() {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [artifactKey, setTypeKey] = useState<string | null>(null);
+  /** An artifact's own page, or the traceability view across them. */
+  const [page, setPage] = useState<'artifact' | 'trace'>('artifact');
   const [openId, setOpenId] = useState<string | null>(null);
   /** A single relation, opened for its own detail view. Identified by its two
    *  ends and its role, because that triple is what a relation *is* — there is
@@ -183,13 +186,19 @@ export function App() {
         </div>
         <nav className="nav">
           {types.map((t) => (
-            <button key={t.key} aria-current={t.key === type?.key}
-              onClick={() => { setTypeKey(t.key); setSearch(''); }}>
+            <button key={t.key} aria-current={page === 'artifact' && t.key === type?.key}
+              onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
               <Icon name={t.icon} size={16} />
               {t.plural}
               <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
             </button>
           ))}
+        </nav>
+        <nav className="nav nav-views">
+          <button aria-current={page === 'trace'} onClick={() => setPage('trace')}>
+            <Icon name="trace" size={16} />
+            Traceability
+          </button>
         </nav>
         <button className="projcard" onClick={() => setPicker('menu')} title={payload.path}>
           <span className="swatch" />
@@ -202,6 +211,17 @@ export function App() {
       </aside>
 
       <main className="main">
+        {page === 'trace' ? (
+          <>
+            <header className="topbar">
+              <h1>Traceability</h1>
+              <span className="spacer" />
+              {error && <span className="pill bad">{error}</span>}
+              {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
+            </header>
+            <Traceability project={project} onOpen={setOpenId} />
+          </>
+        ) : (<>
         <header className="topbar">
           <h1>{type?.plural ?? 'Items'}</h1>
           <span className="total">{items.length}</span>
@@ -245,6 +265,7 @@ export function App() {
           <Table project={project} type={type} items={items}
             view={view} setView={setView} onOpen={setOpenId} />
         )}
+        </>)}
 
         {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
       </main>

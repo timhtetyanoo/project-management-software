@@ -5,6 +5,8 @@ const SWATCH: Record<string, { bg: string; color: string }> = {
   reviewed:  { bg: 'var(--accent-bg)',      color: 'var(--accent-ink)' },
   deprecated:{ bg: 'oklch(0.94 0.04 40)',   color: 'oklch(0.48 0.11 40)' },
   primary:   { bg: 'oklch(0.95 0.03 258)',  color: 'oklch(0.48 0.12 258)' },
+  pass:      { bg: 'oklch(0.94 0.045 150)', color: 'oklch(0.42 0.09 150)' },
+  fail:      { bg: 'var(--bad-bg)',         color: 'var(--bad)' },
 };
 const NEUTRAL = { bg: 'rgba(var(--line),.06)', color: '#6b6c70' };
 

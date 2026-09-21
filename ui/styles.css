@@ -758,3 +758,63 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 4px 2px; font: 400 12px var(--sans); color: var(--sub); cursor: pointer;
 }
 .member-add:hover { color: var(--ink); }
+
+/* ── traceability ─────────────────────────────────────────── */
+/* The artifacts list sizes to its content and the views sit right under it; the
+   empty space goes below both, above the project card. */
+.nav:not(.nav-views) { flex: none; }
+.nav-views { flex: 1; margin: 8px 10px 0; padding: 10px 0 4px; border-top: 1px solid rgba(var(--line), 0.07); }
+
+.trace { flex: 1; overflow: auto; padding: 18px 26px 48px; }
+.trace-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.trace-bar p { margin: 0; max-width: 520px; font: 400 13px/1.55 var(--sans); color: var(--sub); }
+.trace-bar p strong { color: var(--ink); font-weight: 600; }
+.trace-bar .spacer { flex: 1; }
+.trace-scope, .trace-show { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.trace-scope > span, .trace-show > span {
+  font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--sub);
+}
+.trace-scope select {
+  padding: 6px 10px; border: 1px solid rgba(var(--line), 0.14); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: 500 12.5px var(--sans); outline: none;
+}
+.trace-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border: 1px solid rgba(var(--line), 0.14); border-radius: 20px;
+  font: 500 12px var(--sans); color: var(--ter); cursor: pointer;
+}
+.trace-chip.on { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-ink); }
+
+.trace-grid { position: relative; display: grid; gap: 52px; align-items: start; }
+.trace-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+.trace-line { fill: none; stroke: rgba(var(--line), 0.16); stroke-width: 1.2; transition: opacity 0.15s ease; }
+.trace-line.indirect { stroke: rgba(var(--line), 0.26); stroke-dasharray: 1.5 4; stroke-linecap: round; }
+.trace-line.lit { stroke: var(--accent); stroke-width: 1.8; }
+.trace-line.faded { opacity: 0.3; }
+
+.trace-col { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.trace-col-head { display: flex; align-items: center; gap: 8px; padding: 0 2px 2px; color: var(--sub); }
+.trace-col-head > span:first-of-type {
+  font: 600 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase;
+}
+.trace-col-head .n { font: 400 11px var(--mono); color: var(--faint); }
+
+.trace-card {
+  padding: 12px 13px; border: 1px solid rgba(var(--line), 0.09); border-radius: 10px;
+  background: var(--surface); cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.trace-card.lit { border-color: var(--accent); box-shadow: 0 1px 8px rgba(var(--line), 0.08); }
+.trace-card.dim { opacity: 0.38; }
+.trace-card.focus { border-color: var(--accent); box-shadow: 0 4px 18px rgba(var(--line), 0.12); cursor: default; }
+.trace-card-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; flex-wrap: wrap; }
+.trace-card-head .id { font: 500 11.5px var(--mono); color: var(--sub); }
+.trace-card-head .warn { display: flex; color: var(--warn); }
+.trace-card-head .spacer { flex: 1; }
+.trace-card-title { font: 500 13px/1.35 var(--sans); color: var(--ink); }
+.trace-card-body { margin-top: 8px; font: 400 12px/1.5 var(--sans); color: var(--sub); }
+.trace-card-warn { margin-top: 8px; display: flex; align-items: center; gap: 6px; font: 400 11.5px var(--sans); color: var(--warn-ink); }
+.trace-open {
+  margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;
+  font: 500 12px var(--sans); color: var(--accent-ink); cursor: pointer;
+}

@@ -113,6 +113,43 @@ Concepts are declared `diagram: true`, which is what gives them a List/Diagram
 switch. The diagram draws each concept as a UML-style class box — a ruled name
 compartment over a description compartment — on a snapped grid.
 
+**Requirement** — `id`, title, `status`, `priority`, `needs`, description.
+
+What the system shall do. `status` and `priority` are as for a need. `needs` is
+the trace link to the needs it meets — one or more, and required: a requirement
+that meets no need is a defect worth reporting.
+
+**Test** — `id`, title, `result`, `verifies`, description.
+
+How a requirement is shown to hold. `result` is `unknown` · `pass` · `fail`, the
+latest known outcome, recorded by hand or from CI — the tool never runs a test.
+`verifies` is the trace link to the requirements it covers; one or more, required.
+
+Both are kept deliberately small, to extend as they are used.
+
+## Traceability
+
+The chain runs stakeholder → need → requirement → test, each link stored on the
+downstream item (a requirement names its needs). The definitions declare which
+artifacts the traceability view shows as columns, upstream first, and which one it
+can be scoped to; the links between them are the trace links, so the view names
+no artifact.
+
+- One column per artifact, a card per item, a line per trace link.
+- **Hover** a card to light up its chain — all it traces to and all that traces to
+  it, not its siblings — and dim the rest.
+- **Click** a card to focus it: the columns narrow to its chain, the card opens
+  out with its description and a way into the item, and **Full view** goes back.
+- **Stakeholder** scopes the view to one stakeholder and everything downstream.
+- **Show** hides and shows columns. A hidden column is bridged: its lines come out
+  the other side dotted, so a need still reaches its tests with requirements off.
+- A card is flagged for its own problems — a missing required link — or when
+  nothing in the next column traces to it: a need no requirement meets, a
+  requirement no test verifies.
+
+What is shown is remembered in the browser, like a table's sort; nothing about it
+is written to the project.
+
 ## Numbers are fixed; order is presentational
 
 An id is allocated once and never changes — not on retitle, not on reorder, not
