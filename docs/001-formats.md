@@ -284,7 +284,7 @@ views:
 `scope` narrows to that item and whatever links to or from it — one step out,
 because "linked to it" means linked to it. `hidden` takes items out by name,
 including out of a scope they would otherwise be in. A view with neither is the
-whole diagram, which is what the picker calls **Everything**.
+whole diagram, which is what the picker calls **Default**.
 
 A view holds no positions. Move a box and every view moves with it, because
 where things sit is the layout's business and which things you are looking at is

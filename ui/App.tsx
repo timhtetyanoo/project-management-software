@@ -311,7 +311,7 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
             ? { name: next.name, scope: next.scope ?? null, hidden: next.hidden ?? [] }
             : { name: '', scope: null, hidden: [] });
         }}>
-        <option value="">Everything</option>
+        <option value="">Default</option>
         {saved.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
       </select>
 
