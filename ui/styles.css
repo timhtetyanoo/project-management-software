@@ -642,6 +642,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .submult > span {
   font: 400 11.5px var(--sans); color: var(--ter);
 }
-/* Wide enough for the placeholder to read, which is where the syntax lives. */
-.field .submult input { width: 128px; padding: 5px 9px; font: 400 12.5px var(--mono); }
-.field .submult input::placeholder { font: 400 11px var(--mono); color: var(--faint); }
+.field .submult input, .field .submult select {
+  width: 112px; padding: 5px 9px; font: 400 12.5px var(--mono);
+}
+.field .submult input::placeholder { color: var(--faint); }

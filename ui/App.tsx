@@ -473,20 +473,52 @@ function RelationRow({ notation, target, fallback, onClick }: {
 /** UML multiplicity at one end. Free text, because the notation allows ranges
  *  like `2..5`, with the common ones offered rather than imposed. Committed on
  *  blur, so a half-typed `1..` is never written. */
-/** Plain text, no datalist. A datalist's popup is drawn by the browser rather
- *  than by the page, and inside a fixed-position drawer it does not stay with
- *  its field — so the syntax goes in the placeholder, where it cannot land
- *  somewhere else. Free text either way: `2` and `2..5` are as real as `1..*`. */
+/** The multiplicities worth offering, in UML's own order. */
+const MULTIPLICITIES = ['1', '0..1', '*', '1..*', '0..*'];
+/** Picking this opens the field for a value the list does not hold. Never
+ *  committed: the branch that sees it returns before the write. */
+const OTHER = 'other';
+
+/** A picker, because a multiplicity is nearly always one of five. The list
+ *  also carries whatever is already stored — so an exact `2`, or a `2..5`
+ *  written by hand, shows as itself rather than silently reading as none —
+ *  and "Other…" opens a field for the rest.
+ *
+ *  Not a datalist: its popup is drawn by the browser and inside a fixed
+ *  drawer it does not stay with its field. A select's does. */
 function MultiplicityInput({ value, disabled, onCommit }: {
   value: string; disabled?: boolean; onCommit: (value: string) => void;
 }) {
+  const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState(value);
-  useEffect(() => { setDraft(value); }, [value]);
+  useEffect(() => { setDraft(value); setTyping(false); }, [value]);
+
+  if (typing) {
+    return (
+      <input autoFocus value={draft} placeholder="2..5" disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => (draft !== value ? onCommit(draft) : setTyping(false))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+          if (e.key === 'Escape') { setDraft(value); setTyping(false); }
+        }} />
+    );
+  }
+
+  const options = value && !MULTIPLICITIES.includes(value)
+    ? [...MULTIPLICITIES, value]
+    : MULTIPLICITIES;
+
   return (
-    <input value={draft} placeholder="1, 0..1, *, 1..*" disabled={disabled}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => draft !== value && onCommit(draft)}
-      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+    <select value={value} disabled={disabled}
+      onChange={(e) => {
+        if (e.target.value === OTHER) { setTyping(true); return; }
+        onCommit(e.target.value);
+      }}>
+      <option value="">—</option>
+      {options.map((m) => <option key={m} value={m}>{m}</option>)}
+      <option value={OTHER}>Other…</option>
+    </select>
   );
 }
 
