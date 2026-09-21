@@ -146,6 +146,10 @@ export interface Item {
   line: number;
 }
 
+/** Mirrors `DiagramView` in views.ts, which cannot be imported here: this
+ *  module is browser-safe vocabulary and that one reads files. */
+export interface DiagramViewRef { name: string; scope?: string; hidden?: string[] }
+
 export type Severity = 'error' | 'warning';
 
 export interface Diagnostic {
@@ -171,6 +175,9 @@ export interface Project {
   /** Diagram nodes — position and optional size — by artifact then item id,
    *  from `.pma/layouts/<artifact>.yaml`. */
   layouts: Record<string, Record<string, { x: number; y: number; w?: number; h?: number }>>;
+  /** Saved ways of looking at each artifact's diagram, from
+   *  `.pma/views/<artifact>.yaml`. */
+  views: Record<string, DiagramViewRef[]>;
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;
   diagnostics: Diagnostic[];

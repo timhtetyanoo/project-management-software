@@ -4,6 +4,7 @@ import { check } from './check.ts';
 import { loadSchema } from './schema.ts';
 import { parseModule } from './parse.ts';
 import { readLayouts } from './layout.ts';
+import { readAllViews } from './views.ts';
 import type { Diagnostic, IncomingLink, Item, Project } from './types.ts';
 
 /** Load a project from a folder: read its schema, parse every module it
@@ -43,6 +44,7 @@ export function loadProject(path: string): Project {
 
   return {
     root, schema, items, layouts: readLayouts(root, schema),
+    views: readAllViews(root, schema),
     incoming: computeIncoming(items), diagnostics,
   };
 }

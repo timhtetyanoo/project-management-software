@@ -18,6 +18,8 @@ type EditOp =
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
   | { op: 'multiplicity'; from: string; role: string; to: string; end: 'source' | 'target'; value: string }
+  | { op: 'save-view'; artifact: string; name: string; scope?: string; hidden?: string[] }
+  | { op: 'delete-view'; artifact: string; name: string }
   | { op: 'restore'; removed: unknown; box?: { x: number; y: number; w?: number; h?: number } }
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }

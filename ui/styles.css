@@ -646,3 +646,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   width: 112px; padding: 5px 9px; font: 400 12.5px var(--mono);
 }
 .field .submult input::placeholder { color: var(--faint); }
+
+/* Filter and views, in the diagram palette. */
+.palette .viewpick {
+  width: 100%; padding: 7px 9px; margin-bottom: 2px;
+  border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
+  background: var(--surface); outline: none;
+  font: 400 12.5px var(--sans); color: var(--ink);
+}
+.palette .viewpick:focus { border-color: oklch(0.6 0.12 258); }
+.palette-note {
+  padding: 2px 9px 6px; font: 400 11.5px var(--sans); color: var(--ter);
+}

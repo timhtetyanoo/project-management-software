@@ -3,9 +3,9 @@ import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
   APP_NAME, SCHEMA_PATH,
-  addLink, browse, createItem, deleteItem, forgetNode, initProject, isProject, loadProject,
+  addLink, browse, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
   readLayout,
-  readConfig, removeLink, rememberProject, restoreItem, SchemaError, setMultiplicity, setNode, updateItem,
+  readConfig, removeLink, rememberProject, restoreItem, saveView, SchemaError, setMultiplicity, setNode, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -102,6 +102,18 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
         x: body.x, y: body.y, w: body.w, h: body.h,
       });
       return { id: body.id };
+    }
+    case 'save-view': {
+      saveView(projectPath, String(body.artifact), {
+        name: String(body.name ?? ''),
+        scope: body.scope ? String(body.scope) : undefined,
+        hidden: Array.isArray(body.hidden) ? body.hidden.map(String) : undefined,
+      });
+      return {};
+    }
+    case 'delete-view': {
+      deleteView(projectPath, String(body.artifact), String(body.name ?? ''));
+      return {};
     }
     case 'open': {
       const next = resolve(String(body.path ?? ''));

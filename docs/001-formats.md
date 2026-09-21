@@ -267,6 +267,32 @@ An item with no entry is placed on a grid, so a project that has never been
 arranged still opens as a readable diagram. Deleting an item forgets its
 position.
 
+## `.pma/views/<artifact>.yaml`
+
+Saved ways of looking at one artifact's diagram, beside its layout:
+
+```yaml
+views:
+  - name: Lock assembly
+    scope: pound-lock
+    hidden:
+      - lock-cycle
+```
+
+`scope` narrows to that item and whatever links to or from it — one step out,
+because "linked to it" means linked to it. `hidden` takes items out by name,
+including out of a scope they would otherwise be in. A view with neither is the
+whole diagram, which is what the picker calls **Everything**.
+
+A view holds no positions. Move a box and every view moves with it, because
+where things sit is the layout's business and which things you are looking at is
+this file's. Nor does it touch the model: hiding an item removes it from a
+diagram, never from the project.
+
+Project data, like the layout — a way of looking at a model is worth keeping and
+worth sharing, unlike which column a table is sorted by, which stays in the
+browser.
+
 ## Reserved, not built
 
 `.pma/baseline.yaml` — what each trace link was last cleared against, so a link can

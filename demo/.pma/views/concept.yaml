@@ -1,0 +1,5 @@
+views:
+  - name: Lock assembly
+    scope: pound-lock
+    hidden:
+      - lock-cycle
