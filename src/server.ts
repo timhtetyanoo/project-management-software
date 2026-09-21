@@ -5,7 +5,7 @@ import {
   APP_NAME, PROJECT_FILE,
   addLink, browse, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
   readLayout,
-  moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, ProjectError, setMultiplicity, setNode, updateItem,
+  moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, ProjectError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -106,6 +106,10 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
         x: body.x, y: body.y, w: body.w, h: body.h,
       });
       return { id: body.id };
+    }
+    case 'arrange': {
+      setNodes(projectPath, String(body.artifact), body.nodes ?? {});
+      return {};
     }
     case 'save-view': {
       saveView(projectPath, String(body.artifact), {

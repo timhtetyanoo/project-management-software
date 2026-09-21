@@ -25,6 +25,7 @@ type EditOp =
   | { op: 'move-relation'; was: Relation; now: Relation }
   | { op: 'rename-view'; artifact: string; from: string; to: string }
   | { op: 'delete-view'; artifact: string; name: string }
+  | { op: 'arrange'; artifact: string; nodes: Record<string, { x: number; y: number }> }
   | { op: 'restore'; removed: unknown; box?: { x: number; y: number; w?: number; h?: number } }
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }
@@ -84,6 +85,10 @@ export function App() {
    *  the view picker sits in the topbar and the filter buttons in the palette,
    *  and they are two halves of one thing. */
   const [filter, setFilter] = useState<DiagramFilter>(NO_FILTER);
+  /** Bumped by the Auto layout button; the diagram arranges itself when it
+   *  changes. The button is in the topbar, but only the diagram knows how big
+   *  its boxes are drawn. */
+  const [arrange, setArrange] = useState(0);
   const [views, setViews] = useState<Record<string, View>>(loadViews);
 
   const reload = useCallback(async () => {
@@ -225,9 +230,14 @@ export function App() {
           {/* A diagram makes items with the palette's own tool, so the topbar
               is free for the views the palette's filter feeds. */}
           {view.mode === 'diagram' && type?.diagram ? (
-            <Views artifact={type} saved={project.views[type.key] ?? []}
-              project={project} all={all}
-              filter={filter} setFilter={setFilter} edit={edit} />
+            <>
+              <Views artifact={type} saved={project.views[type.key] ?? []}
+                project={project} all={all}
+                filter={filter} setFilter={setFilter} edit={edit} />
+              <button className="chip" onClick={() => setArrange((n) => n + 1)}>
+                <Icon name="arrange" size={14} /> Auto layout
+              </button>
+            </>
           ) : (
             <button className="primary"
               onClick={() => type && void edit({ op: 'create', artifact: type.key })}>
@@ -239,7 +249,8 @@ export function App() {
         {view.mode === 'diagram' && type?.diagram ? (
           <Diagram project={project} type={type} items={items}
             selectedId={onCanvas} onSelect={setOnCanvas} onOpen={setOpenId}
-            onOpenRelation={setOpenRel} filter={filter} setFilter={setFilter} edit={edit} />
+            onOpenRelation={setOpenRel} filter={filter} setFilter={setFilter}
+            arrange={arrange} edit={edit} />
         ) : (
           <Table project={project} type={type} items={items}
             view={view} setView={setView} onOpen={setOpenId} />

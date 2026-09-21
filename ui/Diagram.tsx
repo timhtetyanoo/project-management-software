@@ -5,6 +5,7 @@ import { Info } from './info.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
 import { resolveFilter, type DiagramFilter } from './view.ts';
+import { autoLayout } from '../src/core/autolayout.ts';
 
 export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
@@ -14,6 +15,7 @@ export type DiagramOp =
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
   | { op: 'multiplicity'; from: string; role: string; to: string; end: 'source' | 'target'; value: string }
+  | { op: 'arrange'; artifact: string; nodes: Record<string, { x: number; y: number }> }
   | { op: 'delete'; id: string }
   | { op: 'restore'; removed: unknown; box?: NodeBox };
 
@@ -178,7 +180,7 @@ function EndLabel({ at, dir, text }: {
 }
 
 export function Diagram({
-  project, type, items: all, selectedId, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
+  project, type, items: all, selectedId, onSelect, onOpen, onOpenRelation, filter, setFilter, arrange, edit,
 }: {
   project: Project;
   type: ArtifactDef;
@@ -191,6 +193,8 @@ export function Diagram({
   /** Held above, because the views that name a filter live in the topbar. */
   filter: DiagramFilter;
   setFilter: React.Dispatch<React.SetStateAction<DiagramFilter>>;
+  /** Changes when Auto layout is pressed. */
+  arrange: number;
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -584,6 +588,44 @@ export function Diagram({
     }
     return out;
   }, [items]);
+
+  /** Auto layout: arrange what is on the canvas — the view you are in, not the
+   *  whole model — and keep its top-left corner where it was, so the diagram
+   *  settles in place rather than jumping. Positions are shared by every view,
+   *  so boxes moved here move everywhere. One write, and one step for Undo. */
+  const arrangedFor = useRef(arrange);
+  useEffect(() => {
+    if (arrange === arrangedFor.current) return;
+    arrangedFor.current = arrange;
+    if (items.length === 0) return;
+
+    const boxes = items.map((i) => { const r = rectOf(i.id); return { id: i.id, w: r.w, h: r.h }; });
+    const lines = edges.map((e) => ({
+      from: e.from, to: e.to, notation: project.schema.relations[e.role]?.notation ?? 'association',
+    }));
+    const before: Record<string, { x: number; y: number }> = {};
+    let x0 = Infinity;
+    let y0 = Infinity;
+    for (const i of items) {
+      const b = boxOf(i.id);
+      before[i.id] = { x: b.x, y: b.y };
+      x0 = Math.min(x0, b.x);
+      y0 = Math.min(y0, b.y);
+    }
+    const placed = autoLayout(boxes, lines, { x: snap(x0), y: snap(y0) });
+    const nodes: Record<string, { x: number; y: number }> = {};
+    for (const [id, p] of Object.entries(placed)) nodes[id] = { x: snap(p.x), y: snap(p.y) };
+    if (Object.entries(nodes).every(([id, p]) => before[id].x === p.x && before[id].y === p.y)) return;
+
+    // Shown at once rather than after the write comes back, so nothing flickers.
+    setSettled((prev) => {
+      const next = { ...prev };
+      for (const [id, p] of Object.entries(nodes)) next[id] = { ...boxOf(id), ...p };
+      return next;
+    });
+    remember({ label: 'auto layout', op: { op: 'arrange', artifact: type.key, nodes: before } });
+    void edit({ op: 'arrange', artifact: type.key, nodes });
+  }, [arrange]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The drawn area: the bounding box of every node grown by PAD on all four
    *  sides, so each edge has room for the next one. Put something in that

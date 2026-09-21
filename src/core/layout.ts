@@ -66,7 +66,8 @@ export function writeLayout(root: string, artifact: string, layout: Layout): voi
   const nodes = Object.fromEntries(
     Object.entries(layout)
       .filter(([, b]) => b && Number.isFinite(b.x) && Number.isFinite(b.y))
-      .sort(([a], [b]) => a.localeCompare(b))
+      // By number, so C-2 comes before C-10 and a move is a small diff.
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
       .map(([id, b]) => {
         const box: NodeBox = { x: Math.round(b.x), y: Math.round(b.y) };
         if (Number.isFinite(b.w)) box.w = Math.round(b.w!);
@@ -89,6 +90,17 @@ export function setNode(root: string, artifact: string, id: string, box: Partial
     ...(Number.isFinite(box.w) ? { w: box.w! } : {}),
     ...(Number.isFinite(box.h) ? { h: box.h! } : {}),
   };
+  writeLayout(root, artifact, layout);
+}
+
+/** Move many nodes at once, in one write — an arrangement is one change, and
+ *  undoing it should be one step. Sizes are kept: only positions move. */
+export function setNodes(root: string, artifact: string, boxes: Record<string, { x: number; y: number }>): void {
+  const layout = readLayout(root, artifact);
+  for (const [id, box] of Object.entries(boxes)) {
+    if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) continue;
+    layout[id] = { ...(layout[id] ?? { x: 0, y: 0 }), x: box.x, y: box.y };
+  }
   writeLayout(root, artifact, layout);
 }
 

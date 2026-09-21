@@ -280,6 +280,16 @@ An item with no entry is placed on a grid, so a project that has never been
 arranged still opens as a readable diagram. Deleting an item forgets its
 position.
 
+**Auto layout** (beside the view picker) arranges what is on the canvas — the
+current view, not the whole model — as a layered diagram, the method Throughline
+uses and the usual one for UML class diagrams: hierarchy runs top to bottom (the
+general concept above its kinds, the whole above its parts), associated concepts
+share a layer, rows are ordered to cut crossing lines, and unconnected groups are
+tiled side by side. Which relations are hierarchy is read from their notation, not
+their names. The arrangement keeps its top-left corner where it was, writes every
+position at once, and is one step for Undo. Since positions are shared, boxes
+moved in one view move in all of them.
+
 ## `.pma/views/<artifact>.yaml`
 
 Saved ways of looking at one artifact's diagram, beside its layout. A view is a
