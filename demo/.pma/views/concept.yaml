@@ -1,5 +1,5 @@
 views:
   - name: Lock assembly
-    scope: pound-lock
+    scope: C-8
     hidden:
-      - lock-cycle
+      - C-7

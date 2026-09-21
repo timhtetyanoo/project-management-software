@@ -3,6 +3,9 @@ import type { Diagnostic, Item, ArtifactDef, Link } from './types.ts';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const YAML_BLOCK = /^```ya?ml\r?\n([\s\S]*?)\r?\n```[ \t]*$/m;
+/** An item's id: its artifact's label, a dash, a number — `C-3`, `SH-12`. */
+export const ID_PATTERN = /^([A-Za-z]+)-([1-9]\d*)$/;
+
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
 export interface ParsedModule {
@@ -109,25 +112,34 @@ function readItem(
     });
   }
 
-  const id = typeof fields.id === 'string' ? fields.id.trim() : '';
-  if (!id) {
-    diagnostics.push({
-      severity: 'error', module: moduleFile, line: section.line,
-      message: `"${section.title}" has no id.`,
-    });
-    return null;
+  // The id is the item's number as the tool shows it — `C-3` — and the only
+  // identity an item has: links, relations, layouts and views all point at it.
+  // The number is read back out of it for allocation and sorting. An item
+  // with no id yet gets the next free number on load and keeps it from its
+  // first save, so a hand-written section needs nothing but a heading.
+  const raw = fields.id == null ? '' : String(fields.id).trim();
+  let ref = 0; // 0 means unallocated; assignRefs gives it one.
+  if (raw) {
+    const m = ID_PATTERN.exec(raw);
+    const label = artifactDef?.label;
+    if (!m || (label && m[1] !== label)) {
+      diagnostics.push({
+        severity: 'error', module: moduleFile, line: section.line,
+        message: label
+          ? `"${section.title}" has id "${raw}"; ids in this module look like ${label}-1.`
+          : `"${section.title}" has id "${raw}", which is not a label and a number.`,
+      });
+      return null;
+    }
+    ref = Number(m[2]);
   }
-
-  const ref = typeof fields.ref === 'number' && Number.isInteger(fields.ref) && fields.ref > 0
-    ? fields.ref
-    : 0; // 0 means unallocated; assignRefs gives it one.
 
   const description = (block ? section.content.replace(block[0], '') : section.content).trim();
 
   const links: Link[] = [];
   const attributes: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (key === 'id' || key === 'ref') continue;
+    if (key === 'id') continue;
     if (artifactDef && key in artifactDef.attributes) {
       attributes[key] = value;
     } else {
@@ -160,27 +172,28 @@ function readItem(
   }
 
   return {
-    id,
+    id: raw,
     artifact,
     title: section.title,
     description,
     attributes,
     links,
     ref,
-    number: '',
     position,
     line: section.line,
   };
 }
 
-/** Give a ref to any item that lacks one, continuing above the highest already
- *  in the module so an existing number is never reused. Hand-written items get
- *  numbered on their first save, since the serializer always writes `ref`. */
+/** Number any item that lacks one, continuing above the highest already in the
+ *  module so an existing number is never reused. Hand-written items keep the
+ *  number from their first save, since the serializer always writes `id`. */
 function assignRefs(items: Item[], artifactDef: ArtifactDef | undefined): void {
   let next = items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
   for (const item of items) {
-    if (item.ref === 0) item.ref = next++;
-    item.number = artifactDef ? `${artifactDef.label}-${item.ref}` : String(item.ref);
+    if (item.ref === 0) {
+      item.ref = next++;
+      item.id = artifactDef ? `${artifactDef.label}-${item.ref}` : String(item.ref);
+    }
   }
 }
 

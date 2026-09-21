@@ -148,6 +148,10 @@ export interface Link {
 }
 
 export interface Item {
+  /** The item's identity and its number as the tool shows it: its artifact's
+   *  label and a number, `C-3`. Allocated once and never changed — not on
+   *  retitle, not on reorder, not when an earlier item is deleted, and never
+   *  reused — so every link, relation, layout and view can point at it. */
   id: string;
   /** Which artifact this item belongs to — the key of one of the schema's
    *  artifacts, and so which module it is written in. */
@@ -158,11 +162,9 @@ export interface Item {
   description: string;
   attributes: Record<string, unknown>;
   links: Link[];
-  /** Stable ordinal, allocated once and stored. Never changes: not on reorder,
-   *  not when an earlier item is deleted. `number` is this with the artifact's
-   *  label, e.g. `N-3`. */
+  /** The number in the id, read back out of it — `3` for `C-3` — for picking
+   *  the next one and for sorting in number order. Not stored separately. */
   ref: number;
-  number: string;
   /** Where the item sits in its module. Presentational only — reordering moves
    *  this and leaves `ref` alone. */
   position: number;

@@ -23,8 +23,8 @@ export function serializeModule(opts: {
 
 function serializeItem(item: Item, schema: Schema): string {
   const artifactDef = schema.artifacts[item.artifact];
-  // `id` and `ref` lead, and both are stable: reordering rewrites neither.
-  const block: Record<string, unknown> = { id: item.id, ref: item.ref };
+  // `id` leads, and never changes: not on reorder, not on retitle.
+  const block: Record<string, unknown> = { id: item.id };
 
   for (const name of Object.keys(artifactDef?.attributes ?? {})) {
     const value = item.attributes[name];
@@ -60,11 +60,3 @@ function serializeItem(item: Item, schema: Schema): string {
   return `## ${item.title}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n${body ? `\n${body}\n` : ''}`;
 }
 
-/** A slug usable as an id, derived from a title. */
-export function slugify(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60) || 'item';
-}

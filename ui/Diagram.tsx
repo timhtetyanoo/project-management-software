@@ -646,7 +646,7 @@ export function Diagram({
               >
                 <div className="node-name">
                   {item.title}
-                  <span className="node-ref">{item.number}</span>
+                  <span className="node-ref">{item.id}</span>
                 </div>
                 {item.description && <div className="node-body">{item.description}</div>}
 

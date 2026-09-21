@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadSchema } from './schema.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
-import { serializeModule, slugify } from './serialize.ts';
+import { serializeModule } from './serialize.ts';
 import { readRelations, writeRelations } from './relations.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
@@ -67,50 +67,13 @@ function inlineLinks(description: string): Link[] {
   return [...description.matchAll(INLINE_LINK)].map((m) => ({ role: m[1], to: m[2], where: 'inline' as const }));
 }
 
-/** Ids created by the app start as a placeholder, because a new item has no
- *  title to derive one from yet. */
-const PLACEHOLDER_ID = /^new-item(-\d+)?$/;
-
-/** Point every reference at a new id: yaml links and inline `[[role:id]]`
- *  alike. Returns the artifacts whose modules need rewriting. */
-function rewriteReferences(loaded: Loaded, oldId: string, newId: string): Set<string> {
-  const touched = new Set<string>();
-  for (const [key, { parsed }] of loaded.modules) {
-    for (const item of parsed.items) {
-      for (const link of item.links) {
-        if (link.to === oldId) { link.to = newId; touched.add(key); }
-      }
-      const rewritten = item.description.replace(INLINE_LINK, (whole, role: string, target: string) =>
-        target === oldId ? `[[${role}:${newId}]]` : whole);
-      if (rewritten !== item.description) { item.description = rewritten; touched.add(key); }
-    }
-  }
-  return touched;
-}
-
 export function updateItem(rootPath: string, id: string, patch: ItemPatch): void {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
   const { artifactKey, index } = find(loaded, id);
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
-  const extraWrites = new Set<string>();
   if (patch.title !== undefined) item.title = patch.title.trim() || item.title;
-
-  // An id is never shown or typed: it is derived from the title while it is
-  // still a placeholder, so the files read well, then frozen so links hold.
-  if (patch.title !== undefined && PLACEHOLDER_ID.test(item.id)) {
-    const taken = new Set<string>();
-    for (const { parsed } of loaded.modules.values()) {
-      for (const other of parsed.items) if (other.id !== item.id) taken.add(other.id);
-    }
-    let candidate = slugify(item.title);
-    for (let n = 2; taken.has(candidate); n++) candidate = `${slugify(item.title)}-${n}`;
-    if (candidate !== item.id) {
-      for (const key of rewriteReferences(loaded, item.id, candidate)) extraWrites.add(key);
-      item.id = candidate;
-    }
-  }
 
   if (patch.description !== undefined) item.description = patch.description;
   if (patch.attributes) item.attributes = { ...item.attributes, ...patch.attributes };
@@ -123,8 +86,7 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   }
   item.links.push(...inlineLinks(item.description));
 
-  extraWrites.add(artifactKey);
-  for (const key of extraWrites) write(root, loaded, key);
+  write(root, loaded, artifactKey);
 }
 
 /** Add one trace link. Appending rather than replacing the whole set, because
@@ -183,19 +145,15 @@ export function createItem(rootPath: string, artifactKey: string, afterId?: stri
   const entry = loaded.modules.get(artifactKey);
   if (!entry) throw new Error(`Unknown artifact "${artifactKey}".`);
 
-  const taken = new Set<string>();
-  for (const { parsed } of loaded.modules.values()) for (const i of parsed.items) taken.add(i.id);
-
-  let id = 'new-item';
-  for (let n = 2; taken.has(id); n++) id = `new-item-${n}`;
-
-  // Continue above the highest ref in the module, never reusing a number that
-  // a deleted item once had.
+  // The next number above the highest in the module, never one a deleted
+  // item once had. It is the item's id from the start: there is no
+  // placeholder to replace once it has a title.
   const ref = entry.parsed.items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
+  const id = `${loaded.schema.artifacts[artifactKey].label}-${ref}`;
 
   const item: Item = {
     id, artifact: artifactKey, title: 'New item', description: '',
-    attributes: {}, links: [], ref, number: '', position: 0, line: 0,
+    attributes: {}, links: [], ref, position: 0, line: 0,
   };
   const at = afterId ? entry.parsed.items.findIndex((i) => i.id === afterId) + 1 : entry.parsed.items.length;
   entry.parsed.items.splice(at, 0, item);

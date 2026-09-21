@@ -475,7 +475,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
       <div className="drawer">
         <div className="head">
           <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={ICON[item.artifact] ?? 'item'} size={16} /></span>
-          <span className="num">{item.number}</span>
+          <span className="num">{item.id}</span>
           <span className="sep" />
           <span className="kind">{artifactDef?.name ?? item.artifact}</span>
           {problems.length > 0 && (
@@ -548,7 +548,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
                           <span className="rel-mark">
                             <Icon name={ICON[target?.artifact ?? ''] ?? 'item'} size={16} />
                           </span>
-                          <span className="rel-num">{target?.number ?? '—'}</span>
+                          <span className="rel-num">{target?.id ?? '—'}</span>
                           <span className="rel-title">{target?.title ?? l.to}</span>
                           <button className="iconbtn" title={`Remove this ${trace.name.toLowerCase()}`}
                             onClick={() => void edit({ op: 'unlink', from: item.id, role: trace.key, to: l.to })}>
@@ -566,7 +566,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
                   <option value="">
                     {open.length === 0 ? 'Nothing left to add' : `Add ${trace.name.toLowerCase()}…`}
                   </option>
-                  {open.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
+                  {open.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
                 </select>
               </div>
             );
@@ -671,7 +671,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
 
       {confirming && (
         <Confirm verb="Delete"
-          question={`Delete ${item.number} — "${item.title}"? This cannot be undone.`}
+          question={`Delete ${item.id} — "${item.title}"? This cannot be undone.`}
           onCancel={() => setConfirming(false)}
           onConfirm={() => { setConfirming(false); void edit({ op: 'delete', id: item.id }); }} />
       )}
@@ -688,7 +688,7 @@ function RelationRow({ notation, target, fallback, onClick }: {
     <button className="rel-row" onClick={onClick}
       title="Open this relation">
       <span className="rel-mark"><Icon name={`notation-${notation}`} size={18} /></span>
-      <span className="rel-num">{target?.number ?? '—'}</span>
+      <span className="rel-num">{target?.id ?? '—'}</span>
       <span className="rel-title">{target?.title ?? fallback}</span>
       <span className="rel-go"><Icon name="right" size={15} /></span>
     </button>
@@ -835,12 +835,12 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
               to the items — not a separate "open" button on one side only. */}
           <div className="rel-sentence">
             <button className="rel-end" onClick={() => onOpenItem(first.id)}
-              title={first.item ? `Open ${first.item.number}` : undefined}>
+              title={first.item ? `Open ${first.item.id}` : undefined}>
               {first.item?.title ?? first.id}
             </button>
             <span className="rel-verb">{verb}</span>
             <button className="rel-end" onClick={() => onOpenItem(second.id)}
-              title={second.item ? `Open ${second.item.number}` : undefined}>
+              title={second.item ? `Open ${second.item.id}` : undefined}>
               {second.item?.title ?? second.id}
             </button>
           </div>
@@ -851,7 +851,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
             <label>Source</label>
             <select value={relation.from} disabled={gone}
               onChange={(e) => void moveTo({ ...relation, from: e.target.value })}>
-              {sources.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
+              {sources.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
             </select>
             {mults && <Mult end="source" relation={relation} link={link} disabled={gone} edit={edit} />}
           </div>
@@ -868,7 +868,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
             <label>Target</label>
             <select value={relation.to} disabled={gone}
               onChange={(e) => void moveTo({ ...relation, to: e.target.value })}>
-              {targets.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
+              {targets.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
             </select>
             {mults && <Mult end="target" relation={relation} link={link} disabled={gone} edit={edit} />}
           </div>

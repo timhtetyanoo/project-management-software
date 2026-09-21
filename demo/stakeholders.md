@@ -6,8 +6,7 @@ module: Stakeholders
 ## Skipper
 
 ```yaml
-id: skipper
-ref: 1
+id: SH-1
 type: primary
 ```
 
@@ -16,8 +15,7 @@ Operates a vessel on the Tuevaart canal and needs to get through the lock. Range
 ## Lock Operator
 
 ```yaml
-id: lock-operator
-ref: 2
+id: SH-2
 type: primary
 ```
 
@@ -26,8 +24,7 @@ Works the lock from the control cabin, often for hours at a stretch and in poor 
 ## Waterway Authority
 
 ```yaml
-id: waterway-authority
-ref: 3
+id: SH-3
 type: secondary
 ```
 
@@ -36,8 +33,7 @@ Owns the lock and answers for canal throughput and for incidents. Cares about th
 ## Safety Inspector
 
 ```yaml
-id: safety-inspector
-ref: 4
+id: SH-4
 type: secondary
 ```
 
@@ -46,8 +42,7 @@ Certifies the lock for operation and re-inspects periodically. Needs evidence th
 ## Maintenance Engineer
 
 ```yaml
-id: maintenance-engineer
-ref: 5
+id: SH-5
 type: primary
 ```
 

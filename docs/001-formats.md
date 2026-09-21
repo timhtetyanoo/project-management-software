@@ -30,11 +30,10 @@ module: Needs
 ## Passage for laden barges
 
 ```yaml
-id: laden-barge-passage
-ref: 2
+id: N-2
 status: approved
 priority: must
-stakeholder: skipper
+stakeholder: SH-1
 ```
 
 Commercial traffic is the reason the canal earns its keep, and a laden barge
@@ -44,19 +43,21 @@ sits considerably deeper than a leisure craft.
 - **File frontmatter** declares the artifact and the module's display name.
 - **The `##` heading is the item's title.** Free prose, change it whenever —
   nothing points at it. Not repeated in the yaml block.
-- **The fenced `yaml` block** directly under the heading holds `id`, `ref`, the
-  item's trace links, and its attributes.
+- **The fenced `yaml` block** directly under the heading holds `id`, the item's
+  trace links, and its attributes.
 - **Everything after it, until the next `##`, is the item's description.** Plain
   markdown. There is no `description:` attribute; prose is written once, in the
   body.
 
-`id` and `ref` are the only universal keys. Everything else an item carries is
+`id` is the only universal key. Everything else an item carries is
 declared for its artifact in the schema — nothing is hardcoded in the engine,
 `status` included.
 
-`id` is identity and is never shown: it is derived from the title while it is
-still a placeholder, then frozen, so links hold. `ref` is the stable number the
-UI shows as `N-2`.
+`id` is the item's number exactly as the tool shows it — the artifact's `label`,
+a dash, a number: `N-2`, `SH-1`, `C-3` — and it is the item's only identity.
+Every link, relation, layout entry and view points at it, so what you read in a
+file is what you see in the tool. A section written by hand needs only a heading:
+it is given the next number on load and keeps it from its first save.
 
 ## The artifacts so far
 
@@ -97,15 +98,18 @@ file — which is the open-ontology decision (§4.1 of the brainstorm) paying of
 
 ## Numbers are fixed; order is presentational
 
-`ref` is allocated once, stored, and never changes — not when items are
-reordered, not when an earlier item is deleted. `N-2` stays `N-2`.
+An id is allocated once and never changes — not on retitle, not on reorder, not
+when an earlier item is deleted — and a number is never reused. `N-2` stays `N-2`,
+so a retitle is a one-line change to a heading and touches no other file.
 
 Document order is left alone by the app: there is no reordering. Presentation is
 handled by sorting a column, which is a view concern and writes nothing.
 
 This is the Throughline limitation (brainstorm §13) resolved by separating the
-three jobs its `N-001` was doing at once. Identity is `id`, the label is `ref`,
-and order is a property of the view — not of the file.
+jobs its `N-001` was doing at once. The number is identity and never moves; order
+is a property of the view, not of the file. (An earlier version kept a separate
+title-derived slug as identity beside the number; it drifted from the title on
+every rename, and was dropped.)
 
 ## Trace links
 
@@ -122,9 +126,9 @@ In their own file beside the module — `concepts.md` keeps its relations in
 
 ```yaml
 relations:
-  - { from: gate, relation: is-related, to: sill }
-  - { from: pound-lock, relation: consists-of, to: gate, multiplicity: { source: "1", target: 1..* } }
-  - { from: upper-reach, relation: is-a-kind-of, to: reach }
+  - { from: C-3, relation: is-related, to: C-4 }
+  - { from: C-8, relation: consists-of, to: C-3, multiplicity: { source: "1", target: 1..* } }
+  - { from: C-9, relation: is-a-kind-of, to: C-1 }
 ```
 
 **Out of the module, because a relation belongs to neither of its ends.** "Gate
@@ -172,7 +176,7 @@ A link can also be written inside a description, where the reasoning is:
 
 ```markdown
 A lock that only passes shallow vessels does not solve
-[[stakeholder:skipper]] for the traffic that matters.
+[[stakeholder:SH-1]] for the traffic that matters.
 ```
 
 It compiles to the same graph as a stored one. The stored forms are for
@@ -279,7 +283,7 @@ Diagram nodes for one artifact, by item id — so the concept diagram lives in
 
 ```yaml
 nodes:
-  chamber:
+  C-2:
     x: 340
     y: 240
     w: 260   # optional
@@ -310,9 +314,9 @@ Saved ways of looking at one artifact's diagram, beside its layout:
 ```yaml
 views:
   - name: Lock assembly
-    scope: pound-lock
+    scope: C-8
     hidden:
-      - lock-cycle
+      - C-7
 ```
 
 `scope` narrows to that item and whatever links to or from it — one step out,

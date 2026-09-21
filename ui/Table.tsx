@@ -220,7 +220,7 @@ function Cell({ item, column, problems }: { item: Item; column: Column; problems
             <Icon name="warn" size={13} />
           </span>
         )}
-        {item.number}
+        {item.id}
       </span>
     );
   }
