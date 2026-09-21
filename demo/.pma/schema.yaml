@@ -58,14 +58,14 @@ trace-links:
 relations:
   is-a-kind-of:
     name: Is a kind of
-    inverse: Kinds of this
+    inverse: Specialised by
     on: concept
     cardinality: many
     notation: generalization
 
   is-related:
     name: Is related
-    inverse: Related
+    symmetric: true
     on: concept
     cardinality: many
     notation: association
@@ -79,7 +79,7 @@ relations:
 
   synonym:
     name: Synonym
-    inverse: Synonym of
+    symmetric: true
     on: concept
     cardinality: many
     notation: dependency

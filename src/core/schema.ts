@@ -68,6 +68,7 @@ export function loadSchema(root: string): Schema {
       key,
       name: d.name ?? key,
       inverse: d.inverse,
+      symmetric: d.symmetric === true,
       on: String(d.on),
       cardinality: d.cardinality === 'one' ? 'one' : 'many',
       notation: NOTATIONS.has(d.notation) ? d.notation : 'association',

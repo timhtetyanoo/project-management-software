@@ -5,7 +5,7 @@ import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
-import { hasMultiplicity, isMultiplicity, MULTIPLICITIES } from '../src/core/types.ts';
+import { hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from '../src/core/types.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -460,6 +460,8 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
   // gets a row of its own and a page behind it.
   const traceLinks = Object.values(project.schema.traceLinks).filter((l) => acceptsFrom(l, item.artifact));
   const relations = Object.values(project.schema.relations).filter((r) => r.on === item.artifact);
+  /** Computed on load: every link that points *at* this item. */
+  const incoming = project.incoming[item.id] ?? [];
 
   return (
     <>
@@ -565,25 +567,68 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
           })}
 
           {/* Relations are read here, not made here: a relation is a line
-              between two boxes, and you draw it on the diagram. An item may
-              hold several of one kind — a concept is a kind of more than one
-              thing — so each gets a row, and a row opens the relation. */}
+              between two boxes, and you draw it on the diagram.
+              Both directions show. A relation is stored once, on the item it
+              was drawn from, so the other end would otherwise look unrelated —
+              a gate is related to a sill and the sill knew nothing about it.
+              The far end is computed, named by the relation's inverse, and
+              opens the same relation. */}
           {relations.map((relation) => {
-            const mine = yamlLinks.filter((l) => l.role === relation.key);
-            if (mine.length === 0) return null;
-            return (
-              <div className="field" key={relation.key}>
-                <label>
-                  {relation.name}
-                  {mine.length > 1 && <span className="hint"> · {mine.length}</span>}
-                </label>
-                <div className="rel-list">
-                  {mine.map((l) => (
-                    <RelationRow key={l.to} notation={relation.notation}
-                      target={project.items.find((c) => c.id === l.to)} fallback={l.to}
-                      onClick={() => onOpenRelation({ from: item.id, role: relation.key, to: l.to })} />
-                  ))}
+            const out = yamlLinks.filter((l) => l.role === relation.key);
+            const back = incoming.filter((l) => l.role === relation.key);
+            if (out.length === 0 && back.length === 0) return null;
+            const label = inverseName(relation);
+            // A symmetric relation reads the same either way, so both
+            // directions belong under one heading rather than two saying the
+            // same thing.
+            const together = relation.symmetric;
+            const rows = (
+              ends: { id: string; from: string; to: string }[],
+            ) => (
+              <div className="rel-list">
+                {ends.map((e) => (
+                  <RelationRow key={`${e.from}:${e.to}`} notation={relation.notation}
+                    target={project.items.find((c) => c.id === e.id)} fallback={e.id}
+                    onClick={() => onOpenRelation({ from: e.from, role: relation.key, to: e.to })} />
+                ))}
+              </div>
+            );
+            const outEnds = out.map((l) => ({ id: l.to, from: item.id, to: l.to }));
+            const backEnds = back.map((l) => ({ id: l.from, from: l.from, to: item.id }));
+
+            if (together) {
+              const all = [...outEnds, ...backEnds];
+              return (
+                <div className="field" key={relation.key}>
+                  <label>
+                    {relation.name}
+                    {all.length > 1 && <span className="hint"> · {all.length}</span>}
+                  </label>
+                  {rows(all)}
                 </div>
+              );
+            }
+
+            return (
+              <div key={relation.key}>
+                {outEnds.length > 0 && (
+                  <div className="field">
+                    <label>
+                      {relation.name}
+                      {outEnds.length > 1 && <span className="hint"> · {outEnds.length}</span>}
+                    </label>
+                    {rows(outEnds)}
+                  </div>
+                )}
+                {backEnds.length > 0 && (
+                  <div className="field">
+                    <label>
+                      {label}
+                      {backEnds.length > 1 && <span className="hint"> · {backEnds.length}</span>}
+                    </label>
+                    {rows(backEnds)}
+                  </div>
+                )}
               </div>
             );
           })}

@@ -15,5 +15,5 @@ export type { AppConfig } from './config.ts';
 export type { DirEntry, Listing } from './browse.ts';
 export type { Layout, NodeBox } from './layout.ts';
 export type { DiagramView } from './views.ts';
-export { hasMultiplicity, isMultiplicity, MULTIPLICITIES } from './types.ts';
+export { hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from './types.ts';
 export type * from './types.ts';

@@ -77,6 +77,14 @@ export function isMultiplicity(value: string): boolean {
  *  schema.ts reads files. This module is vocabulary only. */
 const ASSOCIATIONS = new Set<Notation>(['association', 'aggregation', 'composition']);
 
+/** What this relation is called when read from the target back to the source.
+ *  A symmetric one reads the same both ways; otherwise the schema's `inverse`,
+ *  falling back to the forward name so nothing renders nameless. */
+export function inverseName(relation: RelationDef): string {
+  if (relation.symmetric) return relation.name;
+  return relation.inverse ?? relation.name;
+}
+
 export function hasMultiplicity(relation: RelationDef): boolean {
   return ASSOCIATIONS.has(relation.notation);
 }
@@ -85,8 +93,15 @@ export function hasMultiplicity(relation: RelationDef): boolean {
 export interface RelationDef {
   key: string;
   name: string;
-  /** Name of the computed incoming relation, shown on the target item. */
+  /** Name of the computed incoming relation, shown on the target item. Not
+   *  needed for a symmetric one, which reads the same from either end. */
   inverse?: string;
+  /** Whether the relation says the same thing both ways. `is related` does —
+   *  a gate related to a sill *is* a sill related to a gate — while `consists
+   *  of` does not. A symmetric relation is still stored once, on whichever end
+   *  it was drawn from; the arrow a notation draws is then only a record of
+   *  which way round it was written. */
+  symmetric?: boolean;
   /** The artifact this relation belongs to. Both ends are items of it — a
    *  domain model relates its own concepts, not concepts to needs. */
   on: string;

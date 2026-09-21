@@ -160,8 +160,16 @@ Both compile to the same graph; nothing downstream distinguishes them. The yaml
 block is for structural links, inline is for links that belong to a sentence.
 Targets are always `id`s, never computed numbers — a link must survive a reorder.
 
-Incoming links (`Needs`, the inverse of `stakeholder`) are **computed**, never
-written to disk.
+**A link is stored once, on the item it was drawn from.** `gate` holds
+`is-related: [sill]`; `sill` holds nothing. The other end is **computed** on load
+and never written, so the two halves of one link can never disagree.
+
+The item page shows both directions. The far end is named by the relation's
+`inverse` — `consists-of` reads back as **Part of**, `is-a-kind-of` as
+**Specialised by** — and a relation declared `symmetric: true` reads the same from
+either end, so `is related` and `synonym` show under one heading on both items.
+For a symmetric relation the arrow a notation draws only records which way round
+it was written: a synonym's arrow points at the more commonly used term.
 
 ## `.pma/schema.yaml`
 
