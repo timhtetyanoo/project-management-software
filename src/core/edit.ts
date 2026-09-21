@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { loadSchema } from './schema.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule, slugify } from './serialize.ts';
+import { readRelations, writeRelations } from './relations.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
@@ -25,7 +26,9 @@ function loadAll(root: string): Loaded {
   const modules = new Map<string, { path: string; parsed: ParsedModule }>();
   for (const artifactDef of Object.values(schema.artifacts)) {
     const path = join(root, artifactDef.module);
-    modules.set(artifactDef.key, { path, parsed: parseModule(readFileSync(path, 'utf8'), artifactDef.module, artifactDef) });
+    const parsed = parseModule(readFileSync(path, 'utf8'), artifactDef.module, artifactDef);
+    readRelations(root, schema, artifactDef, parsed.items);
+    modules.set(artifactDef.key, { path, parsed });
   }
   return { schema, modules };
 }
@@ -45,6 +48,9 @@ function write(root: string, loaded: Loaded, artifactKey: string): void {
     }),
     'utf8',
   );
+  // The module and its relations are one save: an item deleted from one must
+  // not leave its relations behind in the other.
+  writeRelations(root, loaded.schema, artifactDef, entry.parsed.items);
 }
 
 function find(loaded: Loaded, id: string): { artifactKey: string; index: number } {
@@ -203,8 +209,10 @@ export interface DeletedItem {
   artifactKey: string;
   index: number;
   item: Item;
-  /** Yaml links from other items that pointed at it, and so went with it. */
-  inbound: { from: string; role: string }[];
+  /** Yaml links from other items that pointed at it, and so went with it —
+   *  whole, and with where each sat among its source's links, so undoing puts
+   *  back the same link in the same place rather than a bare copy at the end. */
+  inbound: { from: string; at: number; link: Link }[];
 }
 
 /** Delete an item, and with it every yaml link pointing at it.
@@ -219,16 +227,16 @@ export function deleteItem(rootPath: string, id: string): DeletedItem {
   const { artifactKey, index } = find(loaded, id);
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
-  const inbound: { from: string; role: string }[] = [];
+  const inbound: DeletedItem['inbound'] = [];
   const touched = new Set<string>([artifactKey]);
   for (const [key, { parsed }] of loaded.modules) {
     for (const other of parsed.items) {
       if (other.id === id) continue;
       const keep = other.links.filter((l) => !(l.where === 'yaml' && l.to === id));
       if (keep.length === other.links.length) continue;
-      for (const gone of other.links) {
-        if (gone.where === 'yaml' && gone.to === id) inbound.push({ from: other.id, role: gone.role });
-      }
+      other.links.forEach((gone, at) => {
+        if (gone.where === 'yaml' && gone.to === id) inbound.push({ from: other.id, at, link: structuredClone(gone) });
+      });
       other.links = keep;
       touched.add(key);
     }
@@ -252,14 +260,16 @@ export function restoreItem(rootPath: string, snapshot: DeletedItem): void {
   entry.parsed.items.splice(at, 0, structuredClone(snapshot.item));
 
   const touched = new Set<string>([snapshot.artifactKey]);
-  for (const { from, role } of snapshot.inbound) {
+  // Back in ascending order of where they sat, so each splice lands where it
+  // was taken from even when one source lost several.
+  const inbound = [...snapshot.inbound].sort((a, b) => a.at - b.at);
+  for (const { from, at, link } of inbound) {
     for (const [key, { parsed }] of loaded.modules) {
       const source = parsed.items.find((i) => i.id === from);
       if (!source) continue;
-      if (!source.links.some((l) => l.role === role && l.to === snapshot.item.id)) {
-        source.links.push({ role, to: snapshot.item.id, where: 'yaml' });
-        touched.add(key);
-      }
+      if (source.links.some((l) => l.role === link.role && l.to === link.to)) continue;
+      source.links.splice(Math.min(at, source.links.length), 0, structuredClone(link));
+      touched.add(key);
     }
   }
 
