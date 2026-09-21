@@ -58,6 +58,20 @@ export interface TraceLinkDef {
   required: boolean;
 }
 
+/** UML puts multiplicities on the ends of an *association* — aggregation and
+ *  composition included, since both are associations. A generalization does not
+ *  take one ("a gate is a kind of 2 barriers" says nothing), and neither does a
+ *  dependency. So whether a relation has multiplicity follows from how it is
+ *  drawn, which the schema already declares.
+ *
+ *  It lives here rather than in schema.ts because the UI needs it too, and
+ *  schema.ts reads files. This module is vocabulary only. */
+const ASSOCIATIONS = new Set<Notation>(['association', 'aggregation', 'composition']);
+
+export function hasMultiplicity(relation: RelationDef): boolean {
+  return ASSOCIATIONS.has(relation.notation);
+}
+
 /** A relation type inside one artifact's model, drawn on its diagram. */
 export interface RelationDef {
   key: string;

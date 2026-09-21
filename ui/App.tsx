@@ -5,6 +5,7 @@ import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
+import { hasMultiplicity } from '../src/core/types.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -478,16 +479,24 @@ function MultiplicityInput({ value, disabled, onCommit }: {
   const [draft, setDraft] = useState(value);
   useEffect(() => { setDraft(value); }, [value]);
   return (
-    <>
-      <input list="multiplicities" value={draft} placeholder="—" disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => draft !== value && onCommit(draft)}
-        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-      <datalist id="multiplicities">
-        <option value="1" /><option value="0..1" /><option value="*" />
-        <option value="1..*" /><option value="0..*" />
-      </datalist>
-    </>
+    <input list={MULTIPLICITIES} value={draft} placeholder="—" disabled={disabled}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => draft !== value && onCommit(draft)}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+  );
+}
+
+/** The suggestions live once in the drawer. Repeating the list inside each
+ *  input gave two elements the same id, and the browser then anchored the
+ *  dropdown to whichever it found first rather than to the focused field. */
+const MULTIPLICITIES = 'multiplicities';
+
+function MultiplicityOptions() {
+  return (
+    <datalist id={MULTIPLICITIES}>
+      <option value="1" /><option value="0..1" /><option value="*" />
+      <option value="1..*" /><option value="0..*" />
+    </datalist>
   );
 }
 
@@ -534,6 +543,13 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
   const link = from?.links.find((l) => l.where === 'yaml'
     && l.role === relation.role && l.to === relation.to);
 
+  /** Multiplicity is an association-end thing; a generalization or a
+   *  dependency has nowhere to put one. One already stored keeps its fields
+   *  even so: change a relation to a kind that cannot carry it and the check
+   *  says so, which is no help if the only way to clear it has vanished. */
+  const held = !!(link?.multiplicity?.source || link?.multiplicity?.target);
+  const mults = (def ? hasMultiplicity(def) : false) || held;
+
   /** The other kinds of relation this artifact's model offers. A relation never
    *  leaves its artifact, so this is every relation declared on it. */
   const kinds = Object.values(project.schema.relations).filter((r) => from && r.on === from.artifact);
@@ -543,8 +559,22 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
    *  holding two targets and failing its own check. */
   const moveTo = async (next: Relation) => {
     if (sameRelation(next, relation)) return;
+    // The link is remade, so anything it carried has to be carried over — but
+    // only where it still means something. Made a generalization, a
+    // multiplicity has nowhere to go and is dropped rather than stranded.
+    const carried = link?.multiplicity;
     await edit({ op: 'unlink', from: relation.from, role: relation.role, to: relation.to });
     await edit({ op: 'link', from: next.from, role: next.role, to: next.to });
+    const nextDef = project.schema.relations[next.role];
+    if (carried && nextDef && hasMultiplicity(nextDef)) {
+      for (const end of ['source', 'target'] as const) {
+        if (carried[end]) {
+          await edit({
+            op: 'multiplicity', from: next.from, role: next.role, to: next.to, end, value: carried[end]!,
+          });
+        }
+      }
+    }
     onRetarget(next);
   };
 
@@ -579,6 +609,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
         </div>
 
         <div className="body">
+          {mults && <MultiplicityOptions />}
           {/* The relation reads as a sentence, and both ends of it are the way
               to the items — not a separate "open" button on one side only. */}
           <div className="rel-sentence">
@@ -601,7 +632,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
               onChange={(e) => void moveTo({ ...relation, from: e.target.value })}>
               {sources.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
             </select>
-            <Mult end="source" relation={relation} link={link} disabled={gone} edit={edit} />
+            {mults && <Mult end="source" relation={relation} link={link} disabled={gone} edit={edit} />}
           </div>
 
           <div className="field">
@@ -618,7 +649,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
               onChange={(e) => void moveTo({ ...relation, to: e.target.value })}>
               {targets.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
             </select>
-            <Mult end="target" relation={relation} link={link} disabled={gone} edit={edit} />
+            {mults && <Mult end="target" relation={relation} link={link} disabled={gone} edit={edit} />}
           </div>
         </div>
       </div>

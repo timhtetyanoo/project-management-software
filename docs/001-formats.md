@@ -139,9 +139,13 @@ where another consists of any number — so it is stored on the link and edited 
 the relation's page, not declared in the schema. The diagram draws each end's
 multiplicity just outside its box, beside the line.
 
-Relations only. A trace link does not carry one: "this need has 0..1
-stakeholders" is the cardinality the schema already declares, not a statement
-about the domain.
+Associations only — which in UML includes aggregation and composition, because
+both are associations. A generalization takes none ("a gate is a kind of 2
+barriers" says nothing) and neither does a dependency, so the relation's
+`notation` decides whether it has multiplicity at all.
+
+Trace links never carry one either: "this need has 0..1 stakeholders" is the
+cardinality the schema already declares, not a statement about the domain.
 
 Or inline in the description, where the reasoning is:
 

@@ -1,4 +1,5 @@
 import { acceptsFrom, acceptsTo } from './schema.ts';
+import { hasMultiplicity } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 
 /** Validate items against the project's schema. Everything here is a schema
@@ -88,6 +89,9 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       if (link.multiplicity) {
         if (trace) {
           out.push({ severity: 'error', ...where, message: `Trace link "${link.role}" cannot carry a multiplicity — that is a relation's.` });
+        }
+        if (relation && !hasMultiplicity(relation)) {
+          out.push({ severity: 'error', ...where, message: `"${link.role}" is drawn as a ${relation.notation}, which has no multiplicity — only an association end does.` });
         }
         for (const [end, value] of Object.entries(link.multiplicity)) {
           if (value && !MULTIPLICITY.test(value)) {
