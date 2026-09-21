@@ -30,6 +30,12 @@ type EditOp =
  *  to identify it by, and the same pair may be related more than one way. */
 export interface Relation { from: string; role: string; to: string }
 
+/** A relation as opened: the relation itself, and the item it was opened from.
+ *  The viewpoint is not part of what the relation is — two people looking at
+ *  it from opposite ends are looking at the same relation — only of how it
+ *  reads. Opened from the canvas, there is no viewpoint and it reads as stored. */
+export type OpenRelation = Relation & { viewpoint?: string };
+
 const sameRelation = (a: Relation, b: Relation) =>
   a.from === b.from && a.role === b.role && a.to === b.to;
 
@@ -72,7 +78,7 @@ export function App() {
   /** A single relation, opened for its own detail view. Identified by its two
    *  ends and its role, because that triple is what a relation *is* — there is
    *  no relation record to carry an id of its own. */
-  const [openRel, setOpenRel] = useState<Relation | null>(null);
+  const [openRel, setOpenRel] = useState<OpenRelation | null>(null);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
@@ -437,7 +443,7 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
 
 function Drawer({ item, project, edit, onOpenRelation, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
-  onOpenRelation: (rel: Relation) => void;
+  onOpenRelation: (rel: OpenRelation) => void;
   onClose: () => void;
 }) {
   const artifactDef = project.schema.artifacts[item.artifact];
@@ -589,7 +595,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
                 {ends.map((e) => (
                   <RelationRow key={`${e.from}:${e.to}`} notation={relation.notation}
                     target={project.items.find((c) => c.id === e.id)} fallback={e.id}
-                    onClick={() => onOpenRelation({ from: e.from, role: relation.key, to: e.to })} />
+                    onClick={() => onOpenRelation({ from: e.from, role: relation.key, to: e.to, viewpoint: item.id })} />
                 ))}
               </div>
             );
@@ -728,10 +734,10 @@ function Mult({ end, relation, link, disabled, edit }: {
  *  it is a role between two items — so everything here reads from the ends and
  *  the schema, and every edit is an unlink and a link. */
 function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBack, onClose }: {
-  relation: Relation;
+  relation: OpenRelation;
   project: Project;
   edit: (op: EditOp) => Promise<unknown>;
-  onRetarget: (rel: Relation) => void;
+  onRetarget: (rel: OpenRelation) => void;
   onOpenItem: (id: string) => void;
   onBack?: () => void;
   onClose: () => void;
@@ -742,6 +748,18 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
   const def: RelationDef | undefined = project.schema.relations[relation.role];
 
   const gone = !from || !to || !def;
+
+  /** Read from wherever it was opened. From the target end the sentence turns
+   *  round and takes the relation's inverse — "Gate · part of · Pound lock" —
+   *  and a symmetric relation reads the same words either way. Opened from the
+   *  canvas, or from an item no longer at either end after an edit, it reads
+   *  as stored. The pickers below always show the stored direction: that is
+   *  what they edit. */
+  const fromTarget = relation.viewpoint === relation.to && relation.viewpoint !== relation.from;
+  const first = fromTarget ? { id: relation.to, item: to } : { id: relation.from, item: from };
+  const second = fromTarget ? { id: relation.from, item: from } : { id: relation.to, item: to };
+  const verb = !def ? relation.role
+    : (fromTarget ? inverseName(def) : def.name).toLowerCase();
 
   /** The stored link, for whatever it carries beyond its two ends. */
   const link = from?.links.find((l) => l.where === 'yaml'
@@ -816,14 +834,14 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
           {/* The relation reads as a sentence, and both ends of it are the way
               to the items — not a separate "open" button on one side only. */}
           <div className="rel-sentence">
-            <button className="rel-end" onClick={() => onOpenItem(relation.from)}
-              title={from ? `Open ${from.number}` : undefined}>
-              {from?.title ?? relation.from}
+            <button className="rel-end" onClick={() => onOpenItem(first.id)}
+              title={first.item ? `Open ${first.item.number}` : undefined}>
+              {first.item?.title ?? first.id}
             </button>
-            <span className="rel-verb">{def?.name.toLowerCase() ?? relation.role}</span>
-            <button className="rel-end" onClick={() => onOpenItem(relation.to)}
-              title={to ? `Open ${to.number}` : undefined}>
-              {to?.title ?? relation.to}
+            <span className="rel-verb">{verb}</span>
+            <button className="rel-end" onClick={() => onOpenItem(second.id)}
+              title={second.item ? `Open ${second.item.number}` : undefined}>
+              {second.item?.title ?? second.id}
             </button>
           </div>
 
