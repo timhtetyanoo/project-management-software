@@ -83,9 +83,22 @@ stakeholder who raised the need, and is required — a need nobody holds is a
 defect worth reporting. In the drawer it reads as a plain field, because that is
 what a single-target trace link is.
 
-**Concept** — `id`, title, description.
+**Concept** — `id`, title, `attributes`, description.
 
-A term in the project's domain vocabulary. No attributes. Concepts link to each
+A term in the project's domain vocabulary. Its `attributes` are a UML class's: a
+list of names, each with an optional type, written as a yaml map in the order
+they are listed:
+
+```yaml
+attributes:
+  length: metres
+  width: metres
+  mitre:            # a name with no type
+```
+
+They are drawn in the middle compartment of the concept's box on the diagram,
+between its name and its description, and edited as rows on its page. An empty
+list is not written. Concepts link to each
 other through the Domain Concept Model's four relations — `is-a-kind-of`,
 `is-related`, `consists-of` and `synonym` (see
 [002-terminology.md](002-terminology.md)).
@@ -231,7 +244,9 @@ registries that are never merged:
 - **Relations** join two items of one artifact (`on`). That is the model the
   artifact describes, drawn rather than traced.
 
-Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool`.
+Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool` ·
+`members` (an ordered list of names with optional types, as a UML class's
+attributes; shown on the item's page and diagram box, not as a table column).
 Deliberately small; anything richer wants to be a linked item, not an attribute.
 
 An attribute or a relation may carry a `description`: a sentence or two on what it

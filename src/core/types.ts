@@ -3,7 +3,33 @@
  *  tool's format; the format itself — which artifacts there are — is declared
  *  once, in definitions.ts. */
 
-export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool';
+/** `members` is an ordered list of names, each with an optional type — the
+ *  attributes of a UML class. Written as a yaml map, name to type. */
+export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool' | 'members';
+
+/** One entry of a `members` field. */
+export interface Member { name: string; type: string }
+
+/** A `members` value as a list, in file order, whatever shape it was read in.
+ *  A name with no type has an empty type. */
+export function membersOf(value: unknown): Member[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+  return Object.entries(value as Record<string, unknown>)
+    .filter(([name]) => name.trim())
+    .map(([name, type]) => ({ name: name.trim(), type: type == null ? '' : String(type).trim() }));
+}
+
+/** A list of members as the map a file holds: names unique, first one kept,
+ *  a missing type written as nothing rather than a placeholder. */
+export function membersValue(members: Member[]): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (const m of members) {
+    const name = m.name.trim();
+    if (!name || name in out) continue;
+    out[name] = m.type.trim() || null;
+  }
+  return out;
+}
 
 export interface AttributeDef {
   type: AttributeKind;

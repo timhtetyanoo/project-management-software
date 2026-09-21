@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Item, ArtifactDef, Multiplicity, Project } from '../src/core/types.ts';
+import { membersOf, type Item, type ArtifactDef, type Multiplicity, type Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { route, type Rect } from './route.ts';
@@ -753,6 +753,18 @@ export function Diagram({
                   {item.title}
                   <span className="node-ref">{item.id}</span>
                 </div>
+                {/* A UML class's middle compartment: its attributes, if any. */}
+                {Object.entries(type.attributes)
+                  .filter(([, def]) => def.type === 'members')
+                  .map(([name]) => membersOf(item.attributes[name]))
+                  .filter((list) => list.length > 0)
+                  .map((list, n) => (
+                    <div className="node-attrs" key={n}>
+                      {list.map((m) => (
+                        <div key={m.name}>{m.name}{m.type && <span className="node-attr-type"> : {m.type}</span>}</div>
+                      ))}
+                    </div>
+                  ))}
                 {item.description && <div className="node-body">{item.description}</div>}
 
                 {selected && tool.kind === 'select' && HANDLES.map(([name, dx, dy]) => (

@@ -44,6 +44,9 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       if (def.type === 'bool' && typeof value !== 'boolean') {
         out.push({ severity: 'error', ...where, message: `Attribute "${name}" should be true or false.` });
       }
+      if (def.type === 'members' && (value === null || typeof value !== 'object' || Array.isArray(value))) {
+        out.push({ severity: 'error', ...where, message: `"${name}" should be a list of names, each with an optional type — like "length: metres".` });
+      }
     }
 
     const rolesUsed = new Map<string, number>();

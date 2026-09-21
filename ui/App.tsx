@@ -7,7 +7,7 @@ import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from '../src/core/types.ts';
+import { hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
@@ -297,6 +297,51 @@ function FieldLabel({ children, missing, info }: {
   );
 }
 
+/** A members list, one row per entry: a name, then an optional type, as a
+ *  UML class writes `length : metres`. Edited in place and written when a
+ *  field is left, so a half-typed name is never saved; a row left without a
+ *  name is dropped. */
+function MembersEditor({ value, onCommit }: { value: Member[]; onCommit: (list: Member[]) => void }) {
+  const [rows, setRows] = useState<Member[]>(value);
+  const [focusLast, setFocusLast] = useState(false);
+  const saved = JSON.stringify(value);
+  useEffect(() => { setRows(JSON.parse(saved)); }, [saved]);
+
+  const commit = (next: Member[]) => {
+    const kept = next.filter((m) => m.name.trim());
+    if (JSON.stringify(kept.map((m) => ({ name: m.name.trim(), type: m.type.trim() }))) !== saved) onCommit(kept);
+  };
+  const set = (i: number, patch: Partial<Member>) =>
+    setRows((prev) => prev.map((m, n) => (n === i ? { ...m, ...patch } : m)));
+
+  return (
+    <div className="members">
+      {rows.map((m, i) => (
+        <div className="member" key={i}>
+          <input className="member-name" value={m.name} placeholder="name"
+            autoFocus={focusLast && i === rows.length - 1}
+            onChange={(e) => set(i, { name: e.target.value })}
+            onBlur={() => commit(rows)}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+          <span className="member-colon">:</span>
+          <input className="member-type" value={m.type} placeholder="type"
+            onChange={(e) => set(i, { type: e.target.value })}
+            onBlur={() => commit(rows)}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+          <button className="iconbtn" title="Remove"
+            onClick={() => { const next = rows.filter((_, n) => n !== i); setRows(next); commit(next); }}>
+            <Icon name="close" size={13} />
+          </button>
+        </div>
+      ))}
+      <button className="member-add"
+        onClick={() => { setFocusLast(true); setRows((prev) => [...prev, { name: '', type: '' }]); }}>
+        <Icon name="plus" size={13} /> Add attribute
+      </button>
+    </div>
+  );
+}
+
 /** Asking before something irreversible. The page draws it rather than calling
  *  `confirm()`, which is not available in every browser this runs in — and when
  *  it is missing it returns false rather than failing, so every delete behind
@@ -461,7 +506,8 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
   const attrs = Object.entries(artifactDef?.attributes ?? {});
   const enums = attrs.filter(([, d]) => d.type === 'enum');
   const dates = attrs.filter(([, d]) => d.type === 'date');
-  const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date');
+  const members = attrs.filter(([, d]) => d.type === 'members');
+  const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date' && d.type !== 'members');
   // Two registries, two treatments. A trace link says which artifact this item
   // belongs with — one target, so it is a field like any other. A relation is a
   // statement about this artifact's own model, and there may be many, so each
@@ -658,6 +704,14 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
               <FieldLabel missing={def.required && !item.attributes[name]} info={def.description}>{name}</FieldLabel>
               <input value={String(item.attributes[name] ?? '')}
                 onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
+            </div>
+          ))}
+
+          {members.map(([name, def]) => (
+            <div className="field" key={name}>
+              <FieldLabel info={def.description}>{name}</FieldLabel>
+              <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
+                onCommit={(list) => save({ attributes: { [name]: membersValue(list) } })} />
             </div>
           ))}
 

@@ -454,6 +454,17 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border-bottom: 1px solid rgba(var(--line), 0.18);
 }
 .node-ref { font: 400 10px var(--mono); color: var(--ter); }
+/* The attributes compartment: ruled off below the name, left-aligned, one per
+   line, as a UML class draws them. It keeps its height; the description is what
+   gives way in a box that has been sized smaller. */
+.node-attrs {
+  flex: none; padding: 7px 11px;
+  font: 400 11.5px/1.5 var(--mono); color: var(--ink);
+  border-bottom: 1px solid rgba(var(--line), 0.18);
+  overflow: hidden;
+}
+.node-attrs > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node-attr-type { color: var(--ter); }
 .node-body {
   padding: 9px 11px;
   font: 400 11.5px/1.45 var(--sans); color: var(--sub);
@@ -734,3 +745,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 /* In a palette tool, the (i) sits at the far end of the row. */
 .palette button .info { margin-left: auto; }
+
+/* A members list on an item's page: name : type, one per row. */
+.members { display: flex; flex-direction: column; gap: 6px; }
+.member { display: flex; align-items: center; gap: 6px; }
+.field .member input { padding: 6px 9px; font: 400 12.5px var(--mono); }
+.field .member .member-name { flex: 3; }
+.field .member .member-type { flex: 2; }
+.member-colon { font: 400 12.5px var(--mono); color: var(--ter); }
+.member-add {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 2px; font: 400 12px var(--sans); color: var(--sub); cursor: pointer;
+}
+.member-add:hover { color: var(--ink); }

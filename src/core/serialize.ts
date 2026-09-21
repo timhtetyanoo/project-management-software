@@ -1,5 +1,5 @@
 import { stringify } from 'yaml';
-import type { Item, Schema } from './types.ts';
+import { membersOf, membersValue, type Item, type Schema } from './types.ts';
 import { relationsSection } from './relations.ts';
 
 /** Write a module back out: its items, and nothing to say which artifact it
@@ -21,9 +21,12 @@ function serializeItem(item: Item, schema: Schema): string {
   // `id` leads, and never changes: not on reorder, not on retitle.
   const block: Record<string, unknown> = { id: item.id };
 
-  for (const name of Object.keys(artifactDef?.attributes ?? {})) {
+  for (const [name, def] of Object.entries(artifactDef?.attributes ?? {})) {
     const value = item.attributes[name];
-    if (value !== undefined && value !== null && value !== '') block[name] = value;
+    if (value === undefined || value === null || value === '') continue;
+    // A members list with nothing in it is no list at all.
+    if (def.type === 'members' && Object.keys(membersValue(membersOf(value))).length === 0) continue;
+    block[name] = def.type === 'members' ? membersValue(membersOf(value)) : value;
   }
 
   // Only links authored in the yaml block are written there. Inline links live
@@ -49,7 +52,8 @@ function serializeItem(item: Item, schema: Schema): string {
     block[role.key] = role.cardinality === 'one' ? written[0] : written;
   }
 
-  const yaml = stringify(block, { lineWidth: 0 }).trimEnd();
+  // A member with no type reads as `mitre:`, not `mitre: null`.
+  const yaml = stringify(block, { lineWidth: 0, nullStr: '' }).trimEnd();
   const body = item.description.trim();
   return `## ${item.title}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n${body ? `\n${body}\n` : ''}`;
 }

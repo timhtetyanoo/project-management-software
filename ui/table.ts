@@ -17,7 +17,9 @@ export function columnsFor(type?: ArtifactDef): Column[] {
     // Title and description are both flexible, so spare width splits between
     // them. One flexible column alone swallows all the slack and opens a gap.
     { key: 'title', label: 'Title', kind: 'title', width: 'minmax(130px, 1fr)' },
-    ...Object.entries(type.attributes).map(([name, attr]): Column => ({
+    // A members list does not fit a cell; it lives on the item's page and in
+    // its diagram box.
+    ...Object.entries(type.attributes).filter(([, attr]) => attr.type !== 'members').map(([name, attr]): Column => ({
       key: name,
       label: name.charAt(0).toUpperCase() + name.slice(1),
       kind: 'attribute',

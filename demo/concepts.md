@@ -10,6 +10,9 @@ A stretch of canal held at one water level. The lock joins an upper reach to a l
 
 ```yaml
 id: C-2
+attributes:
+  length: metres
+  width: metres
 ```
 
 The enclosed basin between the two gates, which a vessel enters and which is then filled or emptied to raise or lower it. Its usable length and width set the largest vessel the lock can pass.

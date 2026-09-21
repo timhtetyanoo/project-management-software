@@ -50,7 +50,11 @@ export const SCHEMA: Schema = {
       label: 'C',
       icon: 'concept',
       diagram: true,
-      attributes: {},
+      attributes: {
+        // A concept's attributes, as in a UML class: shown in the middle
+        // compartment of its box.
+        attributes: { type: 'members' },
+      },
     },
   },
 
