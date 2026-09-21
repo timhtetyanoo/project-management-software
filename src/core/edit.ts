@@ -4,6 +4,8 @@ import { loadSchema } from './schema.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { readRelations, writeRelations } from './relations.ts';
+import { moveRelationInViews } from './views.ts';
+import { hasMultiplicity } from './types.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
@@ -137,6 +139,44 @@ export function setMultiplicity(
   const next: Multiplicity = { ...link.multiplicity, [end]: value.trim() || undefined };
   link.multiplicity = next.source || next.target ? next : undefined;
   write(root, loaded, artifactKey);
+}
+
+/** Change a relation's kind or either of its ends, as one edit.
+ *
+ *  Its multiplicity comes with it where the new kind can hold one, and every
+ *  saved view that showed it shows the new one — otherwise retyping a line
+ *  would quietly drop it from each view it was in. */
+export function moveRelation(
+  rootPath: string,
+  was: { from: string; role: string; to: string },
+  now: { from: string; role: string; to: string },
+): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const src = find(loaded, was.from);
+  const source = loaded.modules.get(src.artifactKey)!.parsed.items[src.index];
+  const link = source.links.find((l) => l.where === 'yaml' && l.role === was.role && l.to === was.to);
+  if (!link) throw new Error(`No "${was.role}" relation from "${was.from}" to "${was.to}".`);
+  if (now.from === now.to) throw new Error('A relation cannot run from an item to itself.');
+
+  const def = loaded.schema.relations[now.role];
+  if (!def) throw new Error(`Unknown relation "${now.role}".`);
+  source.links = source.links.filter((l) => l !== link);
+
+  const dst = find(loaded, now.from);
+  const target = loaded.modules.get(dst.artifactKey)!.parsed.items[dst.index];
+  if (!target.links.some((l) => l.where === 'yaml' && l.role === now.role && l.to === now.to)) {
+    target.links.push({
+      role: now.role, to: now.to, where: 'yaml',
+      ...(link.multiplicity && hasMultiplicity(def) ? { multiplicity: link.multiplicity } : {}),
+    });
+  }
+  write(root, loaded, src.artifactKey);
+  if (dst.artifactKey !== src.artifactKey) write(root, loaded, dst.artifactKey);
+
+  moveRelationInViews(root, def.on,
+    { from: was.from, relation: was.role, to: was.to },
+    { from: now.from, relation: now.role, to: now.to });
 }
 
 export function createItem(rootPath: string, artifactKey: string, afterId?: string): string {

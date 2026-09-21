@@ -4,12 +4,13 @@ export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo, relatesOn
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule } from './serialize.ts';
-export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, setMultiplicity } from './edit.ts';
+export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, setMultiplicity } from './edit.ts';
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';
 export { initProject, listPresets } from './init.ts';
 export { readViews, readAllViews, saveView, renameView, deleteView, viewsPath, VIEWS_DIR } from './views.ts';
+export type { RelationRef } from './views.ts';
 export { readRelations, writeRelations, relationsPath } from './relations.ts';
 export type { ItemPatch, DeletedItem } from './edit.ts';
 export type { AppConfig } from './config.ts';

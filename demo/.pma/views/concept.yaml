@@ -1,5 +1,7 @@
 views:
   - name: Lock assembly
-    scope: C-8
-    hidden:
-      - C-7
+    items: [ C-2, C-3, C-5, C-8 ]
+    relations:
+      - { from: C-8, relation: consists-of, to: C-2 }
+      - { from: C-8, relation: consists-of, to: C-3 }
+      - { from: C-8, relation: consists-of, to: C-5 }

@@ -309,25 +309,47 @@ position.
 
 ## `.pma/views/<artifact>.yaml`
 
-Saved ways of looking at one artifact's diagram, beside its layout:
+Saved ways of looking at one artifact's diagram, beside its layout. A view lists
+exactly what is in it — its items and its relations, in the same shape the
+relations file uses:
 
 ```yaml
 views:
   - name: Lock assembly
-    scope: C-8
-    hidden:
-      - C-7
+    items: [ C-2, C-3, C-5, C-8 ]
+    relations:
+      - { from: C-8, relation: consists-of, to: C-2 }
+      - { from: C-8, relation: consists-of, to: C-3 }
 ```
 
-`scope` narrows to that item and whatever links to or from it — one step out,
-because "linked to it" means linked to it. `hidden` takes items out by name,
-including out of a scope they would otherwise be in. A view with neither is the
-whole diagram, which is what the picker calls **Default**.
+**A list, not a rule.** However a view was arrived at — Scope, Remove from view,
+Add to view, one at a time or all at once — what is saved is what was on screen.
+A relation shows only when it is listed and both its ends are in the view.
 
-A view holds no positions. Move a box and every view moves with it, because
-where things sit is the layout's business and which things you are looking at is
-this file's. Nor does it touch the model: hiding an item removes it from a
+What changes a view's lists:
+
+- **Scope** keeps the selected item, whatever links to or from it, and the
+  relations between them.
+- **Remove from view** takes out the selected box, with the lines touching it, or
+  just the selected line.
+- **Add to view** puts back an item (bringing its lines to what is already shown)
+  or a single relation whose ends are both shown.
+- **Show all** puts every item and relation back.
+- **Drawing** inside a view adds what you draw to it, or it would vanish on
+  placement. Things made elsewhere are not added: that is what a list means.
+- **Retyping or re-pointing** a relation on its page carries it in every view
+  that listed it, so a line does not drop out of a view because its kind changed.
+
+**Default** is not saved: it is everything, always.
+
+A view holds no positions. Move a box and every view moves with it, because where
+things sit is the layout's business and what you are looking at is this file's.
+Nor does it touch the model: taking something out of a view removes it from a
 diagram, never from the project.
+
+An entry naming something since deleted is skipped on display and dropped the
+next time that view is saved, so deleting an item need not reach into every view
+— and undoing the delete brings it straight back into the views that had it.
 
 Project data, like the layout — a way of looking at a model is worth keeping and
 worth sharing, unlike which column a table is sorted by, which stays in the

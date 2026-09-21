@@ -5,7 +5,7 @@ import {
   APP_NAME, SCHEMA_PATH,
   addLink, browse, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
   readLayout,
-  readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, SchemaError, setMultiplicity, setNode, updateItem,
+  moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, SchemaError, setMultiplicity, setNode, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -90,6 +90,10 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     }
     case 'link': addLink(projectPath, body.from, body.role, body.to); return { id: body.from };
     case 'unlink': removeLink(projectPath, body.from, body.role, body.to); return { id: body.from };
+    case 'move-relation': {
+      moveRelation(projectPath, body.was, body.now);
+      return { id: body.now?.from };
+    }
     case 'multiplicity': {
       const end = body.end === 'source' ? 'source' : 'target';
       setMultiplicity(projectPath, body.from, body.role, body.to, end, String(body.value ?? ''));
@@ -106,8 +110,12 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     case 'save-view': {
       saveView(projectPath, String(body.artifact), {
         name: String(body.name ?? ''),
-        scope: body.scope ? String(body.scope) : undefined,
-        hidden: Array.isArray(body.hidden) ? body.hidden.map(String) : undefined,
+        items: Array.isArray(body.items) ? body.items.map(String) : [],
+        relations: Array.isArray(body.relations)
+          ? body.relations.map((r: Record<string, unknown>) => ({
+            from: String(r.from), relation: String(r.relation), to: String(r.to),
+          }))
+          : [],
       });
       return {};
     }

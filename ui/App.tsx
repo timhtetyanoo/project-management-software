@@ -5,6 +5,7 @@ import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
+import { filterFromView, NO_FILTER, parseKey, relKey, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
 import { hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from '../src/core/types.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
@@ -18,7 +19,8 @@ type EditOp =
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
   | { op: 'multiplicity'; from: string; role: string; to: string; end: 'source' | 'target'; value: string }
-  | { op: 'save-view'; artifact: string; name: string; scope?: string; hidden?: string[] }
+  | { op: 'save-view'; artifact: string; name: string; items: string[]; relations: { from: string; relation: string; to: string }[] }
+  | { op: 'move-relation'; was: Relation; now: Relation }
   | { op: 'rename-view'; artifact: string; from: string; to: string }
   | { op: 'delete-view'; artifact: string; name: string }
   | { op: 'restore'; removed: unknown; box?: { x: number; y: number; w?: number; h?: number } }
@@ -62,11 +64,6 @@ function saveViews(views: Record<string, View>): void {
   try { localStorage.setItem(VIEWS_KEY, JSON.stringify(views)); } catch { /* not essential */ }
 }
 
-/** What the diagram is filtered to. `name` is the saved view it came from, or
- *  empty once it stops matching one. */
-export interface DiagramFilter { name: string; scope: string | null; hidden: string[] }
-
-const NO_FILTER: DiagramFilter = { name: '', scope: null, hidden: [] };
 
 /** Browsing starts one level up from the open project, so its siblings show. */
 const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
@@ -229,6 +226,7 @@ export function App() {
               is free for the views the palette's filter feeds. */}
           {view.mode === 'diagram' && type?.diagram ? (
             <Views artifact={type} saved={project.views[type.key] ?? []}
+              project={project} all={all}
               filter={filter} setFilter={setFilter} edit={edit} />
           ) : (
             <button className="primary"
@@ -254,6 +252,15 @@ export function App() {
         <RelationDrawer key={`${openRel.from}/${openRel.role}/${openRel.to}`}
           relation={openRel} project={project} edit={edit}
           onRetarget={setOpenRel}
+          onMoved={(was, now) => setFilter((f) => (f.relations === null ? f : {
+            ...f,
+            relations: [
+              ...f.relations.filter((k) => k !== relKey(was.from, was.role, was.to)
+                && k !== relKey(now.from, now.role, now.to)),
+              ...(f.relations.includes(relKey(was.from, was.role, was.to))
+                ? [relKey(now.from, now.role, now.to)] : []),
+            ],
+          }))}
           onOpenItem={(id) => { setOpenRel(null); setOpenId(id); }}
           onBack={open ? () => setOpenRel(null) : undefined}
           onClose={() => { setOpenRel(null); setOpenId(null); }} />
@@ -328,21 +335,28 @@ function Confirm({ verb, question, onCancel, onConfirm }: {
 /** Saving, switching and deleting the diagram's views. In the topbar, where
  *  the New button would be in a list: on a canvas you make items by drawing
  *  them, so that button has nothing to do here. */
-function Views({ artifact, saved, filter, setFilter, edit }: {
+function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   artifact: ArtifactDef;
   saved: DiagramViewRef[];
+  project: Project;
+  /** Every item of the artifact, unfiltered — what a view is a subset of. */
+  all: Item[];
   filter: DiagramFilter;
   setFilter: (f: DiagramFilter) => void;
   edit: (op: EditOp) => Promise<unknown>;
 }) {
   const current = saved.find((v) => v.name === filter.name);
-  /** Whether the view on screen still matches the one that was saved. Clearing
-   *  or narrowing is an edit to the view you are in, not a step out of it, so
-   *  the name stays and this says the change is not kept yet. */
-  const edited = !!current && (
-    (current.scope ?? null) !== filter.scope
-    || [...(current.hidden ?? [])].sort().join('\u0000') !== [...filter.hidden].sort().join('\u0000')
-  );
+  /** What is on screen, as lists — which is exactly what saving writes. */
+  const shown = resolveFilter(filter, project, artifact.key, all);
+  /** Whether the view on screen still matches the one that was saved. Editing
+   *  what it shows is an edit to the view you are in, not a step out of it, so
+   *  the name stays and this says the change is not kept yet. Compared as
+   *  resolved against what exists now, so a deleted item does not leave a view
+   *  looking edited forever. */
+  const edited = !!current && (() => {
+    const was = resolveFilter(filterFromView(current), project, artifact.key, all);
+    return !sameSet(was.items, shown.items) || !sameSet(was.relations, shown.relations);
+  })();
   /** Non-null while naming: a field in the row, not a `prompt()`, which throws
    *  outright in some of the browsers this runs in. `how` says what pressing
    *  Enter will do — keep this filter under the name, or move the view to it. */
@@ -360,11 +374,13 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
       void edit({ op: 'rename-view', artifact: artifact.key, from: current.name, to: trimmed });
       return;
     }
-    setFilter({ ...filter, name: trimmed });
+    // Saved as what is on screen: the concrete lists, however they came about.
+    const items = [...shown.items];
+    const relations = [...shown.relations];
+    setFilter({ name: trimmed, items, relations });
     void edit({
       op: 'save-view', artifact: artifact.key, name: trimmed,
-      scope: filter.scope ?? undefined,
-      hidden: filter.hidden.length > 0 ? filter.hidden : undefined,
+      items, relations: relations.map(parseKey),
     });
   };
 
@@ -394,9 +410,7 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
         title="Switch between saved views"
         onChange={(e) => {
           const next = saved.find((v) => v.name === e.target.value);
-          setFilter(next
-            ? { name: next.name, scope: next.scope ?? null, hidden: next.hidden ?? [] }
-            : { name: '', scope: null, hidden: [] });
+          setFilter(next ? filterFromView(next) : NO_FILTER);
         }}>
         <option value="">Default</option>
         {saved.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
@@ -434,7 +448,7 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
             // The picker falls back to Default, so the diagram has to as well:
             // keeping the filter would leave it narrowed under a name that
             // says it is showing everything.
-            setFilter({ name: '', scope: null, hidden: [] });
+            setFilter(NO_FILTER);
           }} />
       )}
     </div>
@@ -733,11 +747,12 @@ function Mult({ end, relation, link, disabled, edit }: {
 /** The detail view for a single relation. A relation has no record of its own —
  *  it is a role between two items — so everything here reads from the ends and
  *  the schema, and every edit is an unlink and a link. */
-function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBack, onClose }: {
+function RelationDrawer({ relation, project, edit, onRetarget, onMoved, onOpenItem, onBack, onClose }: {
   relation: OpenRelation;
   project: Project;
   edit: (op: EditOp) => Promise<unknown>;
   onRetarget: (rel: OpenRelation) => void;
+  onMoved: (was: Relation, now: Relation) => void;
   onOpenItem: (id: string) => void;
   onBack?: () => void;
   onClose: () => void;
@@ -779,25 +794,15 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
   /** Every change is a move: drop the old relation, make the new one. Order
    *  matters — unlinking first keeps a cardinality-one role from briefly
    *  holding two targets and failing its own check. */
+  /** One edit in core: the relation moves, keeping its multiplicity where the
+   *  new kind can hold one, and every saved view that showed it shows the new
+   *  one. The view on screen is told too, so the line does not drop out of it. */
   const moveTo = async (next: Relation) => {
     if (sameRelation(next, relation)) return;
-    // The link is remade, so anything it carried has to be carried over — but
-    // only where it still means something. Made a generalization, a
-    // multiplicity has nowhere to go and is dropped rather than stranded.
-    const carried = link?.multiplicity;
-    await edit({ op: 'unlink', from: relation.from, role: relation.role, to: relation.to });
-    await edit({ op: 'link', from: next.from, role: next.role, to: next.to });
-    const nextDef = project.schema.relations[next.role];
-    if (carried && nextDef && hasMultiplicity(nextDef)) {
-      for (const end of ['source', 'target'] as const) {
-        if (carried[end]) {
-          await edit({
-            op: 'multiplicity', from: next.from, role: next.role, to: next.to, end, value: carried[end]!,
-          });
-        }
-      }
-    }
-    onRetarget(next);
+    const was = { from: relation.from, role: relation.role, to: relation.to };
+    await edit({ op: 'move-relation', was, now: next });
+    onMoved(was, next);
+    onRetarget({ ...next, viewpoint: relation.viewpoint });
   };
 
   /** Either end may be any item of the artifact the relation is on, except

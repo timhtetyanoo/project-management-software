@@ -1,19 +1,26 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { parse as parseYaml, stringify } from 'yaml';
+import { Document, isMap, isSeq, parse as parseYaml } from 'yaml';
 import { APP_DIR } from './app.ts';
 import type { Schema } from './types.ts';
 
-/** A saved way of looking at one artifact's diagram: which items are in front
- *  of you and which are out of the way. Nothing about the model — move a box
- *  and every view moves with it, because positions are the layout's business.
+/** One relation, named by its ends and its kind — the same three fields the
+ *  relations file uses, so a line in a view reads like a line there. */
+export interface RelationRef { from: string; relation: string; to: string }
+
+/** A saved way of looking at one artifact's diagram: exactly which items and
+ *  which relations are in it. A list, not a rule — however the view was
+ *  arrived at, by scoping or removing or adding one at a time, what is kept is
+ *  what was on screen. Nothing about the model: positions are the layout's,
+ *  and hiding something here takes it out of a diagram, never the project.
  *
- *  `scope` narrows to one item and whatever links to or from it; `hidden` takes
- *  named items out regardless. A view with neither is the whole diagram. */
+ *  An entry naming something that no longer exists is skipped on display and
+ *  dropped the next time the view is saved, so deleting an item does not have
+ *  to reach into every view — and undoing the delete brings it straight back. */
 export interface DiagramView {
   name: string;
-  scope?: string;
-  hidden?: string[];
+  items: string[];
+  relations: RelationRef[];
 }
 
 /** One file per artifact that has a diagram, beside its layout. Views are a
@@ -36,13 +43,17 @@ export function readViews(root: string, artifact: string): DiagramView[] {
       const v = entry as Record<string, unknown>;
       const name = typeof v?.name === 'string' ? v.name.trim() : '';
       if (!name) continue;
-      const view: DiagramView = { name };
-      if (typeof v.scope === 'string' && v.scope) view.scope = v.scope;
-      if (Array.isArray(v.hidden)) {
-        const hidden = v.hidden.filter((h): h is string => typeof h === 'string');
-        if (hidden.length > 0) view.hidden = hidden;
+      const items = Array.isArray(v.items)
+        ? v.items.filter((i): i is string => typeof i === 'string')
+        : [];
+      const relations: RelationRef[] = [];
+      for (const r of Array.isArray(v.relations) ? v.relations : []) {
+        const e = (r ?? {}) as Record<string, unknown>;
+        if (typeof e.from === 'string' && typeof e.relation === 'string' && typeof e.to === 'string') {
+          relations.push({ from: e.from, relation: e.relation, to: e.to });
+        }
       }
-      out.push(view);
+      out.push({ name, items, relations });
     }
     return out;
   } catch {
@@ -63,13 +74,31 @@ export function readAllViews(root: string, schema: Schema): Record<string, Diagr
 function writeViews(root: string, artifact: string, views: DiagramView[]): void {
   const file = join(root, viewsPath(artifact));
   mkdirSync(dirname(file), { recursive: true });
-  const written = views.map((v) => {
-    const out: Record<string, unknown> = { name: v.name };
-    if (v.scope) out.scope = v.scope;
-    if (v.hidden && v.hidden.length > 0) out.hidden = [...v.hidden].sort();
-    return out;
+  const doc = new Document({
+    views: views.map((v) => ({
+      name: v.name,
+      items: [...v.items].sort(byNumber),
+      relations: [...v.relations].sort((a, b) =>
+        byNumber(a.from, b.from) || a.relation.localeCompare(b.relation) || byNumber(a.to, b.to)),
+    })),
   });
-  writeFileSync(file, stringify({ views: written }, { lineWidth: 0 }), 'utf8');
+  // Items on one line, relations one per line: both read as the lists they are,
+  // and a change to either is a small diff.
+  const list = doc.get('views', true);
+  for (const view of isSeq(list) ? list.items : []) {
+    if (!isMap(view)) continue;
+    const items = view.get('items', true);
+    if (isSeq(items)) items.flow = true;
+    const rels = view.get('relations', true);
+    for (const rel of isSeq(rels) ? rels.items : []) if (isMap(rel)) rel.flow = true;
+  }
+  writeFileSync(file, doc.toString({ lineWidth: 0 }), 'utf8');
+}
+
+/** `C-2` before `C-10`: ids sort by their number, not as text. */
+function byNumber(a: string, b: string): number {
+  const n = (s: string) => Number(/-(\d+)$/.exec(s)?.[1] ?? 0);
+  return n(a) - n(b) || a.localeCompare(b);
 }
 
 /** Save under a name, replacing a view of that name rather than adding a
@@ -79,12 +108,25 @@ export function saveView(root: string, artifact: string, view: DiagramView): voi
   if (!name) throw new Error('A view needs a name.');
   const views = readViews(root, artifact);
   const at = views.findIndex((v) => v.name === name);
-  const next: DiagramView = { name };
-  if (view.scope) next.scope = view.scope;
-  if (view.hidden && view.hidden.length > 0) next.hidden = view.hidden;
+  const next: DiagramView = { name, items: [...new Set(view.items)], relations: view.relations };
   if (at >= 0) views[at] = next;
   else views.push(next);
   writeViews(root, artifact, views);
+}
+
+/** A relation changed kind or ends: every view that held it holds the new one
+ *  instead. Otherwise retyping a line on its page would make it vanish from
+ *  every view it was in. */
+export function moveRelationInViews(root: string, artifact: string, was: RelationRef, now: RelationRef): void {
+  const views = readViews(root, artifact);
+  const same = (a: RelationRef, b: RelationRef) => a.from === b.from && a.relation === b.relation && a.to === b.to;
+  let changed = false;
+  for (const v of views) {
+    if (!v.relations.some((r) => same(r, was))) continue;
+    v.relations = [...v.relations.filter((r) => !same(r, was) && !same(r, now)), now];
+    changed = true;
+  }
+  if (changed) writeViews(root, artifact, views);
 }
 
 /** Rename in place, keeping the view where it sits in the list. A move, not a

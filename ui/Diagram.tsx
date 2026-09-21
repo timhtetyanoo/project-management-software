@@ -3,7 +3,7 @@ import type { Item, ArtifactDef, Multiplicity, Project } from '../src/core/types
 import { Icon } from './icons.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
-import type { DiagramFilter } from './App.tsx';
+import { relKey, relationsAmong, resolveFilter, type DiagramFilter } from './view.ts';
 
 export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
@@ -13,8 +13,6 @@ export type DiagramOp =
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
   | { op: 'multiplicity'; from: string; role: string; to: string; end: 'source' | 'target'; value: string }
-  | { op: 'save-view'; artifact: string; name: string; scope?: string; hidden?: string[] }
-  | { op: 'delete-view'; artifact: string; name: string }
   | { op: 'delete'; id: string }
   | { op: 'restore'; removed: unknown; box?: NodeBox };
 
@@ -83,6 +81,54 @@ function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string
   return out;
 }
 
+/** Bring back what is not in the view: an item, or a relation whose two ends
+ *  are both already here. A select, so its list opens where it belongs. */
+function AddToView({ every, everyRelation, shown, relations, onAddItem, onAddRelation }: {
+  every: Item[];
+  everyRelation: string[];
+  shown: { items: Set<string>; relations: Set<string> };
+  relations: Project['schema']['relations'];
+  onAddItem: (id: string) => void;
+  onAddRelation: (key: string) => void;
+}) {
+  const title = (id: string) => every.find((i) => i.id === id)?.title ?? id;
+  const outItems = every.filter((i) => !shown.items.has(i.id));
+  const outRelations = everyRelation.filter((k) => {
+    if (shown.relations.has(k)) return false;
+    const [from, , to] = k.split('|');
+    return shown.items.has(from) && shown.items.has(to);
+  });
+  const none = outItems.length === 0 && outRelations.length === 0;
+  return (
+    <select className="addpick" value="" disabled={none}
+      title="Put something back into this view"
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v.startsWith('item:')) onAddItem(v.slice(5));
+        else if (v.startsWith('rel:')) onAddRelation(v.slice(4));
+      }}>
+      <option value="">{none ? 'Nothing to add' : 'Add to view…'}</option>
+      {outItems.length > 0 && (
+        <optgroup label="Items">
+          {outItems.map((i) => <option key={i.id} value={`item:${i.id}`}>{i.id} — {i.title}</option>)}
+        </optgroup>
+      )}
+      {outRelations.length > 0 && (
+        <optgroup label="Relations">
+          {outRelations.map((k) => {
+            const [from, role, to] = k.split('|');
+            return (
+              <option key={k} value={`rel:${k}`}>
+                {title(from)} — {(relations[role]?.name ?? role).toLowerCase()} — {title(to)}
+              </option>
+            );
+          })}
+        </optgroup>
+      )}
+    </select>
+  );
+}
+
 /** A multiplicity sits just off the box it belongs to, beside the line — out
  *  along the direction the line leaves, and clear of it across. */
 function EndLabel({ at, dir, text }: {
@@ -116,7 +162,7 @@ export function Diagram({
   onOpenRelation: (rel: { from: string; role: string; to: string }) => void;
   /** Held above, because the views that name a filter live in the topbar. */
   filter: DiagramFilter;
-  setFilter: (f: DiagramFilter) => void;
+  setFilter: React.Dispatch<React.SetStateAction<DiagramFilter>>;
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -133,31 +179,29 @@ export function Diagram({
   const wheelAccRef = useRef(0);
   /** Read by the memoised pointer handlers, for the same reason as the zoom. */
   const frameRef = useRef({ x: 0, y: 0 });
-  const { scope, hidden } = filter;
-
   const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
 
-  /** Scope keeps an item and whatever it links to or from — one step, because
-   *  "linked to it" means linked to it. Hidden items go regardless, including
-   *  out of a scope they would otherwise be in. */
-  const items = useMemo(() => {
-    const out = new Set(hidden);
-    let kept = all;
-    if (scope && all.some((i) => i.id === scope)) {
-      const near = new Set([scope]);
-      for (const item of all) {
-        for (const link of item.links) {
-          if (item.id === scope) near.add(link.to);
-          if (link.to === scope) near.add(item.id);
-        }
-      }
-      kept = kept.filter((i) => near.has(i.id));
-    }
-    return kept.filter((i) => !out.has(i.id));
-  }, [all, scope, hidden]);
+  /** Every item of the artifact and every relation among them, ignoring the
+   *  search box: a view is a subset of the model, not of a search, so editing
+   *  one while searching must not quietly drop whatever the search hides. */
+  const every = useMemo(() => project.items.filter((i) => i.artifact === type.key), [project.items, type.key]);
+  const everyRelation = useMemo(() => relationsAmong(project, type.key, every), [project, type.key, every]);
+
+  /** The view as concrete lists. However it was arrived at — scoping, removing,
+   *  adding one at a time — this is what is on screen and what saving writes. */
+  const shown = useMemo(() => resolveFilter(filter, project, type.key, every), [filter, project, type.key, every]);
+  const items = useMemo(() => all.filter((i) => shown.items.has(i.id)), [all, shown]);
 
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
-  const filtered = scope !== null || hidden.length > 0;
+  const filtered = shown.items.size < every.length || shown.relations.size < everyRelation.length;
+
+  /** Replace the lists, remembering the old ones for Undo. The name stays: an
+   *  edit to a view is an edit to that view, not a step out of it. */
+  const narrow = (label: string, items: Iterable<string>, relations: Iterable<string>) => {
+    remember({ label, filter });
+    setFilter({ ...filter, items: [...items], relations: [...relations] });
+  };
+  const touches = (key: string, id: string) => key.startsWith(`${id}|`) || key.endsWith(`|${id}`);
 
   const [tool, setTool] = useState<Tool>({ kind: 'select' });
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
@@ -330,6 +374,8 @@ export function Diagram({
       if (linkFrom !== item.id) {
         remember({ label: 'link', op: { op: 'unlink', from: linkFrom, role: tool.role, to: item.id } });
         void edit({ op: 'link', from: linkFrom, role: tool.role, to: item.id });
+        const key = relKey(linkFrom, tool.role, item.id);
+        setFilter((f) => (f.relations === null ? f : { ...f, relations: [...f.relations, key] }));
       }
       setLinkFrom(null);
       setTool({ kind: 'select' });
@@ -384,7 +430,12 @@ export function Diagram({
 
   const place = async (x: number, y: number) => {
     const result = await edit({ op: 'create', artifact: type.key, x, y });
-    if (result && result.id) remember({ label: 'add', op: { op: 'delete', id: result.id } });
+    if (!result || !result.id) return;
+    remember({ label: 'add', op: { op: 'delete', id: result.id } });
+    // Drawn inside a view, it belongs to that view — otherwise it would
+    // disappear the moment it was placed.
+    const id = result.id;
+    setFilter((f) => (f.items === null ? f : { ...f, items: [...f.items, id] }));
   };
 
   /** Delete whatever is selected: an edge is just its link, a node takes its
@@ -500,6 +551,7 @@ export function Diagram({
       const seen = new Set<string>();
       for (const link of item.links) {
         if (!here.has(link.to)) continue;
+        if (!shown.relations.has(relKey(item.id, link.role, link.to))) continue;
         const key = `${item.id}:${link.role}:${link.to}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -507,7 +559,7 @@ export function Diagram({
       }
     }
     return out;
-  }, [items]);
+  }, [items, shown]);
 
   /** The drawn area: the bounding box of every node grown by PAD on all four
    *  sides, so each edge has room for the next one. Put something in that
@@ -576,10 +628,7 @@ export function Diagram({
           onDoubleClick={(e) => {
             if (e.target !== e.currentTarget || tool.kind !== 'select') return;
             const p = pointIn(e);
-            void edit({
-              op: 'create', artifact: type.key,
-              x: snap(p.x - NODE_W / 2), y: snap(p.y - 24),
-            });
+            void place(snap(p.x - NODE_W / 2), snap(p.y - 24));
           }}
         >
           <svg className="edges" width={frame.width} height={frame.height}>
@@ -698,34 +747,56 @@ export function Diagram({
 
         <div className="palette-label">Filter</div>
         <button disabled={!selectedId}
-          title={`Show only this ${type.name.toLowerCase()} and whatever links to or from it`}
-          className={scope ? 'on' : ''}
+          title={`Keep only this ${type.name.toLowerCase()}, whatever links to or from it, and the relations between them`}
           onClick={() => {
             if (!selectedId) return;
-            remember({ label: 'scope', filter });
-            setFilter({ ...filter, scope: selectedId });
+            const near = new Set([selectedId]);
+            for (const key of everyRelation) {
+              const [from, , to] = key.split('|');
+              if (from === selectedId) near.add(to);
+              if (to === selectedId) near.add(from);
+            }
+            narrow('scope', near, everyRelation.filter((k) => {
+              const [from, , to] = k.split('|');
+              return near.has(from) && near.has(to);
+            }));
           }}>
           <Icon name="scope" size={16} /> Scope
         </button>
-        <button disabled={!selectedId} title="Take this out of the diagram, leaving it in the model"
+        <button disabled={!selectedId && !selectedEdge}
+          title="Take the selected box or line out of this view, leaving it in the model"
           onClick={() => {
-            if (!selectedId || hidden.includes(selectedId)) return;
-            remember({ label: 'hide', filter });
-            setFilter({ ...filter, hidden: [...hidden, selectedId] });
-            onSelect(null);
+            if (selectedEdge) {
+              const key = relKey(selectedEdge.from, selectedEdge.role, selectedEdge.to);
+              narrow('hide relation', shown.items, [...shown.relations].filter((k) => k !== key));
+              setSelectedEdge(null);
+            } else if (selectedId) {
+              narrow('hide', [...shown.items].filter((i) => i !== selectedId),
+                [...shown.relations].filter((k) => !touches(k, selectedId)));
+              onSelect(null);
+            }
           }}>
           <Icon name="hide" size={16} /> Remove from view
         </button>
-        <button disabled={!filtered} title="Show everything again"
+        <AddToView every={every} everyRelation={everyRelation} shown={shown} relations={project.schema.relations}
+          onAddItem={(id) => narrow('add to view', [...shown.items, id], [
+            ...shown.relations,
+            // what links it to what is already here comes with it
+            ...everyRelation.filter((k) => !shown.relations.has(k) && touches(k, id)
+              && k.split('|').filter((_, n) => n !== 1).every((end) => end === id || shown.items.has(end))),
+          ])}
+          onAddRelation={(key) => narrow('add to view', shown.items, [...shown.relations, key])} />
+        <button disabled={!filtered} title="Put every box and line back into this view"
           onClick={() => {
-            remember({ label: 'clear filter', filter });
-            setFilter({ ...filter, scope: null, hidden: [] });
+            remember({ label: 'show all', filter });
+            setFilter({ ...filter, items: null, relations: null });
           }}>
-          <Icon name="close" size={16} /> Clear filter
+          <Icon name="close" size={16} /> Show all
         </button>
         {filtered && (
           <div className="palette-note">
-            Showing {items.length} of {all.length}
+            Showing {shown.items.size} of {every.length}
+            {shown.relations.size < everyRelation.length && `, ${shown.relations.size} of ${everyRelation.length} relations`}
           </div>
         )}
 
