@@ -128,13 +128,15 @@ consists-of:
   - to: gate
     multiplicity:
       source: "1"
-      target: "2"
+      target: 1..*
 ```
 
 ### Multiplicity
 
-UML's, one per end: `1`, `0..1`, `*`, `1..*`, or a range like `2..5`. It belongs
-to **the relation, not its kind** — one concept may consist of exactly two gates
+UML's, one per end, and one of exactly five: `1`, `0..1`, `*`, `1..*`, `0..*`.
+A closed set — the picker offers these and the check accepts these, so a file
+cannot hold one the UI has no way to show or set. It belongs to **the relation,
+not its kind** — one concept may consist of exactly two gates
 where another consists of any number — so it is stored on the link and edited on
 the relation's page, not declared in the schema. The diagram draws each end's
 multiplicity just outside its box, beside the line.

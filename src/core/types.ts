@@ -58,6 +58,15 @@ export interface TraceLinkDef {
   required: boolean;
 }
 
+/** The multiplicities a relation end may hold, in UML's own order. A closed
+ *  set: the picker offers these and the check accepts these, so a file cannot
+ *  hold a multiplicity the UI has no way to show or set. */
+export const MULTIPLICITIES = ['1', '0..1', '*', '1..*', '0..*'] as const;
+
+export function isMultiplicity(value: string): boolean {
+  return (MULTIPLICITIES as readonly string[]).includes(value);
+}
+
 /** UML puts multiplicities on the ends of an *association* — aggregation and
  *  composition included, since both are associations. A generalization does not
  *  take one ("a gate is a kind of 2 barriers" says nothing), and neither does a
@@ -103,7 +112,7 @@ export interface Schema {
  *  description, purely so the UI can show it; the graph treats them
  *  identically. */
 /** How many of the thing at one end take part, in UML's notation: `1`, `0..1`,
- *  `*`, `1..*`, `2..5`. A property of this one relation, not of its kind — two
+ *  `*`, `1..*`, `0..*`. A property of this one relation, not of its kind — two
  *  concepts may consist of different numbers of the same thing. */
 export interface Multiplicity {
   /** At the source end of the line. */

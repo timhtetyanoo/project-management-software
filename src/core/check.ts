@@ -1,12 +1,9 @@
 import { acceptsFrom, acceptsTo } from './schema.ts';
-import { hasMultiplicity } from './types.ts';
+import { hasMultiplicity, isMultiplicity, MULTIPLICITIES } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 
 /** Validate items against the project's schema. Everything here is a schema
  *  rule — no artifact or link role is named. */
-/** UML multiplicity: a number, a star, or a range of the two. */
-const MULTIPLICITY = /^(\*|\d+|\d+\.\.(\d+|\*))$/;
-
 export function check(schema: Schema, items: Item[], moduleOf: Map<string, string>): Diagnostic[] {
   const out: Diagnostic[] = [];
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -94,8 +91,8 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
           out.push({ severity: 'error', ...where, message: `"${link.role}" is drawn as a ${relation.notation}, which has no multiplicity — only an association end does.` });
         }
         for (const [end, value] of Object.entries(link.multiplicity)) {
-          if (value && !MULTIPLICITY.test(value)) {
-            out.push({ severity: 'error', ...where, message: `"${link.role}" has multiplicity "${value}" at its ${end} end; write it as 1, 0..1, *, 1..* or 2..5.` });
+          if (value && !isMultiplicity(value)) {
+            out.push({ severity: 'error', ...where, message: `"${link.role}" has multiplicity "${value}" at its ${end} end; it must be one of ${MULTIPLICITIES.join(', ')}.` });
           }
         }
       }

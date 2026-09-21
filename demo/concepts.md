@@ -87,11 +87,11 @@ consists-of:
   - to: gate
     multiplicity:
       source: "1"
-      target: "2"
+      target: 1..*
   - to: paddle
     multiplicity:
       source: "1"
-      target: 2..*
+      target: 1..*
 ```
 
 The lock as a whole: a chamber closed by a gate at each end, with paddles to fill and empty it. Named for the pound of water it impounds between the gates.
