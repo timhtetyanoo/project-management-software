@@ -81,51 +81,106 @@ function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string
   return out;
 }
 
-/** Bring back what is not in the view: an item, or a relation whose two ends
- *  are both already here. A select, so its list opens where it belongs. */
-function AddToView({ every, everyRelation, shown, relations, onAddItem, onAddRelation }: {
+/** Every item as a checklist, ticked if it is in the view, and below it the
+ *  relations among what is shown. Ticking puts a thing in, unticking takes it
+ *  out — the list is the view, so the picker is too. Drawn by the page rather
+ *  than a native multi-select, which is a scrolling box, not a dropdown. */
+function ViewPicker({ plural, every, everyRelation, shown, relations, onItem, onRelation }: {
+  plural: string;
   every: Item[];
   everyRelation: string[];
   shown: { items: Set<string>; relations: Set<string> };
   relations: Project['schema']['relations'];
-  onAddItem: (id: string) => void;
-  onAddRelation: (key: string) => void;
+  onItem: (id: string, on: boolean) => void;
+  onRelation: (key: string, on: boolean) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  /** Where the menu sits, in window coordinates. It is fixed rather than
+   *  hanging below the button inside the palette, which scrolls — there it ran
+   *  off the bottom of the window. It opens upward when there is more room
+   *  above, and is never taller than the room it has. */
+  const [at, setAt] = useState<{ right: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
+
+  const toggle = () => {
+    if (open) { setOpen(false); return; }
+    const b = ref.current!.getBoundingClientRect();
+    const gap = 6;
+    const below = window.innerHeight - b.bottom - gap * 2;
+    const above = b.top - gap * 2;
+    const right = window.innerWidth - b.right;
+    setAt(below >= 320 || below >= above
+      ? { right, top: b.bottom + gap, maxHeight: below }
+      : { right, bottom: window.innerHeight - b.top + gap, maxHeight: above });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); setOpen(false); } };
+    // Placed once, against the window: if anything under it scrolls or the
+    // window resizes, it would come adrift from its button, so it closes.
+    const drift = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const resize = () => setOpen(false);
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc, true);
+    window.addEventListener('scroll', drift, true);
+    window.addEventListener('resize', resize);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc, true);
+      window.removeEventListener('scroll', drift, true);
+      window.removeEventListener('resize', resize);
+    };
+  }, [open]);
+
   const title = (id: string) => every.find((i) => i.id === id)?.title ?? id;
-  const outItems = every.filter((i) => !shown.items.has(i.id));
-  const outRelations = everyRelation.filter((k) => {
-    if (shown.relations.has(k)) return false;
+  // Only lines whose two ends are both in the view can be in it.
+  const lines = everyRelation.filter((k) => {
     const [from, , to] = k.split('|');
     return shown.items.has(from) && shown.items.has(to);
   });
-  const none = outItems.length === 0 && outRelations.length === 0;
+
   return (
-    <select className="addpick" value="" disabled={none}
-      title="Put something back into this view"
-      onChange={(e) => {
-        const v = e.target.value;
-        if (v.startsWith('item:')) onAddItem(v.slice(5));
-        else if (v.startsWith('rel:')) onAddRelation(v.slice(4));
-      }}>
-      <option value="">{none ? 'Nothing to add' : 'Add to view…'}</option>
-      {outItems.length > 0 && (
-        <optgroup label="Items">
-          {outItems.map((i) => <option key={i.id} value={`item:${i.id}`}>{i.id} — {i.title}</option>)}
-        </optgroup>
+    <div className="viewpicker" ref={ref}>
+      <button className={open ? 'on' : ''} onClick={toggle}
+        title={`Choose which ${plural.toLowerCase()} are in this view`}>
+        <Icon name="columns" size={16} /> {plural}
+        <span className="count">{shown.items.size}/{every.length}</span>
+      </button>
+      {open && at && (
+        <div className="viewpicker-menu"
+          style={{ right: at.right, top: at.top, bottom: at.bottom, maxHeight: at.maxHeight }}>
+          <div className="viewpicker-label">{plural}</div>
+          {every.map((i) => (
+            <label key={i.id} className="viewpicker-row">
+              <input type="checkbox" checked={shown.items.has(i.id)}
+                onChange={(e) => onItem(i.id, e.target.checked)} />
+              <span className="num">{i.id}</span>
+              <span className="name">{i.title}</span>
+            </label>
+          ))}
+          {lines.length > 0 && (
+            <>
+              <div className="viewpicker-label">Relations</div>
+              {lines.map((k) => {
+                const [from, role, to] = k.split('|');
+                return (
+                  <label key={k} className="viewpicker-row">
+                    <input type="checkbox" checked={shown.relations.has(k)}
+                      onChange={(e) => onRelation(k, e.target.checked)} />
+                    <span className="name">
+                      {title(from)} <em>{(relations[role]?.name ?? role).toLowerCase()}</em> {title(to)}
+                    </span>
+                  </label>
+                );
+              })}
+            </>
+          )}
+        </div>
       )}
-      {outRelations.length > 0 && (
-        <optgroup label="Relations">
-          {outRelations.map((k) => {
-            const [from, role, to] = k.split('|');
-            return (
-              <option key={k} value={`rel:${k}`}>
-                {title(from)} — {(relations[role]?.name ?? role).toLowerCase()} — {title(to)}
-              </option>
-            );
-          })}
-        </optgroup>
-      )}
-    </select>
+    </div>
   );
 }
 
@@ -778,14 +833,19 @@ export function Diagram({
           }}>
           <Icon name="hide" size={16} /> Remove from view
         </button>
-        <AddToView every={every} everyRelation={everyRelation} shown={shown} relations={project.schema.relations}
-          onAddItem={(id) => narrow('add to view', [...shown.items, id], [
-            ...shown.relations,
-            // what links it to what is already here comes with it
-            ...everyRelation.filter((k) => !shown.relations.has(k) && touches(k, id)
-              && k.split('|').filter((_, n) => n !== 1).every((end) => end === id || shown.items.has(end))),
-          ])}
-          onAddRelation={(key) => narrow('add to view', shown.items, [...shown.relations, key])} />
+        <ViewPicker plural={type.plural} every={every} everyRelation={everyRelation} shown={shown}
+          relations={project.schema.relations}
+          onItem={(id, on) => (on
+            ? narrow('add to view', [...shown.items, id], [
+              ...shown.relations,
+              // what links it to what is already here comes with it
+              ...everyRelation.filter((k) => !shown.relations.has(k) && touches(k, id)
+                && k.split('|').filter((_, n) => n !== 1).every((end) => end === id || shown.items.has(end))),
+            ])
+            : narrow('remove from view', [...shown.items].filter((i) => i !== id),
+              [...shown.relations].filter((k) => !touches(k, id))))}
+          onRelation={(key, on) => narrow(on ? 'add to view' : 'remove from view', shown.items,
+            on ? [...shown.relations, key] : [...shown.relations].filter((k) => k !== key))} />
         <button disabled={!filtered} title="Put every box and line back into this view"
           onClick={() => {
             remember({ label: 'show all', filter });

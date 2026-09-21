@@ -332,8 +332,10 @@ What changes a view's lists:
   relations between them.
 - **Remove from view** takes out the selected box, with the lines touching it, or
   just the selected line.
-- **Add to view** puts back an item (bringing its lines to what is already shown)
-  or a single relation whose ends are both shown.
+- **The items dropdown** lists every item with a tick for each one in the view,
+  and below them the relations among what is shown. Ticking an item puts it in,
+  bringing its lines to what is already shown; unticking takes it out with its
+  lines. Ticking or unticking a relation does just that line.
 - **Show all** puts every item and relation back.
 - **Drawing** inside a view adds what you draw to it, or it would vanish on
   placement. Things made elsewhere are not added: that is what a list means.
