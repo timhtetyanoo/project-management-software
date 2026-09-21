@@ -280,7 +280,7 @@ An item with no entry is placed on a grid, so a project that has never been
 arranged still opens as a readable diagram. Deleting an item forgets its
 position.
 
-**Auto layout** (beside the view picker) arranges what is on the canvas — the
+**Auto layout** (in the palette, under Draw) arranges what is on the canvas — the
 current view, not the whole model — as a layered diagram, the method Throughline
 uses and the usual one for UML class diagrams: hierarchy runs top to bottom (the
 general concept above its kinds, the whole above its parts), associated concepts

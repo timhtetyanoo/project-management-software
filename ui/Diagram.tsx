@@ -180,7 +180,7 @@ function EndLabel({ at, dir, text }: {
 }
 
 export function Diagram({
-  project, type, items: all, selectedId, onSelect, onOpen, onOpenRelation, filter, setFilter, arrange, edit,
+  project, type, items: all, selectedId, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
 }: {
   project: Project;
   type: ArtifactDef;
@@ -193,8 +193,6 @@ export function Diagram({
   /** Held above, because the views that name a filter live in the topbar. */
   filter: DiagramFilter;
   setFilter: React.Dispatch<React.SetStateAction<DiagramFilter>>;
-  /** Changes when Auto layout is pressed. */
-  arrange: number;
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -593,10 +591,7 @@ export function Diagram({
    *  whole model — and keep its top-left corner where it was, so the diagram
    *  settles in place rather than jumping. Positions are shared by every view,
    *  so boxes moved here move everywhere. One write, and one step for Undo. */
-  const arrangedFor = useRef(arrange);
-  useEffect(() => {
-    if (arrange === arrangedFor.current) return;
-    arrangedFor.current = arrange;
+  const arrange = () => {
     if (items.length === 0) return;
 
     const boxes = items.map((i) => { const r = rectOf(i.id); return { id: i.id, w: r.w, h: r.h }; });
@@ -625,7 +620,7 @@ export function Diagram({
     });
     remember({ label: 'auto layout', op: { op: 'arrange', artifact: type.key, nodes: before } });
     void edit({ op: 'arrange', artifact: type.key, nodes });
-  }, [arrange]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
 
   /** The drawn area: the bounding box of every node grown by PAD on all four
    *  sides, so each edge has room for the next one. Put something in that
@@ -794,6 +789,9 @@ export function Diagram({
         <button className={tool.kind === 'item' ? 'on' : ''}
           onClick={() => { setTool({ kind: 'item' }); setLinkFrom(null); }}>
           <Icon name={type.icon} size={16} /> {type.name}
+        </button>
+        <button disabled={items.length < 2} onClick={arrange}>
+          <Icon name="arrange" size={16} /> Auto layout
         </button>
 
         {tools.length > 0 && <div className="palette-label">Relations</div>}
