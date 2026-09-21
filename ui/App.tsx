@@ -475,49 +475,24 @@ function RelationRow({ notation, target, fallback, onClick }: {
  *  blur, so a half-typed `1..` is never written. */
 /** The multiplicities worth offering, in UML's own order. */
 const MULTIPLICITIES = ['1', '0..1', '*', '1..*', '0..*'];
-/** Picking this opens the field for a value the list does not hold. Never
- *  committed: the branch that sees it returns before the write. */
-const OTHER = 'other';
 
-/** A picker, because a multiplicity is nearly always one of five. The list
- *  also carries whatever is already stored — so an exact `2`, or a `2..5`
- *  written by hand, shows as itself rather than silently reading as none —
- *  and "Other…" opens a field for the rest.
+/** A picker: a multiplicity is one of five, or nothing.
  *
- *  Not a datalist: its popup is drawn by the browser and inside a fixed
- *  drawer it does not stay with its field. A select's does. */
+ *  The list also carries whatever is already stored, so a value a file holds
+ *  that the list does not — an exact `2`, a `2..5` — shows as itself instead
+ *  of reading as none. Not a datalist: its popup is drawn by the browser and
+ *  inside a fixed drawer it does not stay with its field. A select's does. */
 function MultiplicityInput({ value, disabled, onCommit }: {
   value: string; disabled?: boolean; onCommit: (value: string) => void;
 }) {
-  const [typing, setTyping] = useState(false);
-  const [draft, setDraft] = useState(value);
-  useEffect(() => { setDraft(value); setTyping(false); }, [value]);
-
-  if (typing) {
-    return (
-      <input autoFocus value={draft} placeholder="2..5" disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => (draft !== value ? onCommit(draft) : setTyping(false))}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-          if (e.key === 'Escape') { setDraft(value); setTyping(false); }
-        }} />
-    );
-  }
-
   const options = value && !MULTIPLICITIES.includes(value)
     ? [...MULTIPLICITIES, value]
     : MULTIPLICITIES;
 
   return (
-    <select value={value} disabled={disabled}
-      onChange={(e) => {
-        if (e.target.value === OTHER) { setTyping(true); return; }
-        onCommit(e.target.value);
-      }}>
+    <select value={value} disabled={disabled} onChange={(e) => onCommit(e.target.value)}>
       <option value="">—</option>
       {options.map((m) => <option key={m} value={m}>{m}</option>)}
-      <option value={OTHER}>Other…</option>
     </select>
   );
 }
