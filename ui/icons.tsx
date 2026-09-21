@@ -9,6 +9,8 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><circle cx="10" cy="10" r="6.2" /></svg>;
     case 'concept':
       return <svg {...p}><circle cx="6.5" cy="7" r="2.6" /><circle cx="13.5" cy="13" r="2.6" /><path d="M8.6 8.9 11.4 11.1" /></svg>;
+    case 'undo':
+      return <svg {...p}><path d="M7 5.5 3.5 9l3.5 3.5" /><path d="M3.5 9h7.8a4.2 4.2 0 0 1 0 8.4H7" /></svg>;
     case 'select':
       return <svg {...p}><path d="M5 3.5 15 10l-4.2 1.1L8.7 16Z" /></svg>;
     case 'relation':

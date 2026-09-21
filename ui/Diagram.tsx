@@ -5,11 +5,23 @@ import { route, type Rect } from './route.ts';
 
 export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
-export type DiagramEdit = (op:
+export type DiagramOp =
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'create'; itemType: string; x: number; y: number }
   | { op: 'link'; from: string; role: string; to: string }
-) => Promise<void>;
+  | { op: 'unlink'; from: string; role: string; to: string }
+  | { op: 'delete'; id: string }
+  | { op: 'restore'; removed: unknown; box?: NodeBox };
+
+/** Edits resolve to whatever the server sent back, so a caller can keep the
+ *  inverse of what it just did. */
+export type DiagramEdit = (op: DiagramOp) => Promise<{ id?: string; removed?: unknown; box?: NodeBox } | void>;
+
+/** The inverse of one canvas edit — last in, first out, local to this view.
+ *  Diagram-local because these are drawing actions: undo here should not reach
+ *  back and unpick something typed in the drawer. */
+type Undo =
+  | { label: string; op: DiagramOp };
 
 const NODE_W = 210;
 const NODE_H = 120;
@@ -70,6 +82,12 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
 
   const [tool, setTool] = useState<Tool>({ kind: 'select' });
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
+  const [selectedEdge, setSelectedEdge] = useState<{ from: string; role: string; to: string } | null>(null);
+  const [undoStack, setUndoStack] = useState<Undo[]>([]);
+
+  const remember = useCallback((entry: Undo) => {
+    setUndoStack((prev) => [...prev.slice(-49), entry]);
+  }, []);
 
   const gestureRef = useRef<Gesture | null>(null);
   const [live, setLive] = useState<{ id: string; at: NodeBox; kind: Gesture['kind'] } | null>(null);
@@ -182,18 +200,23 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     }
     if (at.x === g.from.x && at.y === g.from.y && at.w === g.from.w && at.h === g.from.h) return;
     setSettled((prev) => ({ ...prev, [g.id]: at }));
+    remember({ label: g.kind === 'resize' ? 'resize' : 'move', op: { op: 'node', id: g.id, ...g.from } });
     void edit({ op: 'node', id: g.id, ...at });
-  }, [edit]);
+  }, [edit, remember]);
 
   /** With a tool picked, clicking a node is drawing rather than selecting. */
   const onNodeClick = (item: Item) => {
     if (tool.kind === 'link') {
       if (!linkFrom) { setLinkFrom(item.id); return; }
-      if (linkFrom !== item.id) void edit({ op: 'link', from: linkFrom, role: tool.role, to: item.id });
+      if (linkFrom !== item.id) {
+        remember({ label: 'link', op: { op: 'unlink', from: linkFrom, role: tool.role, to: item.id } });
+        void edit({ op: 'link', from: linkFrom, role: tool.role, to: item.id });
+      }
       setLinkFrom(null);
       setTool({ kind: 'select' });
       return;
     }
+    setSelectedEdge(null);
     onSelect(item.id);
   };
 
@@ -201,26 +224,70 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     if (e.target !== e.currentTarget) return;
     if (tool.kind === 'item') {
       const p = pointIn(e);
-      void edit({
-        op: 'create', itemType: type.key,
-        x: Math.max(0, snap(p.x - NODE_W / 2)), y: Math.max(0, snap(p.y - 24)),
-      });
+      void place(Math.max(0, snap(p.x - NODE_W / 2)), Math.max(0, snap(p.y - 24)));
       setTool({ kind: 'select' });
       return;
     }
     setLinkFrom(null);
+    setSelectedEdge(null);
     onSelect(null);
   };
 
+  const place = async (x: number, y: number) => {
+    const result = await edit({ op: 'create', itemType: type.key, x, y });
+    if (result && result.id) remember({ label: 'add', op: { op: 'delete', id: result.id } });
+  };
+
+  /** Delete whatever is selected: an edge is just its link, a node takes its
+   *  edges with it. Both hand back enough to put back. */
+  const deleteSelection = useCallback(async () => {
+    if (selectedEdge) {
+      const { from, role, to } = selectedEdge;
+      setSelectedEdge(null);
+      remember({ label: 'delete link', op: { op: 'link', from, role, to } });
+      await edit({ op: 'unlink', from, role, to });
+      return;
+    }
+    if (!selectedId) return;
+    const box = boxOf(selectedId);
+    const result = await edit({ op: 'delete', id: selectedId });
+    onSelect(null);
+    if (result && result.removed) {
+      remember({ label: 'delete', op: { op: 'restore', removed: result.removed, box: result.box ?? box } });
+    }
+  }, [selectedEdge, selectedId, edit, remember, boxOf, onSelect]);
+
+  const undo = useCallback(async () => {
+    const entry = undoStack[undoStack.length - 1];
+    if (!entry) return;
+    setUndoStack((prev) => prev.slice(0, -1));
+    await edit(entry.op);
+  }, [undoStack, edit]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setTool({ kind: 'select' });
-      setLinkFrom(null);
+      // Typing in a field is not a canvas shortcut.
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+
+      if (e.key === 'Escape') {
+        setTool({ kind: 'select' });
+        setLinkFrom(null);
+        return;
+      }
+      if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        void undo();
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        void deleteSelection();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [undo, deleteSelection]);
 
   /** Every edge on this diagram: links between two items of this type, both of
    *  which are on the canvas. Drawn once per pair per role. */
@@ -283,6 +350,16 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
           </button>
         ))}
 
+        <div className="palette-label">Edit</div>
+        <button disabled={undoStack.length === 0} title="Undo the last canvas change"
+          onClick={() => void undo()}>
+          <Icon name="undo" size={16} /> Undo
+        </button>
+        <button disabled={!selectedId && !selectedEdge} title="Delete the selection"
+          onClick={() => void deleteSelection()}>
+          <Icon name="trash" size={16} /> Delete
+        </button>
+
         {tool.kind !== 'select' && (
           <div className="palette-hint">
             {tool.kind === 'item'
@@ -308,9 +385,24 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
           }}
         >
           <svg className="edges" width={extent.width} height={extent.height}>
+            <title>Relations</title>
             {edges.map((edge) => {
               const r = route(rectOf(edge.from), rectOf(edge.to));
-              return <path key={edge.key} className="edge" d={r.d} />;
+              const on = selectedEdge?.from === edge.from
+                && selectedEdge?.role === edge.role
+                && selectedEdge?.to === edge.to;
+              return (
+                <g key={edge.key}>
+                  {/* A 1px line is not a click target; this one is, and is invisible. */}
+                  <path className="edge-hit" d={r.d}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect(null);
+                      setSelectedEdge({ from: edge.from, role: edge.role, to: edge.to });
+                    }} />
+                  <path className={`edge${on ? ' on' : ''}`} d={r.d} />
+                </g>
+              );
             })}
           </svg>
 

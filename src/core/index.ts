@@ -3,12 +3,12 @@ export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo } from './
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule, slugify } from './serialize.ts';
-export { updateItem, createItem, deleteItem, addLink, removeLink } from './edit.ts';
+export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink } from './edit.ts';
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';
 export { initProject, listPresets } from './init.ts';
-export type { ItemPatch } from './edit.ts';
+export type { ItemPatch, DeletedItem } from './edit.ts';
 export type { AppConfig } from './config.ts';
 export type { DirEntry, Listing } from './browse.ts';
 export type { Layout, NodeBox } from './layout.ts';

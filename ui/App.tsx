@@ -15,6 +15,7 @@ type EditOp =
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
+  | { op: 'restore'; removed: unknown; box?: { x: number; y: number; w?: number; h?: number } }
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string };
@@ -88,6 +89,7 @@ export function App() {
     if (op.op === 'delete') setOpenId(null);
     if (op.op === 'open' || op.op === 'init') { setOpenId(null); setTypeKey(null); setPicker(null); }
     setPayload(body);
+    return body as { id?: string; removed?: unknown; box?: { x: number; y: number; w?: number; h?: number } };
   }, []);
 
   useEffect(() => {
@@ -224,7 +226,7 @@ export function App() {
 }
 
 function Drawer({ item, project, edit, onClose }: {
-  item: Item; project: Project; edit: (op: EditOp) => Promise<void>; onClose: () => void;
+  item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>; onClose: () => void;
 }) {
   const typeDef = project.schema.itemTypes[item.type];
   const problems = problemsByItem(project.diagnostics).get(item.id) ?? [];

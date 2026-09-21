@@ -3,7 +3,8 @@ import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
   addLink, browse, createItem, deleteItem, forgetNode, initProject, isProject, loadProject,
-  readConfig, removeLink, rememberProject, SchemaError, setNode, updateItem,
+  readLayout,
+  readConfig, removeLink, rememberProject, restoreItem, SchemaError, setNode, updateItem,
 } from './core/index.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
@@ -60,7 +61,7 @@ function itemTypeOf(id: string): string | undefined {
 
 /** Every edit is a whole-module rewrite, so the reply is the reloaded project
  *  rather than a patch — the UI never has to guess what changed. */
-function applyEdit(body: any): { id?: string } {
+function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown } {
   switch (body.op) {
     case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
     case 'create': {
@@ -72,9 +73,19 @@ function applyEdit(body: any): { id?: string } {
     }
     case 'delete': {
       const type = itemTypeOf(body.id);
-      deleteItem(projectPath, body.id);
+      const box = type ? readLayout(projectPath, type)[body.id] : undefined;
+      const removed = deleteItem(projectPath, body.id);
       if (type) forgetNode(projectPath, type, body.id);
-      return {};
+      // Handed back so the caller can offer an undo without having had to
+      // snapshot the item itself beforehand.
+      return { removed, box };
+    }
+    case 'restore': {
+      restoreItem(projectPath, body.removed);
+      if (body.box) {
+        setNode(projectPath, body.removed.typeKey, body.removed.item.id, body.box);
+      }
+      return { id: body.removed?.item?.id };
     }
     case 'link': addLink(projectPath, body.from, body.role, body.to); return { id: body.from };
     case 'unlink': removeLink(projectPath, body.from, body.role, body.to); return { id: body.from };

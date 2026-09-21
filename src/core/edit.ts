@@ -178,10 +178,70 @@ export function createItem(rootPath: string, typeKey: string, afterId?: string):
   return id;
 }
 
-export function deleteItem(rootPath: string, id: string): void {
+/** Everything removing an item took away, enough to put it all back. */
+export interface DeletedItem {
+  typeKey: string;
+  index: number;
+  item: Item;
+  /** Yaml links from other items that pointed at it, and so went with it. */
+  inbound: { from: string; role: string }[];
+}
+
+/** Delete an item, and with it every yaml link pointing at it.
+ *
+ *  Leaving those links behind would turn one deletion into a pile of "points at
+ *  something that does not exist" errors. Inline links in prose are left alone:
+ *  they live inside a sentence, and rewriting someone's paragraph is not this
+ *  operation's business — the checker reports them instead. */
+export function deleteItem(rootPath: string, id: string): DeletedItem {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
   const { typeKey, index } = find(loaded, id);
+  const item = loaded.modules.get(typeKey)!.parsed.items[index];
+
+  const inbound: { from: string; role: string }[] = [];
+  const touched = new Set<string>([typeKey]);
+  for (const [key, { parsed }] of loaded.modules) {
+    for (const other of parsed.items) {
+      if (other.id === id) continue;
+      const keep = other.links.filter((l) => !(l.where === 'yaml' && l.to === id));
+      if (keep.length === other.links.length) continue;
+      for (const gone of other.links) {
+        if (gone.where === 'yaml' && gone.to === id) inbound.push({ from: other.id, role: gone.role });
+      }
+      other.links = keep;
+      touched.add(key);
+    }
+  }
+
+  const snapshot: DeletedItem = { typeKey, index, item: structuredClone(item), inbound };
   loaded.modules.get(typeKey)!.parsed.items.splice(index, 1);
-  write(root, loaded, typeKey);
+  for (const key of touched) write(root, loaded, key);
+  return snapshot;
+}
+
+/** Put back what `deleteItem` took, in the place it came from. */
+export function restoreItem(rootPath: string, snapshot: DeletedItem): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const entry = loaded.modules.get(snapshot.typeKey);
+  if (!entry) throw new Error(`Unknown item type "${snapshot.typeKey}".`);
+  if (entry.parsed.items.some((i) => i.id === snapshot.item.id)) return;
+
+  const at = Math.min(Math.max(0, snapshot.index), entry.parsed.items.length);
+  entry.parsed.items.splice(at, 0, structuredClone(snapshot.item));
+
+  const touched = new Set<string>([snapshot.typeKey]);
+  for (const { from, role } of snapshot.inbound) {
+    for (const [key, { parsed }] of loaded.modules) {
+      const source = parsed.items.find((i) => i.id === from);
+      if (!source) continue;
+      if (!source.links.some((l) => l.role === role && l.to === snapshot.item.id)) {
+        source.links.push({ role, to: snapshot.item.id, where: 'yaml' });
+        touched.add(key);
+      }
+    }
+  }
+
+  for (const key of touched) write(root, loaded, key);
 }

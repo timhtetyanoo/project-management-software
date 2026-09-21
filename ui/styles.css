@@ -518,6 +518,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .palette button:hover { background: rgba(var(--line), 0.05); color: var(--ink); }
 .palette button.on { background: var(--accent-bg); color: var(--accent-ink); font-weight: 500; }
+.palette button:disabled { opacity: 0.35; cursor: default; }
+.palette button:disabled:hover { background: none; color: var(--sub); }
 .palette button svg { flex: none; }
 .palette-hint {
   margin: 10px 8px 0; padding-top: 9px;
@@ -532,5 +534,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* ── edges ───────────────────────────────────────────────── */
 .edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .edge { fill: none; stroke: rgba(var(--line), 0.5); stroke-width: 1.25; }
+.edge.on { stroke: var(--accent); stroke-width: 2; }
+.edge-hit {
+  fill: none; stroke: transparent; stroke-width: 12;
+  pointer-events: stroke; cursor: pointer;
+}
+.edges { pointer-events: none; }
+.edges .edge-hit { pointer-events: stroke; }
 
 .node.source { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
