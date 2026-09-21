@@ -111,11 +111,6 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
       saveView(projectPath, String(body.artifact), {
         name: String(body.name ?? ''),
         items: Array.isArray(body.items) ? body.items.map(String) : [],
-        relations: Array.isArray(body.relations)
-          ? body.relations.map((r: Record<string, unknown>) => ({
-            from: String(r.from), relation: String(r.relation), to: String(r.to),
-          }))
-          : [],
       });
       return {};
     }

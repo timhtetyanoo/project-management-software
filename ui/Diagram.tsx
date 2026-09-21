@@ -3,7 +3,7 @@ import type { Item, ArtifactDef, Multiplicity, Project } from '../src/core/types
 import { Icon } from './icons.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
-import { relKey, relationsAmong, resolveFilter, type DiagramFilter } from './view.ts';
+import { resolveFilter, type DiagramFilter } from './view.ts';
 
 export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
@@ -81,18 +81,15 @@ function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string
   return out;
 }
 
-/** Every item as a checklist, ticked if it is in the view, and below it the
- *  relations among what is shown. Ticking puts a thing in, unticking takes it
- *  out — the list is the view, so the picker is too. Drawn by the page rather
- *  than a native multi-select, which is a scrolling box, not a dropdown. */
-function ViewPicker({ plural, every, everyRelation, shown, relations, onItem, onRelation }: {
+/** Every item as a checklist, ticked if it is in the view. Ticking puts it in,
+ *  unticking takes it out — the list is the view, so the picker is too. Drawn
+ *  by the page rather than a native multi-select, which is a scrolling box,
+ *  not a dropdown. */
+function ViewPicker({ plural, every, shown, onItem }: {
   plural: string;
   every: Item[];
-  everyRelation: string[];
-  shown: { items: Set<string>; relations: Set<string> };
-  relations: Project['schema']['relations'];
+  shown: Set<string>;
   onItem: (id: string, on: boolean) => void;
-  onRelation: (key: string, on: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -135,49 +132,25 @@ function ViewPicker({ plural, every, everyRelation, shown, relations, onItem, on
     };
   }, [open]);
 
-  const title = (id: string) => every.find((i) => i.id === id)?.title ?? id;
-  // Only lines whose two ends are both in the view can be in it.
-  const lines = everyRelation.filter((k) => {
-    const [from, , to] = k.split('|');
-    return shown.items.has(from) && shown.items.has(to);
-  });
 
   return (
     <div className="viewpicker" ref={ref}>
       <button className={open ? 'on' : ''} onClick={toggle}
         title={`Choose which ${plural.toLowerCase()} are in this view`}>
         <Icon name="columns" size={16} /> {plural}
-        <span className="count">{shown.items.size}/{every.length}</span>
+        <span className="count">{shown.size}/{every.length}</span>
       </button>
       {open && at && (
         <div className="viewpicker-menu"
           style={{ right: at.right, top: at.top, bottom: at.bottom, maxHeight: at.maxHeight }}>
-          <div className="viewpicker-label">{plural}</div>
           {every.map((i) => (
             <label key={i.id} className="viewpicker-row">
-              <input type="checkbox" checked={shown.items.has(i.id)}
+              <input type="checkbox" checked={shown.has(i.id)}
                 onChange={(e) => onItem(i.id, e.target.checked)} />
               <span className="num">{i.id}</span>
               <span className="name">{i.title}</span>
             </label>
           ))}
-          {lines.length > 0 && (
-            <>
-              <div className="viewpicker-label">Relations</div>
-              {lines.map((k) => {
-                const [from, role, to] = k.split('|');
-                return (
-                  <label key={k} className="viewpicker-row">
-                    <input type="checkbox" checked={shown.relations.has(k)}
-                      onChange={(e) => onRelation(k, e.target.checked)} />
-                    <span className="name">
-                      {title(from)} <em>{(relations[role]?.name ?? role).toLowerCase()}</em> {title(to)}
-                    </span>
-                  </label>
-                );
-              })}
-            </>
-          )}
         </div>
       )}
     </div>
@@ -240,23 +213,22 @@ export function Diagram({
    *  search box: a view is a subset of the model, not of a search, so editing
    *  one while searching must not quietly drop whatever the search hides. */
   const every = useMemo(() => project.items.filter((i) => i.artifact === type.key), [project.items, type.key]);
-  const everyRelation = useMemo(() => relationsAmong(project, type.key, every), [project, type.key, every]);
 
-  /** The view as concrete lists. However it was arrived at — scoping, removing,
-   *  adding one at a time — this is what is on screen and what saving writes. */
-  const shown = useMemo(() => resolveFilter(filter, project, type.key, every), [filter, project, type.key, every]);
-  const items = useMemo(() => all.filter((i) => shown.items.has(i.id)), [all, shown]);
+  /** The items in the view. However it was arrived at — scoping, removing,
+   *  ticking one at a time — this is what is on screen and what saving writes.
+   *  Lines follow: one is drawn whenever both its ends are here. */
+  const shown = useMemo(() => resolveFilter(filter, every), [filter, every]);
+  const items = useMemo(() => all.filter((i) => shown.has(i.id)), [all, shown]);
 
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
-  const filtered = shown.items.size < every.length || shown.relations.size < everyRelation.length;
+  const filtered = shown.size < every.length;
 
-  /** Replace the lists, remembering the old ones for Undo. The name stays: an
+  /** Replace the list, remembering the old one for Undo. The name stays: an
    *  edit to a view is an edit to that view, not a step out of it. */
-  const narrow = (label: string, items: Iterable<string>, relations: Iterable<string>) => {
+  const narrow = (label: string, ids: Iterable<string>) => {
     remember({ label, filter });
-    setFilter({ ...filter, items: [...items], relations: [...relations] });
+    setFilter({ ...filter, items: [...ids] });
   };
-  const touches = (key: string, id: string) => key.startsWith(`${id}|`) || key.endsWith(`|${id}`);
 
   const [tool, setTool] = useState<Tool>({ kind: 'select' });
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
@@ -429,8 +401,6 @@ export function Diagram({
       if (linkFrom !== item.id) {
         remember({ label: 'link', op: { op: 'unlink', from: linkFrom, role: tool.role, to: item.id } });
         void edit({ op: 'link', from: linkFrom, role: tool.role, to: item.id });
-        const key = relKey(linkFrom, tool.role, item.id);
-        setFilter((f) => (f.relations === null ? f : { ...f, relations: [...f.relations, key] }));
       }
       setLinkFrom(null);
       setTool({ kind: 'select' });
@@ -606,7 +576,6 @@ export function Diagram({
       const seen = new Set<string>();
       for (const link of item.links) {
         if (!here.has(link.to)) continue;
-        if (!shown.relations.has(relKey(item.id, link.role, link.to))) continue;
         const key = `${item.id}:${link.role}:${link.to}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -614,7 +583,7 @@ export function Diagram({
       }
     }
     return out;
-  }, [items, shown]);
+  }, [items]);
 
   /** The drawn area: the bounding box of every node grown by PAD on all four
    *  sides, so each edge has room for the next one. Put something in that
@@ -802,62 +771,42 @@ export function Diagram({
 
         <div className="palette-label">Filter</div>
         <button disabled={!selectedId}
-          title={`Keep only this ${type.name.toLowerCase()}, whatever links to or from it, and the relations between them`}
+          title={`Keep only this ${type.name.toLowerCase()} and whatever links to or from it`}
           onClick={() => {
             if (!selectedId) return;
             const near = new Set([selectedId]);
-            for (const key of everyRelation) {
-              const [from, , to] = key.split('|');
-              if (from === selectedId) near.add(to);
-              if (to === selectedId) near.add(from);
+            for (const item of every) {
+              for (const link of item.links) {
+                if (project.schema.relations[link.role]?.on !== type.key) continue;
+                if (item.id === selectedId) near.add(link.to);
+                if (link.to === selectedId) near.add(item.id);
+              }
             }
-            narrow('scope', near, everyRelation.filter((k) => {
-              const [from, , to] = k.split('|');
-              return near.has(from) && near.has(to);
-            }));
+            narrow('scope', near);
           }}>
           <Icon name="scope" size={16} /> Scope
         </button>
-        <button disabled={!selectedId && !selectedEdge}
-          title="Take the selected box or line out of this view, leaving it in the model"
+        <button disabled={!selectedId}
+          title={`Take the selected ${type.name.toLowerCase()} out of this view, leaving it in the model`}
           onClick={() => {
-            if (selectedEdge) {
-              const key = relKey(selectedEdge.from, selectedEdge.role, selectedEdge.to);
-              narrow('hide relation', shown.items, [...shown.relations].filter((k) => k !== key));
-              setSelectedEdge(null);
-            } else if (selectedId) {
-              narrow('hide', [...shown.items].filter((i) => i !== selectedId),
-                [...shown.relations].filter((k) => !touches(k, selectedId)));
-              onSelect(null);
-            }
+            if (!selectedId) return;
+            narrow('remove', [...shown].filter((i) => i !== selectedId));
+            onSelect(null);
           }}>
-          <Icon name="hide" size={16} /> Remove from view
+          <Icon name="hide" size={16} /> Remove
         </button>
-        <ViewPicker plural={type.plural} every={every} everyRelation={everyRelation} shown={shown}
-          relations={project.schema.relations}
-          onItem={(id, on) => (on
-            ? narrow('add to view', [...shown.items, id], [
-              ...shown.relations,
-              // what links it to what is already here comes with it
-              ...everyRelation.filter((k) => !shown.relations.has(k) && touches(k, id)
-                && k.split('|').filter((_, n) => n !== 1).every((end) => end === id || shown.items.has(end))),
-            ])
-            : narrow('remove from view', [...shown.items].filter((i) => i !== id),
-              [...shown.relations].filter((k) => !touches(k, id))))}
-          onRelation={(key, on) => narrow(on ? 'add to view' : 'remove from view', shown.items,
-            on ? [...shown.relations, key] : [...shown.relations].filter((k) => k !== key))} />
-        <button disabled={!filtered} title="Put every box and line back into this view"
+        <ViewPicker plural={type.plural} every={every} shown={shown}
+          onItem={(id, on) => narrow(on ? 'add' : 'remove',
+            on ? [...shown, id] : [...shown].filter((i) => i !== id))} />
+        <button disabled={!filtered} title="Show everything again"
           onClick={() => {
-            remember({ label: 'show all', filter });
-            setFilter({ ...filter, items: null, relations: null });
+            remember({ label: 'clear filter', filter });
+            setFilter({ ...filter, items: null });
           }}>
-          <Icon name="close" size={16} /> Show all
+          <Icon name="close" size={16} /> Clear filter
         </button>
         {filtered && (
-          <div className="palette-note">
-            Showing {shown.items.size} of {every.length}
-            {shown.relations.size < everyRelation.length && `, ${shown.relations.size} of ${everyRelation.length} relations`}
-          </div>
+          <div className="palette-note">Showing {shown.size} of {every.length}</div>
         )}
 
         <div className="palette-label">Zoom</div>

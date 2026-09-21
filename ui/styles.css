@@ -695,7 +695,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* A view with changes that are not saved. */
 .views .unsaved { color: var(--accent); font: 700 17px var(--sans); line-height: 1; margin: 0 -2px; }
 
-/* Which items and relations are in the view: a checklist under a button. */
+/* Which items are in the view: a checklist under a button. */
 .viewpicker { position: relative; }
 .viewpicker > button { width: 100%; }
 .viewpicker > button .count { margin-left: auto; font: 400 11px var(--mono); color: var(--ter); }
@@ -705,10 +705,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--surface); border: 1px solid rgba(var(--line), 0.12);
   border-radius: 10px; box-shadow: 0 10px 30px rgba(var(--line), 0.14);
 }
-.viewpicker-label {
-  padding: 7px 8px 4px; font: 500 10px var(--mono); letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--ter);
-}
 .viewpicker-row {
   display: flex; align-items: center; gap: 8px; padding: 5px 8px;
   border-radius: 6px; cursor: pointer; font: 400 12.5px var(--sans); color: var(--ink);
@@ -717,4 +713,4 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .viewpicker-row input { margin: 0; accent-color: var(--accent); flex: none; }
 .viewpicker-row .num { font: 400 11px var(--mono); color: var(--ter); flex: none; min-width: 34px; }
 .viewpicker-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viewpicker-row em { font-style: normal; color: var(--ter); }
+

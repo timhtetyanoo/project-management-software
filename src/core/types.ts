@@ -174,11 +174,7 @@ export interface Item {
 
 /** Mirrors `DiagramView` in views.ts, which cannot be imported here: this
  *  module is browser-safe vocabulary and that one reads files. */
-export interface DiagramViewRef {
-  name: string;
-  items: string[];
-  relations: { from: string; relation: string; to: string }[];
-}
+export interface DiagramViewRef { name: string; items: string[] }
 
 export type Severity = 'error' | 'warning';
 

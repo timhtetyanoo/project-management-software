@@ -309,40 +309,34 @@ position.
 
 ## `.pma/views/<artifact>.yaml`
 
-Saved ways of looking at one artifact's diagram, beside its layout. A view lists
-exactly what is in it — its items and its relations, in the same shape the
-relations file uses:
+Saved ways of looking at one artifact's diagram, beside its layout. A view is a
+subset of the items, listed:
 
 ```yaml
 views:
   - name: Lock assembly
     items: [ C-2, C-3, C-5, C-8 ]
-    relations:
-      - { from: C-8, relation: consists-of, to: C-2 }
-      - { from: C-8, relation: consists-of, to: C-3 }
 ```
 
-**A list, not a rule.** However a view was arrived at — Scope, Remove from view,
-Add to view, one at a time or all at once — what is saved is what was on screen.
-A relation shows only when it is listed and both its ends are in the view.
+**A list, not a rule.** However a view was arrived at — Scope, Remove, ticking
+items one at a time — what is saved is what was on screen. **Relations are not
+listed:** a line is drawn whenever both its ends are in the view. A relation is
+never wanted out of a view while both the things it joins are in it, so it
+follows them.
 
-What changes a view's lists:
+What changes a view's list:
 
-- **Scope** keeps the selected item, whatever links to or from it, and the
-  relations between them.
-- **Remove from view** takes out the selected box, with the lines touching it, or
-  just the selected line.
-- **The items dropdown** lists every item with a tick for each one in the view,
-  and below them the relations among what is shown. Ticking an item puts it in,
-  bringing its lines to what is already shown; unticking takes it out with its
-  lines. Ticking or unticking a relation does just that line.
-- **Show all** puts every item and relation back.
-- **Drawing** inside a view adds what you draw to it, or it would vanish on
-  placement. Things made elsewhere are not added: that is what a list means.
-- **Retyping or re-pointing** a relation on its page carries it in every view
-  that listed it, so a line does not drop out of a view because its kind changed.
+- **Scope** keeps the selected item and whatever links to or from it.
+- **Remove** takes the selected item out.
+- **The items dropdown** lists every item, ticked if it is in the view; ticking
+  and unticking puts items in and takes them out.
+- **Clear filter** puts every item back.
+- **Drawing** a new item inside a view adds it to that view, or it would vanish on
+  placement. Items made elsewhere are not added: that is what a list means.
 
-**Default** is not saved: it is everything, always.
+Editing what a view shows is an edit to that view, not a step out of it: the view
+stays selected and a dot says it differs from what is saved. **Default** is not
+saved: it is everything, always.
 
 A view holds no positions. Move a box and every view moves with it, because where
 things sit is the layout's business and what you are looking at is this file's.

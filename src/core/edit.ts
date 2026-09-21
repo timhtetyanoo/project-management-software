@@ -4,7 +4,6 @@ import { loadSchema } from './schema.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { readRelations, writeRelations } from './relations.ts';
-import { moveRelationInViews } from './views.ts';
 import { hasMultiplicity } from './types.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
@@ -141,11 +140,8 @@ export function setMultiplicity(
   write(root, loaded, artifactKey);
 }
 
-/** Change a relation's kind or either of its ends, as one edit.
- *
- *  Its multiplicity comes with it where the new kind can hold one, and every
- *  saved view that showed it shows the new one — otherwise retyping a line
- *  would quietly drop it from each view it was in. */
+/** Change a relation's kind or either of its ends, as one edit, carrying its
+ *  multiplicity where the new kind can hold one. */
 export function moveRelation(
   rootPath: string,
   was: { from: string; role: string; to: string },
@@ -173,10 +169,6 @@ export function moveRelation(
   }
   write(root, loaded, src.artifactKey);
   if (dst.artifactKey !== src.artifactKey) write(root, loaded, dst.artifactKey);
-
-  moveRelationInViews(root, def.on,
-    { from: was.from, relation: was.role, to: was.to },
-    { from: now.from, relation: now.role, to: now.to });
 }
 
 export function createItem(rootPath: string, artifactKey: string, afterId?: string): string {

@@ -4,15 +4,12 @@ import { Document, isMap, isSeq, parse as parseYaml } from 'yaml';
 import { APP_DIR } from './app.ts';
 import type { Schema } from './types.ts';
 
-/** One relation, named by its ends and its kind — the same three fields the
- *  relations file uses, so a line in a view reads like a line there. */
-export interface RelationRef { from: string; relation: string; to: string }
-
-/** A saved way of looking at one artifact's diagram: exactly which items and
- *  which relations are in it. A list, not a rule — however the view was
- *  arrived at, by scoping or removing or adding one at a time, what is kept is
- *  what was on screen. Nothing about the model: positions are the layout's,
- *  and hiding something here takes it out of a diagram, never the project.
+/** A saved way of looking at one artifact's diagram: which items are in it.
+ *  A list, not a rule — however it was arrived at, by scoping or removing or
+ *  ticking one at a time, what is kept is what was on screen. A line is drawn
+ *  whenever both its ends are in the view, so relations need no list of their
+ *  own. Nothing about the model: positions are the layout's, and removing an
+ *  item from a view takes it out of a diagram, never the project.
  *
  *  An entry naming something that no longer exists is skipped on display and
  *  dropped the next time the view is saved, so deleting an item does not have
@@ -20,7 +17,6 @@ export interface RelationRef { from: string; relation: string; to: string }
 export interface DiagramView {
   name: string;
   items: string[];
-  relations: RelationRef[];
 }
 
 /** One file per artifact that has a diagram, beside its layout. Views are a
@@ -46,14 +42,7 @@ export function readViews(root: string, artifact: string): DiagramView[] {
       const items = Array.isArray(v.items)
         ? v.items.filter((i): i is string => typeof i === 'string')
         : [];
-      const relations: RelationRef[] = [];
-      for (const r of Array.isArray(v.relations) ? v.relations : []) {
-        const e = (r ?? {}) as Record<string, unknown>;
-        if (typeof e.from === 'string' && typeof e.relation === 'string' && typeof e.to === 'string') {
-          relations.push({ from: e.from, relation: e.relation, to: e.to });
-        }
-      }
-      out.push({ name, items, relations });
+      out.push({ name, items });
     }
     return out;
   } catch {
@@ -75,22 +64,14 @@ function writeViews(root: string, artifact: string, views: DiagramView[]): void 
   const file = join(root, viewsPath(artifact));
   mkdirSync(dirname(file), { recursive: true });
   const doc = new Document({
-    views: views.map((v) => ({
-      name: v.name,
-      items: [...v.items].sort(byNumber),
-      relations: [...v.relations].sort((a, b) =>
-        byNumber(a.from, b.from) || a.relation.localeCompare(b.relation) || byNumber(a.to, b.to)),
-    })),
+    views: views.map((v) => ({ name: v.name, items: [...v.items].sort(byNumber) })),
   });
-  // Items on one line, relations one per line: both read as the lists they are,
-  // and a change to either is a small diff.
+  // Items on one line: it reads as the list it is, and a change is a small diff.
   const list = doc.get('views', true);
   for (const view of isSeq(list) ? list.items : []) {
     if (!isMap(view)) continue;
     const items = view.get('items', true);
     if (isSeq(items)) items.flow = true;
-    const rels = view.get('relations', true);
-    for (const rel of isSeq(rels) ? rels.items : []) if (isMap(rel)) rel.flow = true;
   }
   writeFileSync(file, doc.toString({ lineWidth: 0 }), 'utf8');
 }
@@ -108,25 +89,10 @@ export function saveView(root: string, artifact: string, view: DiagramView): voi
   if (!name) throw new Error('A view needs a name.');
   const views = readViews(root, artifact);
   const at = views.findIndex((v) => v.name === name);
-  const next: DiagramView = { name, items: [...new Set(view.items)], relations: view.relations };
+  const next: DiagramView = { name, items: [...new Set(view.items)] };
   if (at >= 0) views[at] = next;
   else views.push(next);
   writeViews(root, artifact, views);
-}
-
-/** A relation changed kind or ends: every view that held it holds the new one
- *  instead. Otherwise retyping a line on its page would make it vanish from
- *  every view it was in. */
-export function moveRelationInViews(root: string, artifact: string, was: RelationRef, now: RelationRef): void {
-  const views = readViews(root, artifact);
-  const same = (a: RelationRef, b: RelationRef) => a.from === b.from && a.relation === b.relation && a.to === b.to;
-  let changed = false;
-  for (const v of views) {
-    if (!v.relations.some((r) => same(r, was))) continue;
-    v.relations = [...v.relations.filter((r) => !same(r, was) && !same(r, now)), now];
-    changed = true;
-  }
-  if (changed) writeViews(root, artifact, views);
 }
 
 /** Rename in place, keeping the view where it sits in the list. A move, not a
