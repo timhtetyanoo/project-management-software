@@ -473,30 +473,20 @@ function RelationRow({ notation, target, fallback, onClick }: {
 /** UML multiplicity at one end. Free text, because the notation allows ranges
  *  like `2..5`, with the common ones offered rather than imposed. Committed on
  *  blur, so a half-typed `1..` is never written. */
+/** Plain text, no datalist. A datalist's popup is drawn by the browser rather
+ *  than by the page, and inside a fixed-position drawer it does not stay with
+ *  its field — so the syntax goes in the placeholder, where it cannot land
+ *  somewhere else. Free text either way: `2` and `2..5` are as real as `1..*`. */
 function MultiplicityInput({ value, disabled, onCommit }: {
   value: string; disabled?: boolean; onCommit: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => { setDraft(value); }, [value]);
   return (
-    <input list={MULTIPLICITIES} value={draft} placeholder="—" disabled={disabled}
+    <input value={draft} placeholder="1, 0..1, *, 1..*" disabled={disabled}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => draft !== value && onCommit(draft)}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-  );
-}
-
-/** The suggestions live once in the drawer. Repeating the list inside each
- *  input gave two elements the same id, and the browser then anchored the
- *  dropdown to whichever it found first rather than to the focused field. */
-const MULTIPLICITIES = 'multiplicities';
-
-function MultiplicityOptions() {
-  return (
-    <datalist id={MULTIPLICITIES}>
-      <option value="1" /><option value="0..1" /><option value="*" />
-      <option value="1..*" /><option value="0..*" />
-    </datalist>
   );
 }
 
@@ -609,7 +599,6 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
         </div>
 
         <div className="body">
-          {mults && <MultiplicityOptions />}
           {/* The relation reads as a sentence, and both ends of it are the way
               to the items — not a separate "open" button on one side only. */}
           <div className="rel-sentence">
