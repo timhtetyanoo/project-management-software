@@ -31,6 +31,9 @@ const MIN_H = 64;
 const GRID = 20;
 const MARGIN = 60;
 
+const ZOOMS = [0.4, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2];
+const clampZoom = (z: number) => Math.min(ZOOMS[ZOOMS.length - 1], Math.max(ZOOMS[0], z));
+
 const snap = (n: number) => Math.round(n / GRID) * GRID;
 
 /** Pointer capture throws if the pointer is already gone, and it is a
@@ -78,6 +81,13 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  // The pointer handlers are memoised so they stay stable through a gesture,
+  // which means they would capture the zoom as it was when they were made. A
+  // ref keeps the conversion reading the current one.
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
   const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
 
@@ -133,10 +143,39 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     return { x: b.x, y: b.y, w: b.w ?? NODE_W, h: b.h ?? heights[id] ?? NODE_H };
   }, [boxOf, heights]);
 
+  /** Client coordinates back to canvas coordinates. The surface is scaled, so
+   *  its rect is in screen pixels and has to be divided back out — otherwise
+   *  every drag would move by the wrong amount at any zoom but 100%. */
   const pointIn = (e: React.PointerEvent | React.MouseEvent) => {
     const r = surfaceRef.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    const z = zoomRef.current;
+    return { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
   };
+
+  /** Zoom about a point on screen, so what is under the pointer stays put. */
+  const zoomTo = useCallback((next: number, at?: { clientX: number; clientY: number }) => {
+    const canvas = canvasRef.current;
+    const z = clampZoom(next);
+    setZoom((current) => {
+      if (!canvas || !at || z === current) return z;
+      const r = canvas.getBoundingClientRect();
+      const localX = at.clientX - r.left;
+      const localY = at.clientY - r.top;
+      const contentX = (canvas.scrollLeft + localX) / current;
+      const contentY = (canvas.scrollTop + localY) / current;
+      requestAnimationFrame(() => {
+        canvas.scrollLeft = contentX * z - localX;
+        canvas.scrollTop = contentY * z - localY;
+      });
+      return z;
+    });
+  }, []);
+
+  const step = useCallback((direction: 1 | -1) => {
+    const i = ZOOMS.findIndex((z) => z >= zoom - 0.001);
+    const next = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, i + direction))];
+    zoomTo(next ?? zoom);
+  }, [zoom, zoomTo]);
 
   const beginMove = (e: React.PointerEvent, item: Item) => {
     if (e.button !== 0 || tool.kind !== 'select') return;
@@ -266,6 +305,18 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   }, [undoStack, edit]);
 
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomTo(clampZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)), e);
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [zoom, zoomTo]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Typing in a field is not a canvas shortcut.
       const el = e.target as HTMLElement | null;
@@ -274,6 +325,21 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
       if (e.key === 'Escape') {
         setTool({ kind: 'select' });
         setLinkFrom(null);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && (e.key === '=' || e.key === '+')) {
+        e.preventDefault();
+        step(1);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '-') {
+        e.preventDefault();
+        step(-1);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '0') {
+        e.preventDefault();
+        setZoom(1);
         return;
       }
       if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey)) {
@@ -288,7 +354,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undo, deleteSelection]);
+  }, [undo, deleteSelection, step]);
 
   /** Every edge on this diagram: links between two items of this type, both of
    *  which are on the canvas. Drawn once per pair per role. */
@@ -330,11 +396,17 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
 
   return (
     <div className="diagram">
-      <div className={`canvas tool-${tool.kind}`}>
+      <div className={`canvas tool-${tool.kind}`} ref={canvasRef}>
+        <div className="zoomer" style={{ width: extent.width * zoom, height: extent.height * zoom }}>
         <div
           ref={surfaceRef}
           className="surface"
-          style={{ width: extent.width, height: extent.height }}
+          style={{
+            width: extent.width,
+            height: extent.height,
+            transform: `scale(${zoom})`,
+            transformOrigin: '0 0',
+          }}
           onClick={onSurfaceClick}
           onDoubleClick={(e) => {
             if (e.target !== e.currentTarget || tool.kind !== 'select') return;
@@ -421,6 +493,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
             </div>
           )}
         </div>
+        </div>
       </div>
 
       <div className="palette">
@@ -440,9 +513,18 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
             className={tool.kind === 'link' && tool.role === relation.key ? 'on' : ''}
             title="Click the source, then the target"
             onClick={() => { setTool({ kind: 'link', role: relation.key }); setLinkFrom(null); }}>
-            <Icon name="relation" size={16} /> {relation.name}
+            <Icon name={`notation-${relation.notation}`} size={18} /> {relation.name}
           </button>
         ))}
+
+        <div className="palette-label">View</div>
+        <div className="zoombar">
+          <button title="Zoom out (Cmd/Ctrl -)" onClick={() => step(-1)} disabled={zoom <= ZOOMS[0]}>−</button>
+          <button className="pct" title="Reset to 100% (Cmd/Ctrl 0)" onClick={() => setZoom(1)}>
+            {Math.round(zoom * 100)}%
+          </button>
+          <button title="Zoom in (Cmd/Ctrl +)" onClick={() => step(1)} disabled={zoom >= ZOOMS[ZOOMS.length - 1]}>+</button>
+        </div>
 
         <div className="palette-label">Edit</div>
         <button disabled={undoStack.length === 0} title="Undo the last canvas change"

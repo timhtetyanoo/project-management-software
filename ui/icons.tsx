@@ -13,8 +13,30 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M7 5.5 3.5 9l3.5 3.5" /><path d="M3.5 9h7.8a4.2 4.2 0 0 1 0 8.4H7" /></svg>;
     case 'select':
       return <svg {...p}><path d="M5 3.5 15 10l-4.2 1.1L8.7 16Z" /></svg>;
-    case 'relation':
-      return <svg {...p}><circle cx="5" cy="6" r="1.8" /><circle cx="15" cy="14" r="1.8" /><path d="M5 7.8V14h8.2" /></svg>;
+    // Relation icons are the notation itself in miniature, so the palette reads
+    // the same way the canvas does.
+    case 'notation-association':
+      return <svg {...p}><path d="M2.5 10h15" /></svg>;
+    case 'notation-generalization':
+      return <svg {...p}>
+        <path d="M2.5 10h9" />
+        <path d="M11.5 6.2 17.5 10l-6 3.8Z" fill="var(--surface)" />
+      </svg>;
+    case 'notation-aggregation':
+      return <svg {...p}>
+        <path d="M2.5 10 6 7.2 9.5 10 6 12.8Z" fill="var(--surface)" />
+        <path d="M9.5 10h8" />
+      </svg>;
+    case 'notation-composition':
+      return <svg {...p}>
+        <path d="M2.5 10 6 7.2 9.5 10 6 12.8Z" fill="currentColor" />
+        <path d="M9.5 10h8" />
+      </svg>;
+    case 'notation-dependency':
+      return <svg {...p}>
+        <path d="M2.5 10h10" strokeDasharray="3 2.4" />
+        <path d="M12.5 6.6 17.5 10l-5 3.4" fill="none" />
+      </svg>;
     case 'list':
       return <svg {...p}><path d="M4 6h12M4 10h12M4 14h12" /></svg>;
     case 'diagram':
