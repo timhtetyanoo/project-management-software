@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
@@ -187,27 +187,33 @@ export function App() {
           <span className="mark"><Icon name="mark" size={15} /></span>
           <span className="name" title={APP_NAME}>{APP_KEY}</span>
         </div>
-        {/* Artifacts in the traceability chain first, then those outside it —
-            a model of the domain rather than a link in the chain — each as its
-            own section. Read from the definitions, so no artifact is named. */}
+        {/* Artifacts in the traceability chain first, then Traceability, then
+            the artifacts outside the chain — a model of the domain rather than
+            a link in it — as their own section. Read from the definitions, so
+            no artifact is named. */}
         {artifactGroups.map((group, n) => (
-          <nav className={`nav${n > 0 ? ' nav-section' : ''}`} key={n}>
-            {group.map((t) => (
-              <button key={t.key} aria-current={page === 'artifact' && t.key === type?.key}
-                onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
-                <Icon name={t.icon} size={16} />
-                {t.plural}
-                <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
-              </button>
-            ))}
-          </nav>
+          <Fragment key={n}>
+            <nav className={`nav${n > 0 ? ' nav-section' : ''}`}>
+              {group.map((t) => (
+                <button key={t.key} aria-current={page === 'artifact' && t.key === type?.key}
+                  onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
+                  <Icon name={t.icon} size={16} />
+                  {t.plural}
+                  <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
+                </button>
+              ))}
+            </nav>
+            {n === 0 && (
+              <nav className="nav nav-section">
+                <button aria-current={page === 'trace'} onClick={() => setPage('trace')}>
+                  <Icon name="trace" size={16} />
+                  Traceability
+                </button>
+              </nav>
+            )}
+          </Fragment>
         ))}
-        <nav className="nav nav-views">
-          <button aria-current={page === 'trace'} onClick={() => setPage('trace')}>
-            <Icon name="trace" size={16} />
-            Traceability
-          </button>
-        </nav>
+        <span className="nav-fill" />
         <button className="projcard" onClick={() => setPicker('menu')} title={payload.path}>
           <span className="swatch" />
           <span style={{ minWidth: 0 }}>
