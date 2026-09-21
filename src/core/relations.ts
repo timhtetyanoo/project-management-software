@@ -16,33 +16,30 @@ import type { ArtifactDef, Diagnostic, Item, Link, Schema } from './types.ts';
  *  item — items are `##` sections. And as a list rather than a field on either
  *  end, because a relation belongs to neither: "gate is related to sill" is no
  *  more Gate's than Sill's. */
-export const RELATIONS_HEADING = /^#\s+Relations\s*$/;
-
-const YAML_BLOCK = /```ya?ml\n([\s\S]*?)\n```/;
+export const RELATIONS_TITLE = 'Relations';
 
 /** Whether an artifact has any relations declared on it, and so a section. */
 function relatesAnything(schema: Schema, artifact: string): boolean {
   return Object.values(schema.relations).some((r) => r.on === artifact);
 }
 
-/** Read the relations section and attach each relation to the item it runs
+/** Read the relations list — the Relations section's yaml block — and attach each relation to the item it runs
  *  from. In memory a relation is a link on its source item — the diagram, the
  *  checks and the relation page read it from there — so only where it is
  *  written is particular to relations. */
 export function readRelationsSection(
-  section: string, line: number, artifact: ArtifactDef, items: Item[],
+  yaml: string | null, line: number, artifact: ArtifactDef, items: Item[],
 ): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const module = artifact.module;
-  const block = YAML_BLOCK.exec(section);
-  if (!block) {
-    if (section.trim()) diagnostics.push({ severity: 'error', module, line, message: 'The Relations section has no yaml block.' });
+  if (yaml === null) {
+    diagnostics.push({ severity: 'error', module, line, message: 'The Relations section has no yaml block.' });
     return diagnostics;
   }
 
   let raw: unknown;
   try {
-    raw = parseYaml(block[1]);
+    raw = parseYaml(yaml);
   } catch (err) {
     diagnostics.push({ severity: 'error', module, line, message: `The Relations block does not parse: ${(err as Error).message}` });
     return diagnostics;
@@ -118,5 +115,5 @@ export function relationsSection(schema: Schema, artifact: string, items: Item[]
   const seq = doc.get('relations', true);
   // One relation per line reads like the list it is, and diffs like one.
   if (isSeq(seq)) for (const node of seq.items) if (isMap(node)) node.flow = true;
-  return `# Relations\n\n\`\`\`yaml\n${doc.toString({ lineWidth: 0 }).trimEnd()}\n\`\`\`\n`;
+  return `# ${RELATIONS_TITLE}\n\n\`\`\`yaml\n${doc.toString({ lineWidth: 0 }).trimEnd()}\n\`\`\`\n`;
 }

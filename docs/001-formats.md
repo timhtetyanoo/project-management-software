@@ -41,13 +41,20 @@ sits considerably deeper than a leisure craft.
 
 - **The filename says which artifact the module holds**, so the file itself is
   only items — no header.
-- **The `##` heading is the item's title.** Free prose, change it whenever —
-  nothing points at it. Not repeated in the yaml block.
-- **The fenced `yaml` block** directly under the heading holds `id`, the item's
-  trace links, and its attributes.
+- **A level-2 `##` heading starts an item** and is its title. Free prose, change
+  it whenever — nothing points at it. Not repeated in the yaml block.
+- **A `yaml` code block directly under the heading** holds `id`, the item's trace
+  links, and its attributes. A heading with no block is still an item; it is
+  numbered on load.
 - **Everything after it, until the next `##`, is the item's description.** Plain
-  markdown. There is no `description:` attribute; prose is written once, in the
-  body.
+  markdown, including `###` headings of its own. There is no `description:`
+  attribute; prose is written once, in the body.
+- **A level-1 `# Relations` heading**, at the end, holds the module's relations.
+
+The file is read with a markdown parser, not line by line, so these are headings
+and code blocks as any markdown reader sees them: a `##` inside a code block or a
+quote is text, not an item. Each block keeps its exact source, and a file that
+has not changed writes back byte for byte.
 
 `id` is the only universal key. Everything else an item carries is declared for
 its artifact in the definitions — `status` included. The checks, the files and the

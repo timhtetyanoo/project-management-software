@@ -1,9 +1,9 @@
+import { marked, type Token, type Tokens } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import type { Diagnostic, Item, ArtifactDef, Link } from './types.ts';
-import { RELATIONS_HEADING, readRelationsSection } from './relations.ts';
+import { RELATIONS_TITLE, readRelationsSection } from './relations.ts';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
-const YAML_BLOCK = /^```ya?ml\r?\n([\s\S]*?)\r?\n```[ \t]*$/m;
 /** An item's id: its artifact's label, a dash, a number — `C-3`, `SH-12`. */
 export const ID_PATTERN = /^([A-Za-z]+)-([1-9]\d*)$/;
 
@@ -33,70 +33,106 @@ export function parseModule(source: string, artifactDef: ArtifactDef): ParsedMod
   const lineOffset = countLines(text.slice(0, bodyStart));
   const body = text.slice(bodyStart);
 
-  // Relations close the file under their own `#` heading; everything before
-  // it is items.
-  const { items: itemText, relations, relationsLine } = splitRelations(body, lineOffset);
+  const { preamble, sections, relations } = readBlocks(body, lineOffset);
 
   const items: Item[] = [];
-  const { preamble, sections } = splitSections(itemText, lineOffset);
   for (const section of sections) {
     const item = readItem(section, artifactDef.key, artifactDef, moduleFile, items.length, diagnostics);
     if (item) items.push(item);
   }
 
   assignRefs(items, artifactDef);
-  if (relations !== null) diagnostics.push(...readRelationsSection(relations, relationsLine, artifactDef, items));
+  if (relations) diagnostics.push(...readRelationsSection(relations.yaml, relations.line, artifactDef, items));
   return { preamble, items, diagnostics };
 }
 
-/** Cut the module at its `# Relations` heading, if it has one. A heading
- *  inside a fenced block is text, not a heading. */
-function splitRelations(body: string, lineOffset: number):
-  { items: string; relations: string | null; relationsLine: number } {
-  const lines = body.split('\n');
-  let inFence = false;
-  for (let i = 0; i < lines.length; i++) {
-    if (/^\s*```/.test(lines[i])) inFence = !inFence;
-    if (!inFence && RELATIONS_HEADING.test(lines[i])) {
-      return {
-        items: lines.slice(0, i).join('\n'),
-        relations: lines.slice(i + 1).join('\n'),
-        relationsLine: lineOffset + i + 1,
-      };
-    }
-  }
-  return { items: body, relations: null, relationsLine: 0 };
-}
-
+/** One item as found in the file, before its fields are read. */
 interface Section {
   title: string;
-  content: string;
   line: number;
+  /** The yaml block directly under the heading, if there is one. */
+  fields: string | null;
+  description: string;
 }
 
-/** Split a module body on `##` headings. Anything before the first heading is
- *  module-level prose, returned separately so it survives a write-back. */
-function splitSections(body: string, lineOffset: number): { preamble: string; sections: Section[] } {
-  const lines = body.split('\n');
+/** Read the module as markdown blocks, not as lines.
+ *
+ *  A markdown parser already knows what is a heading and what only looks like
+ *  one — inside a fenced or indented code block, a quote, a list — so the
+ *  structure is read the way any markdown reader would show it:
+ *
+ *  - a level-2 heading starts an item;
+ *  - a yaml code block straight after it is the item's fields;
+ *  - everything else until the next level-2 heading is its description, so
+ *    a description can have `###` headings of its own;
+ *  - a level-1 "Relations" heading starts the relations list;
+ *  - anything before the first of these is the module's preamble.
+ *
+ *  Each block keeps its exact source, and prose is rebuilt from that rather
+ *  than re-rendered, so a file reads back byte for byte. */
+function readBlocks(body: string, lineOffset: number): {
+  preamble: string;
+  sections: Section[];
+  relations: { yaml: string | null; line: number } | null;
+} {
+  const tokens = marked.lexer(body);
+  const preamble: string[] = [];
   const sections: Section[] = [];
-  let current: Section | null = null;
-  let preamble = '';
-  let inFence = false;
+  let relations: { yaml: string | null; line: number } | null = null;
 
-  lines.forEach((line, i) => {
-    if (/^\s*```/.test(line)) inFence = !inFence;
-    const heading = !inFence && /^##\s+(.*\S)\s*$/.exec(line);
-    if (heading) {
-      if (current) sections.push(current);
-      current = { title: heading[1], content: '', line: lineOffset + i + 1 };
-    } else if (current) {
-      current.content += line + '\n';
-    } else {
-      preamble += line + '\n';
+  let into: 'preamble' | 'item' | 'relations' = 'preamble';
+  let item: { title: string; line: number; fields: string | null; parts: string[]; open: boolean } | null = null;
+  const close = () => {
+    if (item) sections.push({ title: item.title, line: item.line, fields: item.fields, description: item.parts.join('').trim() });
+    item = null;
+  };
+
+  let line = lineOffset + 1;
+  for (const token of tokens as Token[]) {
+    const at = line;
+    line += countLines(token.raw);
+
+    if (token.type === 'heading') {
+      const heading = token as Tokens.Heading;
+      if (heading.depth === 2) {
+        close();
+        item = { title: heading.text.trim(), line: at, fields: null, parts: [], open: true };
+        into = 'item';
+        continue;
+      }
+      if (heading.depth === 1 && heading.text.trim() === RELATIONS_TITLE) {
+        close();
+        relations = { yaml: null, line: at };
+        into = 'relations';
+        continue;
+      }
     }
-  });
-  if (current) sections.push(current);
-  return { preamble: preamble.trim(), sections };
+
+    if (into === 'item' && item) {
+      const current: { fields: string | null; parts: string[]; open: boolean } = item;
+      // The fields are the block right under the heading; blank lines between
+      // are allowed, anything else closes the chance.
+      if (current.open) {
+        if (token.type === 'space') continue;
+        const code = token as Tokens.Code;
+        if (token.type === 'code' && /^ya?ml$/i.test(code.lang ?? '')) {
+          current.fields = code.text;
+          current.open = false;
+          continue;
+        }
+        current.open = false;
+      }
+      current.parts.push(token.raw);
+    } else if (into === 'relations' && relations) {
+      // The list is the section's yaml block; the first one is taken.
+      const code = token as Tokens.Code;
+      if (relations.yaml === null && token.type === 'code' && /^ya?ml$/i.test(code.lang ?? '')) relations.yaml = code.text;
+    } else {
+      preamble.push(token.raw);
+    }
+  }
+  close();
+  return { preamble: preamble.join('').trim(), sections, relations };
 }
 
 function readItem(
@@ -107,23 +143,18 @@ function readItem(
   position: number,
   diagnostics: Diagnostic[],
 ): Item | null {
-  const block = section.content.match(YAML_BLOCK);
   let fields: Record<string, any> = {};
-  if (block) {
+  if (section.fields !== null) {
     try {
-      fields = (parseYaml(block[1]) ?? {}) as Record<string, any>;
+      fields = (parseYaml(section.fields) ?? {}) as Record<string, any>;
     } catch (err) {
       diagnostics.push({
         severity: 'error', module: moduleFile, line: section.line,
         message: `"${section.title}" has a yaml block that does not parse: ${(err as Error).message}`,
       });
     }
-  } else {
-    diagnostics.push({
-      severity: 'error', module: moduleFile, line: section.line,
-      message: `"${section.title}" has no yaml block, so it has no id.`,
-    });
   }
+  // No yaml block is fine: a heading alone is an item, numbered on load.
 
   // The id is the item's number as the tool shows it — `C-3` — and the only
   // identity an item has: links, relations, layouts and views all point at it.
@@ -147,7 +178,7 @@ function readItem(
     ref = Number(m[2]);
   }
 
-  const description = (block ? section.content.replace(block[0], '') : section.content).trim();
+  const description = section.description;
 
   const links: Link[] = [];
   const attributes: Record<string, unknown> = {};
