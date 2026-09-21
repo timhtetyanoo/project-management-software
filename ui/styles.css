@@ -658,3 +658,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .palette-note {
   padding: 2px 9px 6px; font: 400 11.5px var(--sans); color: var(--ter);
 }
+
+/* View management, in the topbar where a list has its New button. */
+.views { display: flex; align-items: center; gap: 8px; }
+.views select {
+  padding: 7px 10px; max-width: 190px;
+  border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
+  background: var(--surface); outline: none;
+  font: 400 12.5px var(--sans); color: var(--ink);
+}
+.views select:focus { border-color: oklch(0.6 0.12 258); }

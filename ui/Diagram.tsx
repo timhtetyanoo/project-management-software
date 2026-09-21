@@ -3,6 +3,7 @@ import type { Item, ArtifactDef, Multiplicity, Project } from '../src/core/types
 import { Icon } from './icons.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
+import type { DiagramFilter } from './App.tsx';
 
 export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
@@ -97,7 +98,9 @@ function EndLabel({ at, dir, text }: {
   );
 }
 
-export function Diagram({ project, type, items: all, selectedId, onSelect, onOpen, onOpenRelation, edit }: {
+export function Diagram({
+  project, type, items: all, selectedId, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
+}: {
   project: Project;
   type: ArtifactDef;
   items: Item[];
@@ -106,6 +109,9 @@ export function Diagram({ project, type, items: all, selectedId, onSelect, onOpe
   onOpen: (id: string) => void;
   /** A line, like a box, opens its own detail. */
   onOpenRelation: (rel: { from: string; role: string; to: string }) => void;
+  /** Held above, because the views that name a filter live in the topbar. */
+  filter: DiagramFilter;
+  setFilter: (f: DiagramFilter) => void;
   edit: DiagramEdit;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -122,11 +128,7 @@ export function Diagram({ project, type, items: all, selectedId, onSelect, onOpe
   const wheelAccRef = useRef(0);
   /** Read by the memoised pointer handlers, for the same reason as the zoom. */
   const frameRef = useRef({ x: 0, y: 0 });
-  /** What is in front of you. `scope` narrows to one item and its neighbours;
-   *  `hidden` takes items out by name. Both are working state until saved. */
-  const [scope, setScope] = useState<string | null>(null);
-  const [hidden, setHidden] = useState<string[]>([]);
-  const [viewName, setViewName] = useState('');
+  const { scope, hidden } = filter;
 
   const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
 
@@ -151,7 +153,6 @@ export function Diagram({ project, type, items: all, selectedId, onSelect, onOpe
 
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
   const filtered = scope !== null || hidden.length > 0;
-  const saved = project.views[type.key] ?? [];
 
   const [tool, setTool] = useState<Tool>({ kind: 'select' });
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
@@ -693,60 +694,25 @@ export function Diagram({ project, type, items: all, selectedId, onSelect, onOpe
         <button disabled={!selectedId}
           title={`Show only this ${type.name.toLowerCase()} and whatever links to or from it`}
           className={scope ? 'on' : ''}
-          onClick={() => selectedId && setScope(selectedId)}>
+          onClick={() => selectedId && setFilter({ ...filter, scope: selectedId })}>
           <Icon name="scope" size={16} /> Scope
         </button>
         <button disabled={!selectedId} title="Take this out of the diagram, leaving it in the model"
           onClick={() => {
-            if (!selectedId) return;
-            setHidden((prev) => (prev.includes(selectedId) ? prev : [...prev, selectedId]));
+            if (!selectedId || hidden.includes(selectedId)) return;
+            setFilter({ ...filter, hidden: [...hidden, selectedId] });
             onSelect(null);
           }}>
           <Icon name="hide" size={16} /> Remove from view
         </button>
         <button disabled={!filtered} title="Show everything again"
-          onClick={() => { setScope(null); setHidden([]); setViewName(''); }}>
+          onClick={() => setFilter({ name: '', scope: null, hidden: [] })}>
           <Icon name="close" size={16} /> Clear filter
         </button>
         {filtered && (
           <div className="palette-note">
             Showing {items.length} of {all.length}
           </div>
-        )}
-
-        <div className="palette-label">Views</div>
-        <select className="viewpick" value={viewName}
-          onChange={(e) => {
-            const next = saved.find((v) => v.name === e.target.value);
-            setViewName(next ? next.name : '');
-            setScope(next?.scope ?? null);
-            setHidden(next?.hidden ?? []);
-          }}>
-          <option value="">Everything</option>
-          {saved.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
-        </select>
-        <button title="Keep the current filter under a name"
-          onClick={() => {
-            const name = prompt('Save this view as:', viewName || '')?.trim();
-            if (!name) return;
-            setViewName(name);
-            void edit({
-              op: 'save-view', artifact: type.key, name,
-              scope: scope ?? undefined,
-              hidden: hidden.length > 0 ? hidden : undefined,
-            });
-          }}>
-          <Icon name="save" size={16} /> Save view
-        </button>
-        {viewName && saved.some((v) => v.name === viewName) && (
-          <button title={`Delete the view "${viewName}"`}
-            onClick={() => {
-              if (!confirm(`Delete the view "${viewName}"? The items stay where they are.`)) return;
-              void edit({ op: 'delete-view', artifact: type.key, name: viewName });
-              setViewName('');
-            }}>
-            <Icon name="trash" size={16} /> Delete view
-          </button>
         )}
 
         <div className="palette-label">Zoom</div>

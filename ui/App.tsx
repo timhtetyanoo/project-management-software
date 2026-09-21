@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Diagnostic, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
+import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
-import { hasMultiplicity } from '../src/core/types.ts';
+import { hasMultiplicity, isMultiplicity, MULTIPLICITIES } from '../src/core/types.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -55,6 +55,12 @@ function saveViews(views: Record<string, View>): void {
   try { localStorage.setItem(VIEWS_KEY, JSON.stringify(views)); } catch { /* not essential */ }
 }
 
+/** What the diagram is filtered to. `name` is the saved view it came from, or
+ *  empty once it stops matching one. */
+export interface DiagramFilter { name: string; scope: string | null; hidden: string[] }
+
+const NO_FILTER: DiagramFilter = { name: '', scope: null, hidden: [] };
+
 /** Browsing starts one level up from the open project, so its siblings show. */
 const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
 
@@ -70,6 +76,10 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
   const [onCanvas, setOnCanvas] = useState<string | null>(null);
+  /** What the diagram is showing. Here rather than inside the Diagram because
+   *  the view picker sits in the topbar and the filter buttons in the palette,
+   *  and they are two halves of one thing. */
+  const [filter, setFilter] = useState<DiagramFilter>(NO_FILTER);
   const [views, setViews] = useState<Record<string, View>>(loadViews);
 
   const reload = useCallback(async () => {
@@ -106,6 +116,9 @@ export function App() {
     setPayload(body);
     return body as { id?: string; removed?: unknown; box?: { x: number; y: number; w?: number; h?: number } };
   }, []);
+
+  // Another artifact is another diagram, and its views are not this one's.
+  useEffect(() => { setFilter(NO_FILTER); }, [artifactKey]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -205,18 +218,23 @@ export function App() {
           {view.mode !== 'diagram' && <TableControls type={type} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
           {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
-          <button className="primary" onClick={() => type && void edit(
-            view.mode === 'diagram' && type.diagram
-              ? { op: 'create', artifact: type.key, x: 60, y: 60 }
-              : { op: 'create', artifact: type.key })}>
-            <Icon name="plus" size={15} /> New {type?.name ?? 'item'}
-          </button>
+          {/* A diagram makes items with the palette's own tool, so the topbar
+              is free for the views the palette's filter feeds. */}
+          {view.mode === 'diagram' && type?.diagram ? (
+            <Views artifact={type} saved={project.views[type.key] ?? []}
+              filter={filter} setFilter={setFilter} edit={edit} />
+          ) : (
+            <button className="primary"
+              onClick={() => type && void edit({ op: 'create', artifact: type.key })}>
+              <Icon name="plus" size={15} /> New {type?.name ?? 'item'}
+            </button>
+          )}
         </header>
 
         {view.mode === 'diagram' && type?.diagram ? (
           <Diagram project={project} type={type} items={items}
             selectedId={onCanvas} onSelect={setOnCanvas} onOpen={setOpenId}
-            onOpenRelation={setOpenRel} edit={edit} />
+            onOpenRelation={setOpenRel} filter={filter} setFilter={setFilter} edit={edit} />
         ) : (
           <Table project={project} type={type} items={items}
             view={view} setView={setView} onOpen={setOpenId} />
@@ -267,6 +285,62 @@ function FieldLabel({ children, missing }: { children: React.ReactNode; missing?
         </span>
       )}
     </label>
+  );
+}
+
+/** Saving, switching and deleting the diagram's views. In the topbar, where
+ *  the New button would be in a list: on a canvas you make items by drawing
+ *  them, so that button has nothing to do here. */
+function Views({ artifact, saved, filter, setFilter, edit }: {
+  artifact: ArtifactDef;
+  saved: DiagramViewRef[];
+  filter: DiagramFilter;
+  setFilter: (f: DiagramFilter) => void;
+  edit: (op: EditOp) => Promise<unknown>;
+}) {
+  const current = saved.find((v) => v.name === filter.name);
+  const dirty = filter.scope !== null || filter.hidden.length > 0;
+
+  return (
+    <div className="views">
+      <select value={filter.name}
+        title="Switch between saved views"
+        onChange={(e) => {
+          const next = saved.find((v) => v.name === e.target.value);
+          setFilter(next
+            ? { name: next.name, scope: next.scope ?? null, hidden: next.hidden ?? [] }
+            : { name: '', scope: null, hidden: [] });
+        }}>
+        <option value="">Everything</option>
+        {saved.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
+      </select>
+
+      <button className="primary" disabled={!dirty && !current}
+        title={current ? `Save over "${current.name}"` : 'Keep this filter under a name'}
+        onClick={() => {
+          const name = prompt('Save this view as:', filter.name || '')?.trim();
+          if (!name) return;
+          setFilter({ ...filter, name });
+          void edit({
+            op: 'save-view', artifact: artifact.key, name,
+            scope: filter.scope ?? undefined,
+            hidden: filter.hidden.length > 0 ? filter.hidden : undefined,
+          });
+        }}>
+        <Icon name="save" size={15} /> Save view
+      </button>
+
+      {current && (
+        <button className="iconbtn" title={`Delete the view "${current.name}"`}
+          onClick={() => {
+            if (!confirm(`Delete the view "${current.name}"? The items stay where they are.`)) return;
+            void edit({ op: 'delete-view', artifact: artifact.key, name: current.name });
+            setFilter({ ...filter, name: '' });
+          }}>
+          <Icon name="trash" size={15} />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -472,29 +546,17 @@ function RelationRow({ notation, target, fallback, onClick }: {
   );
 }
 
-/** UML multiplicity at one end. Free text, because the notation allows ranges
- *  like `2..5`, with the common ones offered rather than imposed. Committed on
- *  blur, so a half-typed `1..` is never written. */
-/** The multiplicities worth offering, in UML's own order. */
-const MULTIPLICITIES = ['1', '0..1', '*', '1..*', '0..*'];
-
-/** A picker: a multiplicity is one of five, or nothing.
- *
- *  The list also carries whatever is already stored, so a value a file holds
- *  that the list does not — an exact `2`, a `2..5` — shows as itself instead
- *  of reading as none. Not a datalist: its popup is drawn by the browser and
- *  inside a fixed drawer it does not stay with its field. A select's does. */
+/** A picker over the allowed multiplicities, which are all there are. A value
+ *  a file holds that is not one of them is a schema error the check reports,
+ *  not something to offer here. */
 function MultiplicityInput({ value, disabled, onCommit }: {
   value: string; disabled?: boolean; onCommit: (value: string) => void;
 }) {
-  const options = value && !MULTIPLICITIES.includes(value)
-    ? [...MULTIPLICITIES, value]
-    : MULTIPLICITIES;
-
   return (
-    <select value={value} disabled={disabled} onChange={(e) => onCommit(e.target.value)}>
+    <select value={isMultiplicity(value) ? value : ''} disabled={disabled}
+      onChange={(e) => onCommit(e.target.value)}>
       <option value="">—</option>
-      {options.map((m) => <option key={m} value={m}>{m}</option>)}
+      {MULTIPLICITIES.map((m) => <option key={m} value={m}>{m}</option>)}
     </select>
   );
 }
