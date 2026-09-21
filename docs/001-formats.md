@@ -15,8 +15,7 @@ demo/
   .pma/layouts/  .pma/views/   how its diagrams are drawn
   stakeholders.md              one module per artifact
   needs.md
-  concepts.md
-  concepts.relations.yaml      concept relations
+  concepts.md                  (its relations at the end)
 ```
 
 **The format is the tool's.** Which artifacts exist, what their items hold and how
@@ -119,8 +118,11 @@ stakeholder: skipper               # cardinality: one  → scalar
 
 ## Relations
 
-In their own file beside the module — `concepts.md` keeps its relations in
-`concepts.relations.yaml` — one line per relation:
+At the end of the artifact's own module, under a top-level `# Relations` heading,
+one line per relation:
+
+````markdown
+# Relations
 
 ```yaml
 relations:
@@ -128,24 +130,19 @@ relations:
   - { from: C-8, relation: consists-of, to: C-3, multiplicity: { source: "1", target: 1..* } }
   - { from: C-9, relation: is-a-kind-of, to: C-1 }
 ```
+````
 
-**Out of the module, because a relation belongs to neither of its ends.** "Gate
-is related to sill" is no more Gate's than Sill's, and its multiplicity is a
-property of the relation, not a field on one concept. Kept in an item's block,
-a relation had to live on whichever end it was drawn from, and the other end
-knew nothing of it. **Beside the module rather than in `.pma/`**, because
-relations are the model — they belong in the repo with the concepts, not with
-layouts and views, which are ways of looking at it.
+**In the module**, so an artifact is one file. **Under a `#`, not a `##`**, so it
+is its own part of the file and can never be read as an item — items are `##`
+sections — and no item name is reserved. **As a list, not a field on either end**,
+because a relation belongs to neither: "gate is related to sill" is no more Gate's
+than Sill's, and its multiplicity is a property of the relation, not of one concept.
 
-The file is written in a fixed order — by concept as they sit in the module,
-then by relation in the order the definitions declare them, then as added — so a new
-relation is a one-line diff in a predictable place. The module and its relations
-file are saved together: deleting a concept takes its relations, in either
-direction, out of the file, and undoing puts each back where it was, multiplicity
-and all. An artifact with no relations declared on it has no such file.
-
-A relation still found in an item's block, from an older file, is read as before
-and moved into the relations file on the next save.
+The list is written in a fixed order — by concept as they sit in the module, then
+by relation in the order the definitions declare them, then as added — so a new
+relation is a one-line diff in a predictable place. Deleting a concept takes its
+relations, in either direction, out of the list, and undoing puts each back where
+it was, multiplicity and all. A module with no relations has no such section.
 
 ### Multiplicity
 
@@ -183,7 +180,7 @@ structure; inline is for a link that belongs to a sentence. Targets are always
 
 ### Reading both ways
 
-**Every link is stored once.** A relation is one line in the relations file, and
+**Every link is stored once.** A relation is one line in its module's Relations list, and
 the far end is **computed** on load and never written, so the two halves of one
 relation can never disagree.
 

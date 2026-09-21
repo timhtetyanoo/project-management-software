@@ -3,7 +3,6 @@ import { join, resolve } from 'node:path';
 import { SCHEMA } from './definitions.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
-import { readRelations, writeRelations } from './relations.ts';
 import { hasMultiplicity } from './types.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
@@ -28,7 +27,6 @@ function loadAll(root: string): Loaded {
   for (const artifactDef of Object.values(schema.artifacts)) {
     const path = join(root, artifactDef.module);
     const parsed = parseModule(existsSync(path) ? readFileSync(path, 'utf8') : '', artifactDef);
-    readRelations(root, schema, artifactDef, parsed.items);
     modules.set(artifactDef.key, { path, parsed });
   }
   return { schema, modules };
@@ -37,19 +35,16 @@ function loadAll(root: string): Loaded {
 function write(root: string, loaded: Loaded, artifactKey: string): void {
   const entry = loaded.modules.get(artifactKey);
   if (!entry) throw new Error(`No module for artifact "${artifactKey}".`);
-  const artifactDef = loaded.schema.artifacts[artifactKey];
   writeFileSync(
     entry.path,
     serializeModule({
+      artifact: artifactKey,
       preamble: entry.parsed.preamble,
       items: entry.parsed.items,
       schema: loaded.schema,
     }),
     'utf8',
   );
-  // The module and its relations are one save: an item deleted from one must
-  // not leave its relations behind in the other.
-  writeRelations(root, loaded.schema, artifactDef, entry.parsed.items);
 }
 
 function find(loaded: Loaded, id: string): { artifactKey: string; index: number } {

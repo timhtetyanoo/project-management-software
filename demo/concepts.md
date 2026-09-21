@@ -85,3 +85,19 @@ id: C-11
 ```
 
 The older word for a reach — the impounded level between two locks. Still current among boatmen, and the origin of "pound lock".
+
+# Relations
+
+```yaml
+relations:
+  - { from: C-1, relation: is-related, to: C-6 }
+  - { from: C-2, relation: is-a-kind-of, to: C-6 }
+  - { from: C-3, relation: is-related, to: C-4 }
+  - { from: C-7, relation: is-related, to: C-8 }
+  - { from: C-8, relation: consists-of, to: C-2, multiplicity: { source: "1", target: "1" } }
+  - { from: C-8, relation: consists-of, to: C-3, multiplicity: { source: "1", target: 1..* } }
+  - { from: C-8, relation: consists-of, to: C-5, multiplicity: { source: "1", target: 1..* } }
+  - { from: C-9, relation: is-a-kind-of, to: C-1 }
+  - { from: C-10, relation: is-a-kind-of, to: C-1 }
+  - { from: C-11, relation: synonym, to: C-1 }
+```

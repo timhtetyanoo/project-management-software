@@ -1,5 +1,6 @@
 import { parse as parseYaml } from 'yaml';
 import type { Diagnostic, Item, ArtifactDef, Link } from './types.ts';
+import { RELATIONS_HEADING, readRelationsSection } from './relations.ts';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const YAML_BLOCK = /^```ya?ml\r?\n([\s\S]*?)\r?\n```[ \t]*$/m;
@@ -32,15 +33,39 @@ export function parseModule(source: string, artifactDef: ArtifactDef): ParsedMod
   const lineOffset = countLines(text.slice(0, bodyStart));
   const body = text.slice(bodyStart);
 
+  // Relations close the file under their own `#` heading; everything before
+  // it is items.
+  const { items: itemText, relations, relationsLine } = splitRelations(body, lineOffset);
+
   const items: Item[] = [];
-  const { preamble, sections } = splitSections(body, lineOffset);
+  const { preamble, sections } = splitSections(itemText, lineOffset);
   for (const section of sections) {
     const item = readItem(section, artifactDef.key, artifactDef, moduleFile, items.length, diagnostics);
     if (item) items.push(item);
   }
 
   assignRefs(items, artifactDef);
+  if (relations !== null) diagnostics.push(...readRelationsSection(relations, relationsLine, artifactDef, items));
   return { preamble, items, diagnostics };
+}
+
+/** Cut the module at its `# Relations` heading, if it has one. A heading
+ *  inside a fenced block is text, not a heading. */
+function splitRelations(body: string, lineOffset: number):
+  { items: string; relations: string | null; relationsLine: number } {
+  const lines = body.split('\n');
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*```/.test(lines[i])) inFence = !inFence;
+    if (!inFence && RELATIONS_HEADING.test(lines[i])) {
+      return {
+        items: lines.slice(0, i).join('\n'),
+        relations: lines.slice(i + 1).join('\n'),
+        relationsLine: lineOffset + i + 1,
+      };
+    }
+  }
+  return { items: body, relations: null, relationsLine: 0 };
 }
 
 interface Section {

@@ -1,52 +1,56 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { Document, parse as parseYaml, YAMLMap, isMap, isSeq } from 'yaml';
+import { Document, isMap, isSeq, parse as parseYaml } from 'yaml';
 import type { ArtifactDef, Diagnostic, Item, Link, Schema } from './types.ts';
 
-/** Where an artifact's relations live: a file beside its module, named after
- *  it — `concepts.md` keeps its relations in `concepts.relations.yaml`.
+/** Where an artifact's relations live: at the end of its own module, under a
+ *  top-level heading, as one line per relation:
  *
- *  Beside the module rather than in `.pma/`, because relations are the model,
- *  not a way of looking at it: they belong in the repo where the concepts are,
- *  not with layouts and views. And out of the module, because a relation
- *  belongs to neither of its ends — "gate is related to sill" is no more
- *  Gate's than Sill's, and its multiplicity is a property of the relation, not
- *  a field on one concept. */
-export function relationsPath(artifact: ArtifactDef): string {
-  return artifact.module.replace(/\.md$/i, '') + '.relations.yaml';
-}
+ *      # Relations
+ *
+ *      ```yaml
+ *      relations:
+ *        - { from: C-3, relation: is-related, to: C-4 }
+ *      ```
+ *
+ *  In the module so an artifact is one file. At the end and under a `#`, not a
+ *  `##`, so it reads as its own part of the file and can never be taken for an
+ *  item — items are `##` sections. And as a list rather than a field on either
+ *  end, because a relation belongs to neither: "gate is related to sill" is no
+ *  more Gate's than Sill's. */
+export const RELATIONS_HEADING = /^#\s+Relations\s*$/;
 
-/** Whether an artifact has any relations declared on it at all, and so a
- *  relations file worth reading or writing. */
+const YAML_BLOCK = /```ya?ml\n([\s\S]*?)\n```/;
+
+/** Whether an artifact has any relations declared on it, and so a section. */
 function relatesAnything(schema: Schema, artifact: string): boolean {
   return Object.values(schema.relations).some((r) => r.on === artifact);
 }
 
-/** Read the file and attach each relation to the item it runs from.
- *
- *  In memory a relation stays a link on its source item, exactly as before —
- *  the diagram, the checks and the relation page all read it from there — so
- *  only where it is written has changed, not what it is. */
-export function readRelations(
-  root: string, schema: Schema, artifact: ArtifactDef, items: Item[],
+/** Read the relations section and attach each relation to the item it runs
+ *  from. In memory a relation is a link on its source item — the diagram, the
+ *  checks and the relation page read it from there — so only where it is
+ *  written is particular to relations. */
+export function readRelationsSection(
+  section: string, line: number, artifact: ArtifactDef, items: Item[],
 ): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
-  if (!relatesAnything(schema, artifact.key)) return diagnostics;
-  const rel = relationsPath(artifact);
-  const file = join(root, rel);
-  if (!existsSync(file)) return diagnostics;
+  const module = artifact.module;
+  const block = YAML_BLOCK.exec(section);
+  if (!block) {
+    if (section.trim()) diagnostics.push({ severity: 'error', module, line, message: 'The Relations section has no yaml block.' });
+    return diagnostics;
+  }
 
   let raw: unknown;
   try {
-    raw = parseYaml(readFileSync(file, 'utf8'));
+    raw = parseYaml(block[1]);
   } catch (err) {
-    diagnostics.push({ severity: 'error', module: rel, message: `Could not read ${rel}: ${(err as Error).message}` });
+    diagnostics.push({ severity: 'error', module, line, message: `The Relations block does not parse: ${(err as Error).message}` });
     return diagnostics;
   }
   const list = (raw as Record<string, unknown> | null)?.relations;
   if (list == null) return diagnostics;
   if (!Array.isArray(list)) {
-    diagnostics.push({ severity: 'error', module: rel, message: `${rel} should hold a list under "relations".` });
+    diagnostics.push({ severity: 'error', module, line, message: 'The Relations block should hold a list under "relations".' });
     return diagnostics;
   }
 
@@ -56,18 +60,17 @@ export function readRelations(
     const from = typeof e.from === 'string' ? e.from : '';
     const role = typeof e.relation === 'string' ? e.relation : '';
     const to = typeof e.to === 'string' ? e.to : '';
-    const where = `${rel}, relation ${n + 1}`;
+    const where = `relation ${n + 1}`;
     if (!from || !role || !to) {
-      diagnostics.push({ severity: 'error', module: rel, message: `${where} needs "from", "relation" and "to".` });
+      diagnostics.push({ severity: 'error', module, line, message: `Relations: ${where} needs "from", "relation" and "to".` });
       return;
     }
     const source = byId.get(from);
     if (!source) {
-      diagnostics.push({ severity: 'error', module: rel, message: `${where} runs from "${from}", which is not a ${artifact.name.toLowerCase()}.` });
+      diagnostics.push({ severity: 'error', module, line, message: `Relations: ${where} runs from "${from}", which is not a ${artifact.name.toLowerCase()}.` });
       return;
     }
-    // Written once is enough; a second copy of the same relation is the same
-    // relation, not two.
+    // Written twice is still one relation.
     if (source.links.some((l) => l.where === 'yaml' && l.role === role && l.to === to)) return;
 
     const link: Link = { role, to, where: 'yaml' };
@@ -82,16 +85,15 @@ export function readRelations(
   return diagnostics;
 }
 
-/** Write every relation the artifact's items hold, one line each.
+/** The relations section for a module, or nothing if it has none to hold.
  *
  *  Ordered by the items as they sit in the module, then by relation in the
- *  order the schema declares them, then as they were added — so a new relation
- *  is a one-line diff in a predictable place, and saving without a change
- *  rewrites nothing. */
-export function writeRelations(root: string, schema: Schema, artifact: ArtifactDef, items: Item[]): void {
-  if (!relatesAnything(schema, artifact.key)) return;
-  const file = join(root, relationsPath(artifact));
-  const kinds = Object.values(schema.relations).filter((r) => r.on === artifact.key);
+ *  order the definitions declare them, then as added — so a new relation is a
+ *  one-line diff in a predictable place, and saving without a change rewrites
+ *  nothing. */
+export function relationsSection(schema: Schema, artifact: string, items: Item[]): string {
+  if (!relatesAnything(schema, artifact)) return '';
+  const kinds = Object.values(schema.relations).filter((r) => r.on === artifact);
 
   const entries: Record<string, unknown>[] = [];
   for (const item of items) {
@@ -110,20 +112,11 @@ export function writeRelations(root: string, schema: Schema, artifact: ArtifactD
       }
     }
   }
-
-  // Nothing to say and nothing said before: leave the repo without an empty file.
-  if (entries.length === 0 && !existsSync(file)) return;
+  if (entries.length === 0) return '';
 
   const doc = new Document({ relations: entries });
-  const seq = (doc.contents as YAMLMap).get('relations', true);
-  if (isSeq(seq)) {
-    // One relation per line reads like the list it is, and diffs like one.
-    for (const node of seq.items) if (isMap(node)) node.flow = true;
-  }
-  writeFileSync(file, doc.toString({ lineWidth: 0 }), 'utf8');
-}
-
-/** Which roles are relations, so a module can leave them out of item blocks. */
-export function relationRoles(schema: Schema): Set<string> {
-  return new Set(Object.keys(schema.relations));
+  const seq = doc.get('relations', true);
+  // One relation per line reads like the list it is, and diffs like one.
+  if (isSeq(seq)) for (const node of seq.items) if (isMap(node)) node.flow = true;
+  return `# Relations\n\n\`\`\`yaml\n${doc.toString({ lineWidth: 0 }).trimEnd()}\n\`\`\`\n`;
 }

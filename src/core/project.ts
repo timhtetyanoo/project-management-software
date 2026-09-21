@@ -6,7 +6,6 @@ import { readProjectFile } from './projectfile.ts';
 import { parseModule } from './parse.ts';
 import { readLayouts } from './layout.ts';
 import { readAllViews } from './views.ts';
-import { readRelations } from './relations.ts';
 import type { Diagnostic, IncomingLink, Item, Project } from './types.ts';
 
 /** Load a project from a folder: read what it says about itself, parse each
@@ -26,7 +25,6 @@ export function loadProject(path: string): Project {
     const file = join(root, artifactDef.module);
     const parsed = parseModule(existsSync(file) ? readFileSync(file, 'utf8') : '', artifactDef);
     diagnostics.push(...parsed.diagnostics);
-    diagnostics.push(...readRelations(root, SCHEMA, artifactDef, parsed.items));
     for (const item of parsed.items) {
       moduleOf.set(item.id, artifactDef.module);
       items.push(item);

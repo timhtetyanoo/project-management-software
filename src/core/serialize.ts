@@ -1,15 +1,18 @@
 import { stringify } from 'yaml';
 import type { Item, Schema } from './types.ts';
+import { relationsSection } from './relations.ts';
 
 /** Write a module back out: its items, and nothing to say which artifact it
  *  holds — the file is named for that. Deterministic: `id` first, then
  *  attributes and trace links in the order the definitions declare them, so an
  *  edit produces a clean diff rather than a reshuffled file. */
-export function serializeModule(opts: { preamble: string; items: Item[]; schema: Schema }): string {
-  const { preamble, items, schema } = opts;
+export function serializeModule(opts: { artifact: string; preamble: string; items: Item[]; schema: Schema }): string {
+  const { artifact, preamble, items, schema } = opts;
   const parts: string[] = [];
   if (preamble) parts.push(`${preamble}\n`);
   for (const item of items) parts.push(serializeItem(item, schema));
+  const relations = relationsSection(schema, artifact, items);
+  if (relations) parts.push(relations);
   return parts.join('\n');
 }
 
@@ -25,10 +28,9 @@ function serializeItem(item: Item, schema: Schema): string {
 
   // Only links authored in the yaml block are written there. Inline links live
   // in the description and round-trip as part of the prose.
-  // Trace links only. Relations are written to the artifact's relations file:
-  // a relation belongs to neither of its ends, so it is not a field on one.
-  // One still found here from an older file is carried into that file on the
-  // next save, and so leaves the block as it does.
+  // Trace links only. Relations go in the module's Relations list: a relation
+  // belongs to neither of its ends, so it is not a field on one. One still
+  // found here from an older file moves to that list on the next save.
   const roles = Object.values(schema.traceLinks);
   for (const role of roles) {
     const mine = item.links.filter((l) => l.where === 'yaml' && l.role === role.key);
