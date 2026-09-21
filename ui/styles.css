@@ -668,3 +668,26 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 400 12.5px var(--sans); color: var(--ink);
 }
 .views select:focus { border-color: oklch(0.6 0.12 258); }
+
+/* In-page confirmation, above whatever asked for it. */
+.scrim.over { z-index: 50; }
+.modal.confirm {
+  z-index: 51; width: 400px;
+  animation: fade 0.14s ease;
+}
+.modal.confirm .modal-body { padding: 22px 22px 0; font: 400 13.5px/1.55 var(--sans); }
+.modal.confirm .modal-foot { padding: 0 22px 18px; margin-top: 18px; }
+.modal.confirm button {
+  padding: 7px 13px; border-radius: 8px;
+  font: 500 12.5px var(--sans); color: var(--sub); cursor: pointer;
+}
+.modal.confirm button:hover { background: rgba(var(--line), 0.06); color: var(--ink); }
+.modal.confirm .primary.bad { background: var(--bad); color: var(--surface); }
+.modal.confirm .primary.bad:hover { background: var(--bad); color: var(--surface); filter: brightness(1.08); }
+
+.views .viewname {
+  padding: 7px 10px; width: 190px;
+  border: 1px solid oklch(0.6 0.12 258); border-radius: 8px;
+  background: var(--surface); outline: none;
+  font: 400 12.5px var(--sans); color: var(--ink);
+}

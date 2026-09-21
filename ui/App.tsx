@@ -288,6 +288,36 @@ function FieldLabel({ children, missing }: { children: React.ReactNode; missing?
   );
 }
 
+/** Asking before something irreversible. The page draws it rather than calling
+ *  `confirm()`, which is not available in every browser this runs in — and when
+ *  it is missing it returns false rather than failing, so every delete behind
+ *  one silently did nothing. */
+function Confirm({ verb, question, onCancel, onConfirm }: {
+  verb: string; question: string; onCancel: () => void; onConfirm: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); onCancel(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onCancel]);
+
+  return (
+    <>
+      <div className="scrim over" onClick={onCancel} />
+      <div className="modal confirm">
+        <div className="modal-body">{question}</div>
+        <div className="modal-foot">
+          <span className="modal-hint" />
+          <button onClick={onCancel}>Cancel</button>
+          <button className="primary bad" autoFocus onClick={onConfirm}>{verb}</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 /** Saving, switching and deleting the diagram's views. In the topbar, where
  *  the New button would be in a list: on a canvas you make items by drawing
  *  them, so that button has nothing to do here. */
@@ -299,7 +329,41 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
   edit: (op: EditOp) => Promise<unknown>;
 }) {
   const current = saved.find((v) => v.name === filter.name);
-  const dirty = filter.scope !== null || filter.hidden.length > 0;
+  /** Non-null while naming: a field in the row, not a `prompt()`, which throws
+   *  outright in some of the browsers this runs in. */
+  const [naming, setNaming] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  const keep = (name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setNaming(null);
+    setFilter({ ...filter, name: trimmed });
+    void edit({
+      op: 'save-view', artifact: artifact.key, name: trimmed,
+      scope: filter.scope ?? undefined,
+      hidden: filter.hidden.length > 0 ? filter.hidden : undefined,
+    });
+  };
+
+  if (naming !== null) {
+    return (
+      <div className="views">
+        <input autoFocus className="viewname" value={naming} placeholder="Name this view"
+          onChange={(e) => setNaming(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') keep(naming);
+            if (e.key === 'Escape') { e.stopPropagation(); setNaming(null); }
+          }} />
+        <button className="primary" disabled={!naming.trim()} onClick={() => keep(naming)}>
+          <Icon name="check" size={15} /> Save
+        </button>
+        <button className="iconbtn" title="Cancel" onClick={() => setNaming(null)}>
+          <Icon name="close" size={15} />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="views">
@@ -315,30 +379,31 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
         {saved.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
       </select>
 
-      <button className="primary" disabled={!dirty && !current}
+      <button className="primary"
         title={current ? `Save over "${current.name}"` : 'Keep this filter under a name'}
-        onClick={() => {
-          const name = prompt('Save this view as:', filter.name || '')?.trim();
-          if (!name) return;
-          setFilter({ ...filter, name });
-          void edit({
-            op: 'save-view', artifact: artifact.key, name,
-            scope: filter.scope ?? undefined,
-            hidden: filter.hidden.length > 0 ? filter.hidden : undefined,
-          });
-        }}>
+        onClick={() => setNaming(filter.name)}>
         <Icon name="save" size={15} /> Save view
       </button>
 
       {current && (
         <button className="iconbtn" title={`Delete the view "${current.name}"`}
-          onClick={() => {
-            if (!confirm(`Delete the view "${current.name}"? The items stay where they are.`)) return;
-            void edit({ op: 'delete-view', artifact: artifact.key, name: current.name });
-            setFilter({ ...filter, name: '' });
-          }}>
+          onClick={() => setConfirming(true)}>
           <Icon name="trash" size={15} />
         </button>
+      )}
+
+      {confirming && current && (
+        <Confirm verb="Delete view"
+          question={`Delete the view "${current.name}"? The ${artifact.plural.toLowerCase()} stay where they are.`}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            void edit({ op: 'delete-view', artifact: artifact.key, name: current.name });
+            // The picker falls back to Default, so the diagram has to as well:
+            // keeping the filter would leave it narrowed under a name that
+            // says it is showing everything.
+            setFilter({ name: '', scope: null, hidden: [] });
+          }} />
       )}
     </div>
   );
@@ -353,6 +418,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
   const problems = problemsByItem(project.diagnostics).get(item.id) ?? [];
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description);
+  const [confirming, setConfirming] = useState(false);
 
   const save = (patch: Record<string, unknown>) => void edit({ op: 'update', id: item.id, patch });
 
@@ -385,9 +451,8 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
             </span>
           )}
           <span className="spacer" />
-          <button className="iconbtn danger" title="Delete" onClick={() => {
-            if (confirm(`Delete ${item.number} — "${item.title}"? This cannot be undone.`)) void edit({ op: 'delete', id: item.id });
-          }}><Icon name="trash" size={15} /></button>
+          <button className="iconbtn danger" title="Delete"
+            onClick={() => setConfirming(true)}><Icon name="trash" size={15} /></button>
           <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>
         </div>
 
@@ -526,6 +591,13 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
 
         </div>
       </div>
+
+      {confirming && (
+        <Confirm verb="Delete"
+          question={`Delete ${item.number} — "${item.title}"? This cannot be undone.`}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => { setConfirming(false); void edit({ op: 'delete', id: item.id }); }} />
+      )}
     </>
   );
 }
