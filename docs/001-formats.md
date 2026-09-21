@@ -76,7 +76,11 @@ defect worth reporting.
 
 **Concept** — `id`, title, description.
 
-A term in the project's domain vocabulary. No attributes and no links yet.
+A term in the project's domain vocabulary. No attributes. Concepts link to each
+other through **Association** (`associates`), a deliberately generic relation to
+be specialised later into the UML kinds — generalization, composition,
+aggregation, dependency — which are distinguished by marker and dash rather than
+colour.
 
 Its type declares `diagram: true`, which is what gives it a List/Diagram switch.
 The diagram draws each concept as a UML-style class box — a ruled name

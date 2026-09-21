@@ -3,7 +3,7 @@ export { loadSchema, SchemaError, SCHEMA_PATH, acceptsFrom, acceptsTo } from './
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule, slugify } from './serialize.ts';
-export { updateItem, createItem, deleteItem } from './edit.ts';
+export { updateItem, createItem, deleteItem, addLink, removeLink } from './edit.ts';
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';

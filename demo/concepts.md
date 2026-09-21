@@ -8,6 +8,8 @@ module: Concepts
 ```yaml
 id: reach
 ref: 1
+associates:
+  - head
 ```
 
 A stretch of canal held at one water level. The lock joins an upper reach to a lower one; the difference between their levels is the head the lock has to bridge.
@@ -17,6 +19,9 @@ A stretch of canal held at one water level. The lock joins an upper reach to a l
 ```yaml
 id: chamber
 ref: 2
+associates:
+  - gate
+  - paddle
 ```
 
 The enclosed basin between the two gates, which a vessel enters and which is then filled or emptied to raise or lower it. Its usable length and width set the largest vessel the lock can pass.
@@ -26,6 +31,8 @@ The enclosed basin between the two gates, which a vessel enters and which is the
 ```yaml
 id: gate
 ref: 3
+associates:
+  - sill
 ```
 
 A barrier at each end of the chamber, holding back the water of the reach beyond it. A gate can only be opened when the levels either side of it are equal.
@@ -62,6 +69,8 @@ The difference in water level between the two reaches. It determines how much wa
 ```yaml
 id: lock-cycle
 ref: 7
+associates:
+  - chamber
 ```
 
 One complete passage of a vessel: level the chamber with the reach it is in, open that gate, admit the vessel, close the gate, level with the far reach, open the far gate, release the vessel.

@@ -121,6 +121,36 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   for (const key of extraWrites) write(root, loaded, key);
 }
 
+/** Add one trace link. Appending rather than replacing the whole set, because
+ *  the caller drawing a line on a canvas knows about one edge, not all of them. */
+export function addLink(rootPath: string, fromId: string, role: string, toId: string): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { typeKey, index } = find(loaded, fromId);
+  const item = loaded.modules.get(typeKey)!.parsed.items[index];
+
+  const already = item.links.some((l) => l.role === role && l.to === toId);
+  if (already || fromId === toId) return;
+
+  item.links.push({ role, to: toId, where: 'yaml' });
+  write(root, loaded, typeKey);
+}
+
+/** Remove one trace link. Only links written in the yaml block can be removed
+ *  this way — an inline one lives inside a sentence, and deleting it silently
+ *  would edit the user's prose. */
+export function removeLink(rootPath: string, fromId: string, role: string, toId: string): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { typeKey, index } = find(loaded, fromId);
+  const item = loaded.modules.get(typeKey)!.parsed.items[index];
+
+  const before = item.links.length;
+  item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === role && l.to === toId));
+  if (item.links.length === before) return;
+  write(root, loaded, typeKey);
+}
+
 export function createItem(rootPath: string, typeKey: string, afterId?: string): string {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
