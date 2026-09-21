@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { route, type Rect } from './route.ts';
+import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
 
 export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
@@ -346,8 +347,11 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
         >
           <svg className="edges" width={extent.width} height={extent.height}>
             <title>Relations</title>
+            <EdgeMarkers />
             {edges.map((edge) => {
               const r = route(rectOf(edge.from), rectOf(edge.to));
+              const linkType = project.schema.linkTypes[edge.role];
+              const style = EDGE_STYLE[linkType?.notation ?? 'association'] ?? {};
               const on = selectedEdge?.from === edge.from
                 && selectedEdge?.role === edge.role
                 && selectedEdge?.to === edge.to;
@@ -360,7 +364,18 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
                       onSelect(null);
                       setSelectedEdge({ from: edge.from, role: edge.role, to: edge.to });
                     }} />
-                  <path className={`edge${on ? ' on' : ''}`} d={r.d} />
+                  <path
+                    className={`edge${on ? ' on' : ''}`}
+                    d={r.d}
+                    strokeDasharray={style.dash}
+                    markerStart={style.markerStart}
+                    markerEnd={style.markerEnd}
+                  />
+                  {linkType?.stereotype && (
+                    <text className="edge-label" x={r.mid.x} y={r.mid.y - 6} textAnchor="middle">
+                      {`\u00ab${linkType.stereotype}\u00bb`}
+                    </text>
+                  )}
                 </g>
               );
             })}

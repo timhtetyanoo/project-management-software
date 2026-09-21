@@ -22,9 +22,17 @@ export interface ItemTypeDef {
   attributes: Record<string, AttributeDef>;
 }
 
+/** How UML draws a relation. The schema says what a link *is*; the renderer
+ *  knows what each of these looks like, so adding a relation is a schema edit. */
+export type Notation = 'association' | 'generalization' | 'aggregation' | 'composition' | 'dependency';
+
 export interface LinkTypeDef {
   key: string;
   name: string;
+  /** Drawing convention on a diagram. Defaults to a plain association line. */
+  notation: Notation;
+  /** Guillemet label drawn on the line, as in «Synonym». */
+  stereotype?: string;
   /** Name of the computed incoming link, shown on the target item. */
   inverse?: string;
   from: string[] | '*';

@@ -8,7 +8,7 @@ module: Concepts
 ```yaml
 id: reach
 ref: 1
-associates:
+is-related:
   - head
 ```
 
@@ -19,9 +19,6 @@ A stretch of canal held at one water level. The lock joins an upper reach to a l
 ```yaml
 id: chamber
 ref: 2
-associates:
-  - gate
-  - paddle
 ```
 
 The enclosed basin between the two gates, which a vessel enters and which is then filled or emptied to raise or lower it. Its usable length and width set the largest vessel the lock can pass.
@@ -31,9 +28,8 @@ The enclosed basin between the two gates, which a vessel enters and which is the
 ```yaml
 id: gate
 ref: 3
-associates:
+is-related:
   - sill
-  - reach
 ```
 
 A barrier at each end of the chamber, holding back the water of the reach beyond it. A gate can only be opened when the levels either side of it are equal.
@@ -70,8 +66,54 @@ The difference in water level between the two reaches. It determines how much wa
 ```yaml
 id: lock-cycle
 ref: 7
-associates:
-  - chamber
+is-related:
+  - pound-lock
 ```
 
 One complete passage of a vessel: level the chamber with the reach it is in, open that gate, admit the vessel, close the gate, level with the far reach, open the far gate, release the vessel.
+
+## Pound lock
+
+```yaml
+id: pound-lock
+ref: 8
+consists-of:
+  - chamber
+  - gate
+  - paddle
+```
+
+The lock as a whole: a chamber closed by a gate at each end, with paddles to fill and empty it. Named for the pound of water it impounds between the gates.
+
+## Upper reach
+
+```yaml
+id: upper-reach
+ref: 9
+is-a-kind-of:
+  - reach
+```
+
+The reach on the high side of the lock. A vessel leaving it descends; a vessel entering it has been raised.
+
+## Lower reach
+
+```yaml
+id: lower-reach
+ref: 10
+is-a-kind-of:
+  - reach
+```
+
+The reach on the low side of the lock, and where the water from each descending cycle ends up.
+
+## Pound
+
+```yaml
+id: pound
+ref: 11
+synonym:
+  - reach
+```
+
+The older word for a reach — the impounded level between two locks. Still current among boatmen, and the origin of "pound lock".

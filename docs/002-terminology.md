@@ -32,6 +32,21 @@ RM tool maps onto them:
 | `traces-to` | «trace» | A general, untyped dependency. Use when nothing stronger fits. |
 | `allocates-to` | «allocate» | A requirement is assigned to a component. |
 
+## Domain concept relations
+
+Concepts use the Domain Concept Model's own four, not the SysML set:
+
+| Role | Meaning | Drawn as |
+|------|---------|----------|
+| `is-a-kind-of` | A concept is a special kind of another. | Hollow triangle at the general concept |
+| `is-related` | Two concepts are related; multiplicity says how many. | Plain line |
+| `consists-of` | A concept is made up of other concepts. | Hollow diamond at the whole |
+| `synonym` | Two concepts are the same thing; the term at the end of the line is the one more used. | Dashed line labelled «Synonym» |
+
+A relation's kind is read from **the shape of its line end and whether the line
+is dashed — never from colour**. Two relations distinguished only by colour say
+nothing a printout or a colour-blind reader can recover.
+
 Plus, outside SysML but conventional:
 
 | Role | Meaning |

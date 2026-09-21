@@ -51,10 +51,35 @@ link-types:
     cardinality: one
     required: true
 
-  associates:
-    name: Association
-    inverse: Associated with
+  is-a-kind-of:
+    name: Is a kind of
+    inverse: Kinds of this
     from: [concept]
     to: same-type
     cardinality: many
-    required: false
+    notation: generalization
+
+  is-related:
+    name: Is related
+    inverse: Related
+    from: [concept]
+    to: same-type
+    cardinality: many
+    notation: association
+
+  consists-of:
+    name: Consists of
+    inverse: Part of
+    from: [concept]
+    to: same-type
+    cardinality: many
+    notation: aggregation
+
+  synonym:
+    name: Synonym
+    inverse: Synonym of
+    from: [concept]
+    to: same-type
+    cardinality: many
+    notation: dependency
+    stereotype: Synonym

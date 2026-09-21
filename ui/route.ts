@@ -8,7 +8,15 @@ const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
  *
  *  Whichever axis the boxes are further apart on decides which edges are used,
  *  so a line never sets off in the wrong direction and doubles back. */
-export function route(a: Rect, b: Rect): { d: string; from: { x: number; y: number }; to: { x: number; y: number } } {
+export interface Route {
+  d: string;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  /** Where a stereotype label sits — on the middle segment, clear of both boxes. */
+  mid: { x: number; y: number };
+}
+
+export function route(a: Rect, b: Rect): Route {
   const ac = centre(a);
   const bc = centre(b);
   const dx = bc.x - ac.x;
@@ -22,6 +30,7 @@ export function route(a: Rect, b: Rect): { d: string; from: { x: number; y: numb
       d: `M ${x1} ${ac.y} H ${mid} V ${bc.y} H ${x2}`,
       from: { x: x1, y: ac.y },
       to: { x: x2, y: bc.y },
+      mid: { x: mid, y: Math.round((ac.y + bc.y) / 2) },
     };
   }
 
@@ -32,5 +41,6 @@ export function route(a: Rect, b: Rect): { d: string; from: { x: number; y: numb
     d: `M ${ac.x} ${y1} V ${mid} H ${bc.x} V ${y2}`,
     from: { x: ac.x, y: y1 },
     to: { x: bc.x, y: y2 },
+    mid: { x: Math.round((ac.x + bc.x) / 2), y: mid },
   };
 }

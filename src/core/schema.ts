@@ -11,6 +11,8 @@ export const RESERVED_KEYS = new Set(['id', 'ref']);
 
 export class SchemaError extends Error {}
 
+const NOTATIONS = new Set(['association', 'generalization', 'aggregation', 'composition', 'dependency']);
+
 export function loadSchema(root: string): Schema {
   let raw: unknown;
   try {
@@ -45,6 +47,8 @@ export function loadSchema(root: string): Schema {
     linkTypes[key] = {
       key,
       name: d.name ?? key,
+      notation: NOTATIONS.has(d.notation) ? d.notation : 'association',
+      stereotype: d.stereotype,
       inverse: d.inverse,
       from: d.from ?? '*',
       to: d.to ?? '*',

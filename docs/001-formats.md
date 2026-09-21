@@ -77,10 +77,15 @@ defect worth reporting.
 **Concept** — `id`, title, description.
 
 A term in the project's domain vocabulary. No attributes. Concepts link to each
-other through **Association** (`associates`), a deliberately generic relation to
-be specialised later into the UML kinds — generalization, composition,
-aggregation, dependency — which are distinguished by marker and dash rather than
-colour.
+other through the Domain Concept Model's four relations — `is-a-kind-of`,
+`is-related`, `consists-of` and `synonym` (see
+[002-terminology.md](002-terminology.md)).
+
+Each link type declares a `notation` — `association`, `generalization`,
+`aggregation`, `composition` or `dependency` — and optionally a `stereotype`
+such as `Synonym`. **The schema says what a relation *is*; the renderer knows
+what each notation *looks like*.** So adding a relation is a schema edit: it
+gets a line end, a palette tool and a drawer field without any UI change.
 
 Its type declares `diagram: true`, which is what gives it a List/Diagram switch.
 The diagram draws each concept as a UML-style class box — a ruled name

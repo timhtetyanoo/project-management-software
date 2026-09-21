@@ -535,6 +535,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .edge { fill: none; stroke: rgba(var(--line), 0.5); stroke-width: 1.25; }
 .edge.on { stroke: var(--accent); stroke-width: 2; }
+.edge-label {
+  font: 400 10.5px var(--sans); fill: var(--ter);
+  paint-order: stroke; stroke: var(--surface2); stroke-width: 3px; stroke-linejoin: round;
+}
 .edge-hit {
   fill: none; stroke: transparent; stroke-width: 12;
   pointer-events: stroke; cursor: pointer;
