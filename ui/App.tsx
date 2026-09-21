@@ -5,13 +5,14 @@ import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
+import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
   | { ok: true; project: Project; path: string; recent: string[] }
   | { ok: false; error: string; path: string; recent: string[] };
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
-  | { op: 'create'; itemType: string; afterId?: string; x?: number; y?: number }
+  | { op: 'create'; artifact: string; afterId?: string; x?: number; y?: number }
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
@@ -29,9 +30,9 @@ const sameRelation = (a: Relation, b: Relation) =>
 
 const acceptsFrom = (l: LinkTypeDef, t: string) => l.from === '*' || l.from.includes(t);
 const acceptsTo = (l: LinkTypeDef, target: string, from: string) =>
-  l.to === '*' ? true : l.to === 'same-type' ? target === from : l.to.includes(target);
+  l.to === '*' ? true : l.to === 'same-artifact' ? target === from : l.to.includes(target);
 
-/** Icons are per item type, chosen by key with a generic fallback, so a new
+/** Icons are per artifact, chosen by key with a generic fallback, so a new
  *  type in the schema still renders. */
 const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need', concept: 'concept' };
 
@@ -39,7 +40,7 @@ const ICON: Record<string, string> = { stakeholder: 'stakeholder', need: 'need',
  *  per-viewer convenience, not project data, so it stays in the browser and
  *  never reaches a file. Reads and writes are guarded: storage can be blocked
  *  or cleared. */
-const VIEWS_KEY = 'pmt.views';
+const VIEWS_KEY = `${APP_KEY}.views`;
 
 function loadViews(): Record<string, View> {
   try {
@@ -56,7 +57,7 @@ const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
 
 export function App() {
   const [payload, setPayload] = useState<Payload | null>(null);
-  const [typeKey, setTypeKey] = useState<string | null>(null);
+  const [artifactKey, setTypeKey] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   /** A single relation, opened for its own detail view. Identified by its two
    *  ends and its role, because that triple is what a relation *is* — there is
@@ -134,9 +135,9 @@ export function App() {
   }
 
   const project = payload.project;
-  const types = Object.values(project.schema.itemTypes);
-  const type = (typeKey && project.schema.itemTypes[typeKey]) || types[0];
-  const all = project.items.filter((i) => i.type === type?.key);
+  const types = Object.values(project.schema.artifacts);
+  const type = (artifactKey && project.schema.artifacts[artifactKey]) || types[0];
+  const all = project.items.filter((i) => i.artifact === type?.key);
   const needle = search.trim().toLowerCase();
   const items = needle
     ? all.filter((i) => `${i.id} ${i.title} ${i.description}`.toLowerCase().includes(needle))
@@ -157,7 +158,7 @@ export function App() {
       <aside className="sidebar">
         <div className="brand">
           <span className="mark"><Icon name="mark" size={15} /></span>
-          <span className="name">pmt</span>
+          <span className="name" title={APP_NAME}>{APP_KEY}</span>
         </div>
         <nav className="nav">
           {types.map((t) => (
@@ -165,7 +166,7 @@ export function App() {
               onClick={() => { setTypeKey(t.key); setSearch(''); }}>
               <Icon name={ICON[t.key] ?? 'item'} size={16} />
               {t.plural}
-              <span className="count">{project.items.filter((i) => i.type === t.key).length}</span>
+              <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
             </button>
           ))}
         </nav>
@@ -203,8 +204,8 @@ export function App() {
           {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
           <button className="primary" onClick={() => type && void edit(
             view.mode === 'diagram' && type.diagram
-              ? { op: 'create', itemType: type.key, x: 60, y: 60 }
-              : { op: 'create', itemType: type.key })}>
+              ? { op: 'create', artifact: type.key, x: 60, y: 60 }
+              : { op: 'create', artifact: type.key })}>
             <Icon name="plus" size={15} /> New {type?.name ?? 'item'}
           </button>
         </header>
@@ -255,7 +256,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
   onOpenRelation: (rel: Relation) => void;
   onClose: () => void;
 }) {
-  const typeDef = project.schema.itemTypes[item.type];
+  const artifactDef = project.schema.artifacts[item.artifact];
   const problems = problemsByItem(project.diagnostics).get(item.id) ?? [];
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description);
@@ -264,21 +265,21 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
 
   const yamlLinks = item.links.filter((l) => l.where === 'yaml');
 
-  const attrs = Object.entries(typeDef?.attributes ?? {});
+  const attrs = Object.entries(artifactDef?.attributes ?? {});
   const enums = attrs.filter(([, d]) => d.type === 'enum');
   const dates = attrs.filter(([, d]) => d.type === 'date');
   const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date');
-  const linkTypes = Object.values(project.schema.linkTypes).filter((l) => acceptsFrom(l, item.type));
+  const linkTypes = Object.values(project.schema.linkTypes).filter((l) => acceptsFrom(l, item.artifact));
 
   return (
     <>
       <div className="scrim" onClick={onClose} />
       <div className="drawer">
         <div className="head">
-          <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={ICON[item.type] ?? 'item'} size={16} /></span>
+          <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={ICON[item.artifact] ?? 'item'} size={16} /></span>
           <span className="num">{item.number}</span>
           <span className="sep" />
-          <span className="kind">{typeDef?.name ?? item.type}</span>
+          <span className="kind">{artifactDef?.name ?? item.artifact}</span>
           {problems.length > 0 && (
             <span className="warnpill" title={problems.map((d) => d.message).join('\n')}>
               <Icon name="warn" size={12} />
@@ -321,7 +322,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
             const canAdd = linkType.cardinality === 'many' || mine.length === 0;
             const taken = new Set(mine.map((l) => l.to));
             const candidates = project.items.filter((c) =>
-              acceptsTo(linkType, c.type, item.type) && c.id !== item.id && !taken.has(c.id));
+              acceptsTo(linkType, c.artifact, item.artifact) && c.id !== item.id && !taken.has(c.id));
             return (
               <div className="field" key={linkType.key}>
                 <label>
@@ -428,7 +429,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
 
   /** Relation kinds this pair could be related by instead. */
   const kinds = Object.values(project.schema.linkTypes).filter((l) =>
-    from && to && acceptsFrom(l, from.type) && acceptsTo(l, to.type, from.type));
+    from && to && acceptsFrom(l, from.artifact) && acceptsTo(l, to.artifact, from.artifact));
 
   /** Every change is a move: drop the old relation, make the new one. Order
    *  matters — unlinking first keeps a cardinality-one role from briefly
@@ -441,7 +442,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
   };
 
   const targets = from
-    ? project.items.filter((c) => acceptsTo(linkType, c.type, from.type) && c.id !== from.id)
+    ? project.items.filter((c) => acceptsTo(linkType, c.artifact, from.artifact) && c.id !== from.id)
     : [];
 
   const sentence = from && to && linkType
@@ -479,7 +480,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
             <button className="rel-row" onClick={() => onOpenItem(relation.from)}
               title="Open this item">
               <span className="rel-mark">
-                <Icon name={ICON[from?.type ?? ''] ?? 'item'} size={16} />
+                <Icon name={ICON[from?.artifact ?? ''] ?? 'item'} size={16} />
               </span>
               <span className="rel-num">{from?.number ?? '—'}</span>
               <span className="rel-title">{from?.title ?? relation.from}</span>
@@ -516,7 +517,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
                 <dd>{linkType.inverse ?? '—'}</dd>
                 <dt>Allowed</dt>
                 <dd>{linkType.cardinality === 'many'
-                  ? `Many per ${project.schema.itemTypes[from?.type ?? '']?.name.toLowerCase() ?? 'item'}`
+                  ? `Many per ${project.schema.artifacts[from?.artifact ?? '']?.name.toLowerCase() ?? 'item'}`
                   : 'One only'}</dd>
                 <dt>Drawn as</dt>
                 <dd>{linkType.notation}</dd>

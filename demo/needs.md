@@ -1,5 +1,5 @@
 ---
-item-type: need
+artifact: need
 module: Needs
 ---
 

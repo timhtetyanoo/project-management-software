@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Diagnostic, Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
+import type { Diagnostic, Item, ArtifactDef, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
@@ -7,7 +7,7 @@ import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } 
 const acceptsFrom = (l: LinkTypeDef, t: string) => l.from === '*' || l.from.includes(t);
 
 export function TableControls({ type, view, setView }: {
-  type?: ItemTypeDef; view: View; setView: (v: View) => void;
+  type?: ArtifactDef; view: View; setView: (v: View) => void;
 }) {
   const [open, setOpen] = useState<'columns' | 'filter' | null>(null);
   const columns = columnsFor(type);
@@ -113,7 +113,7 @@ export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnosti
 }
 
 export function Table({ project, type, items, view, setView, onOpen }: {
-  project: Project; type?: ItemTypeDef; items: Item[];
+  project: Project; type?: ArtifactDef; items: Item[];
   view: View; setView: (v: View) => void;
   onOpen: (id: string) => void;
 }) {
@@ -124,8 +124,8 @@ export function Table({ project, type, items, view, setView, onOpen }: {
 
   const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
 
-  /** Rows group under the target of the item type's first single-target link —
-   *  for needs that is `originator`. Nothing here names a type. */
+  /** Rows group under the target of the artifact's first single-target link —
+   *  for needs that is `originator`. Nothing here names an artifact. */
   const link = useMemo(
     () => (type && view.grouped
       ? Object.values(project.schema.linkTypes).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null

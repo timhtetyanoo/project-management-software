@@ -1,5 +1,5 @@
 ---
-item-type: concept
+artifact: concept
 module: Concepts
 ---
 

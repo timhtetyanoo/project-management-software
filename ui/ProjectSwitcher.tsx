@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './icons.tsx';
+import { APP_DIR } from '../src/core/app.ts';
 
 interface Entry { name: string; path: string; isProject: boolean }
 interface Listing { path: string; parent: string | null; isProject: boolean; entries: Entry[] }
@@ -112,7 +113,7 @@ export function FolderPicker({ mode, start, onPick, onClose }: {
               <div className="modal-hint">
                 {hereIsProject
                   ? 'This folder is already a project — browse somewhere else.'
-                  : <>Creates <code>.pmt/schema.yaml</code> and an empty module per item type here.</>}
+                  : <>Creates <code>{APP_DIR}/schema.yaml</code> and an empty module per artifact here.</>}
               </div>
             </>
           )}

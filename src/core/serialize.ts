@@ -5,14 +5,14 @@ import type { Item, Schema } from './types.ts';
  *  trace links in the order the schema declares them, so an edit produces a
  *  clean diff rather than a reshuffled file. */
 export function serializeModule(opts: {
-  itemType: string;
+  artifact: string;
   name?: string;
   preamble: string;
   items: Item[];
   schema: Schema;
 }): string {
-  const { itemType, name, preamble, items, schema } = opts;
-  const front = [`item-type: ${itemType}`];
+  const { artifact, name, preamble, items, schema } = opts;
+  const front = [`artifact: ${artifact}`];
   if (name) front.push(`module: ${name}`);
 
   const parts = [`---\n${front.join('\n')}\n---\n`];
@@ -22,11 +22,11 @@ export function serializeModule(opts: {
 }
 
 function serializeItem(item: Item, schema: Schema): string {
-  const typeDef = schema.itemTypes[item.type];
+  const artifactDef = schema.artifacts[item.artifact];
   // `id` and `ref` lead, and both are stable: reordering rewrites neither.
   const block: Record<string, unknown> = { id: item.id, ref: item.ref };
 
-  for (const name of Object.keys(typeDef?.attributes ?? {})) {
+  for (const name of Object.keys(artifactDef?.attributes ?? {})) {
     const value = item.attributes[name];
     if (value !== undefined && value !== null && value !== '') block[name] = value;
   }

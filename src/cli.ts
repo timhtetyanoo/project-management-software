@@ -1,10 +1,11 @@
 import { relative, resolve } from 'node:path';
 import { loadProject, SchemaError } from './core/index.ts';
+import { APP_KEY } from './core/app.ts';
 
 const [command = 'check', path = './demo'] = process.argv.slice(2);
 
 if (command !== 'check') {
-  console.error(`Unknown command "${command}". Try: pmt check [path]`);
+  console.error(`Unknown command "${command}". Try: ${APP_KEY} check [path]`);
   process.exit(2);
 }
 

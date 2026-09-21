@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { APP_KEY } from './app.ts';
 
 /** App configuration, kept in the user's config directory and never inside a
  *  project. A project folder stays portable: nothing about which projects this
  *  machine has opened belongs in it. */
-const CONFIG_DIR = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'pmt');
+const CONFIG_DIR = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), APP_KEY);
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
 
 export interface AppConfig {

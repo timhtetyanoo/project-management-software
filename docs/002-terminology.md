@@ -8,15 +8,19 @@ DOORS, Jama, Polarion or SysML should recognise what things are called.
 
 | Term | Meaning | Where it's from |
 |------|---------|-----------------|
-| **Item** | A single stakeholder, need, requirement, test. The unit of identity and linking. | Jama "items", Polarion "work items" |
-| **Item type** | The class of an item, declared in the schema (`stakeholder`, `need`). | Jama, Polarion |
-| **Module** | One `.md` file holding all items of a type, in order. | DOORS module |
+| **Artifact** | A class of item, declared in the schema: Stakeholders, Needs, Concepts. One artifact is one module, and one tab in the UI. | RUP/SAFe work products; Jama and Polarion would say "item type" |
+| **Item** | A single stakeholder, need, requirement, test — one entry inside an artifact. The unit of identity and linking. | Jama "items", Polarion "work items" |
+| **Module** | The `.md` file an artifact is written in, holding its items in order. | DOORS module |
 | **Attribute** | A typed field on an item (`priority`, `source`). | DOORS, universal in RM |
 | **Trace link** | A typed, directed link between two items. | universal |
 | **Link type** | The kind of a trace link, with a role name and legality rules. | DOORS link type, Polarion link role |
 | **Baseline** | A recorded snapshot of what an item said at a point in time. | universal |
 
-Avoid: "artifact" (vague), "relation" (use link type), "node" (use item).
+**Artifact** and **module** are two views of one thing: the artifact is what it
+holds and what the tab is called, the module is the file it lives in. Say
+"artifact" unless the file itself is the point.
+
+Avoid: "item type" (say artifact), "relation" (use link type), "node" (use item).
 
 ## Link roles
 

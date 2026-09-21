@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
+  APP_NAME, SCHEMA_PATH,
   addLink, browse, createItem, deleteItem, forgetNode, initProject, isProject, loadProject,
   readLayout,
   readConfig, removeLink, rememberProject, restoreItem, SchemaError, setNode, updateItem,
@@ -10,7 +11,7 @@ import {
 /** The open project. Mutable: the UI can switch projects without a restart,
  *  and the choice is remembered in app config, never inside a project. */
 let projectPath = resolve(process.argv[2] ?? readConfig().current ?? './demo');
-const port = Number(process.env.PMT_PORT ?? 4321);
+const port = Number(process.env.PMA_PORT ?? 4321);
 const uiDist = resolve('dist/ui');
 
 /** The project is re-read on every request rather than cached. Loading is a
@@ -49,11 +50,11 @@ function readBody(req: import('node:http').IncomingMessage): Promise<any> {
   });
 }
 
-/** A layout file is per item type, so a position edit has to know which type an
+/** A layout file is per artifact, so a position edit has to know which type an
  *  item belongs to. The id alone does not say. */
-function itemTypeOf(id: string): string | undefined {
+function artifactOf(id: string): string | undefined {
   try {
-    return loadProject(projectPath).items.find((i) => i.id === id)?.type;
+    return loadProject(projectPath).items.find((i) => i.id === id)?.artifact;
   } catch {
     return undefined;
   }
@@ -65,14 +66,14 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
   switch (body.op) {
     case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
     case 'create': {
-      const id = createItem(projectPath, body.itemType, body.afterId);
+      const id = createItem(projectPath, body.artifact, body.afterId);
       if (typeof body.x === 'number' && typeof body.y === 'number') {
-        setNode(projectPath, String(body.itemType), id, { x: body.x, y: body.y });
+        setNode(projectPath, String(body.artifact), id, { x: body.x, y: body.y });
       }
       return { id };
     }
     case 'delete': {
-      const type = itemTypeOf(body.id);
+      const type = artifactOf(body.id);
       const box = type ? readLayout(projectPath, type)[body.id] : undefined;
       const removed = deleteItem(projectPath, body.id);
       if (type) forgetNode(projectPath, type, body.id);
@@ -83,14 +84,14 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     case 'restore': {
       restoreItem(projectPath, body.removed);
       if (body.box) {
-        setNode(projectPath, body.removed.typeKey, body.removed.item.id, body.box);
+        setNode(projectPath, body.removed.artifactKey, body.removed.item.id, body.box);
       }
       return { id: body.removed?.item?.id };
     }
     case 'link': addLink(projectPath, body.from, body.role, body.to); return { id: body.from };
     case 'unlink': removeLink(projectPath, body.from, body.role, body.to); return { id: body.from };
     case 'node': {
-      const type = itemTypeOf(body.id);
+      const type = artifactOf(body.id);
       if (!type) throw new Error(`No item with id "${body.id}".`);
       setNode(projectPath, type, body.id, {
         x: body.x, y: body.y, w: body.w, h: body.h,
@@ -99,7 +100,7 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     }
     case 'open': {
       const next = resolve(String(body.path ?? ''));
-      if (!isProject(next)) throw new Error(`${next} is not a project — it has no .pmt/schema.yaml.`);
+      if (!isProject(next)) throw new Error(`${next} is not a project — it has no ${SCHEMA_PATH}.`);
       projectPath = next;
       rememberProject(next);
       return {};
@@ -204,5 +205,5 @@ const server = createServer((req, res) => {
 });
 
 server.listen(port, () => {
-  console.log(`pmt api  ->  http://localhost:${port}   project: ${projectPath}`);
+  console.log(`${APP_NAME}  ->  http://localhost:${port}   project: ${projectPath}`);
 });

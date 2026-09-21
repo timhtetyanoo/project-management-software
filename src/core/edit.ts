@@ -23,22 +23,22 @@ interface Loaded {
 function loadAll(root: string): Loaded {
   const schema = loadSchema(root);
   const modules = new Map<string, { path: string; parsed: ParsedModule }>();
-  for (const typeDef of Object.values(schema.itemTypes)) {
-    const path = join(root, typeDef.module);
-    modules.set(typeDef.key, { path, parsed: parseModule(readFileSync(path, 'utf8'), typeDef.module, typeDef) });
+  for (const artifactDef of Object.values(schema.artifacts)) {
+    const path = join(root, artifactDef.module);
+    modules.set(artifactDef.key, { path, parsed: parseModule(readFileSync(path, 'utf8'), artifactDef.module, artifactDef) });
   }
   return { schema, modules };
 }
 
-function write(root: string, loaded: Loaded, typeKey: string): void {
-  const entry = loaded.modules.get(typeKey);
-  if (!entry) throw new Error(`No module for item type "${typeKey}".`);
-  const typeDef = loaded.schema.itemTypes[typeKey];
+function write(root: string, loaded: Loaded, artifactKey: string): void {
+  const entry = loaded.modules.get(artifactKey);
+  if (!entry) throw new Error(`No module for artifact "${artifactKey}".`);
+  const artifactDef = loaded.schema.artifacts[artifactKey];
   writeFileSync(
     entry.path,
     serializeModule({
-      itemType: typeKey,
-      name: entry.parsed.name ?? typeDef.plural,
+      artifact: artifactKey,
+      name: entry.parsed.name ?? artifactDef.plural,
       preamble: entry.parsed.preamble,
       items: entry.parsed.items,
       schema: loaded.schema,
@@ -47,10 +47,10 @@ function write(root: string, loaded: Loaded, typeKey: string): void {
   );
 }
 
-function find(loaded: Loaded, id: string): { typeKey: string; index: number } {
-  for (const [typeKey, { parsed }] of loaded.modules) {
+function find(loaded: Loaded, id: string): { artifactKey: string; index: number } {
+  for (const [artifactKey, { parsed }] of loaded.modules) {
     const index = parsed.items.findIndex((i) => i.id === id);
-    if (index >= 0) return { typeKey, index };
+    if (index >= 0) return { artifactKey, index };
   }
   throw new Error(`No item with id "${id}".`);
 }
@@ -66,7 +66,7 @@ function inlineLinks(description: string): TraceLink[] {
 const PLACEHOLDER_ID = /^new-item(-\d+)?$/;
 
 /** Point every reference at a new id: yaml links and inline `[[role:id]]`
- *  alike. Returns the item types whose modules need rewriting. */
+ *  alike. Returns the artifacts whose modules need rewriting. */
 function rewriteReferences(loaded: Loaded, oldId: string, newId: string): Set<string> {
   const touched = new Set<string>();
   for (const [key, { parsed }] of loaded.modules) {
@@ -85,8 +85,8 @@ function rewriteReferences(loaded: Loaded, oldId: string, newId: string): Set<st
 export function updateItem(rootPath: string, id: string, patch: ItemPatch): void {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
-  const { typeKey, index } = find(loaded, id);
-  const item = loaded.modules.get(typeKey)!.parsed.items[index];
+  const { artifactKey, index } = find(loaded, id);
+  const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
   const extraWrites = new Set<string>();
   if (patch.title !== undefined) item.title = patch.title.trim() || item.title;
@@ -117,7 +117,7 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   }
   item.links.push(...inlineLinks(item.description));
 
-  extraWrites.add(typeKey);
+  extraWrites.add(artifactKey);
   for (const key of extraWrites) write(root, loaded, key);
 }
 
@@ -126,14 +126,14 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
 export function addLink(rootPath: string, fromId: string, role: string, toId: string): void {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
-  const { typeKey, index } = find(loaded, fromId);
-  const item = loaded.modules.get(typeKey)!.parsed.items[index];
+  const { artifactKey, index } = find(loaded, fromId);
+  const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
   const already = item.links.some((l) => l.role === role && l.to === toId);
   if (already || fromId === toId) return;
 
   item.links.push({ role, to: toId, where: 'yaml' });
-  write(root, loaded, typeKey);
+  write(root, loaded, artifactKey);
 }
 
 /** Remove one trace link. Only links written in the yaml block can be removed
@@ -142,20 +142,20 @@ export function addLink(rootPath: string, fromId: string, role: string, toId: st
 export function removeLink(rootPath: string, fromId: string, role: string, toId: string): void {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
-  const { typeKey, index } = find(loaded, fromId);
-  const item = loaded.modules.get(typeKey)!.parsed.items[index];
+  const { artifactKey, index } = find(loaded, fromId);
+  const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
   const before = item.links.length;
   item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === role && l.to === toId));
   if (item.links.length === before) return;
-  write(root, loaded, typeKey);
+  write(root, loaded, artifactKey);
 }
 
-export function createItem(rootPath: string, typeKey: string, afterId?: string): string {
+export function createItem(rootPath: string, artifactKey: string, afterId?: string): string {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
-  const entry = loaded.modules.get(typeKey);
-  if (!entry) throw new Error(`Unknown item type "${typeKey}".`);
+  const entry = loaded.modules.get(artifactKey);
+  if (!entry) throw new Error(`Unknown artifact "${artifactKey}".`);
 
   const taken = new Set<string>();
   for (const { parsed } of loaded.modules.values()) for (const i of parsed.items) taken.add(i.id);
@@ -168,19 +168,19 @@ export function createItem(rootPath: string, typeKey: string, afterId?: string):
   const ref = entry.parsed.items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
 
   const item: Item = {
-    id, type: typeKey, title: 'New item', description: '',
+    id, artifact: artifactKey, title: 'New item', description: '',
     attributes: {}, links: [], ref, number: '', position: 0, line: 0,
   };
   const at = afterId ? entry.parsed.items.findIndex((i) => i.id === afterId) + 1 : entry.parsed.items.length;
   entry.parsed.items.splice(at, 0, item);
 
-  write(root, loaded, typeKey);
+  write(root, loaded, artifactKey);
   return id;
 }
 
 /** Everything removing an item took away, enough to put it all back. */
 export interface DeletedItem {
-  typeKey: string;
+  artifactKey: string;
   index: number;
   item: Item;
   /** Yaml links from other items that pointed at it, and so went with it. */
@@ -196,11 +196,11 @@ export interface DeletedItem {
 export function deleteItem(rootPath: string, id: string): DeletedItem {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
-  const { typeKey, index } = find(loaded, id);
-  const item = loaded.modules.get(typeKey)!.parsed.items[index];
+  const { artifactKey, index } = find(loaded, id);
+  const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
   const inbound: { from: string; role: string }[] = [];
-  const touched = new Set<string>([typeKey]);
+  const touched = new Set<string>([artifactKey]);
   for (const [key, { parsed }] of loaded.modules) {
     for (const other of parsed.items) {
       if (other.id === id) continue;
@@ -214,8 +214,8 @@ export function deleteItem(rootPath: string, id: string): DeletedItem {
     }
   }
 
-  const snapshot: DeletedItem = { typeKey, index, item: structuredClone(item), inbound };
-  loaded.modules.get(typeKey)!.parsed.items.splice(index, 1);
+  const snapshot: DeletedItem = { artifactKey, index, item: structuredClone(item), inbound };
+  loaded.modules.get(artifactKey)!.parsed.items.splice(index, 1);
   for (const key of touched) write(root, loaded, key);
   return snapshot;
 }
@@ -224,14 +224,14 @@ export function deleteItem(rootPath: string, id: string): DeletedItem {
 export function restoreItem(rootPath: string, snapshot: DeletedItem): void {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
-  const entry = loaded.modules.get(snapshot.typeKey);
-  if (!entry) throw new Error(`Unknown item type "${snapshot.typeKey}".`);
+  const entry = loaded.modules.get(snapshot.artifactKey);
+  if (!entry) throw new Error(`Unknown artifact "${snapshot.artifactKey}".`);
   if (entry.parsed.items.some((i) => i.id === snapshot.item.id)) return;
 
   const at = Math.min(Math.max(0, snapshot.index), entry.parsed.items.length);
   entry.parsed.items.splice(at, 0, structuredClone(snapshot.item));
 
-  const touched = new Set<string>([snapshot.typeKey]);
+  const touched = new Set<string>([snapshot.artifactKey]);
   for (const { from, role } of snapshot.inbound) {
     for (const [key, { parsed }] of loaded.modules) {
       const source = parsed.items.find((i) => i.id === from);

@@ -1,12 +1,17 @@
-# pmt *(working title)*
+# Project Management Artifacts (`pma`)
 
 A tool for holding the reasoning layer of a project — stakeholders, needs, and
 eventually requirements and tests — as linked markdown in your own repo, with the
 links typed and checked.
 
-The vocabulary follows [`docs/002-terminology.md`](docs/002-terminology.md):
-**items** live in **modules**, carry **attributes**, and are joined by **trace
-links** whose **link types** are declared per project.
+An **artifact** is a class of thing the project records: Stakeholders, Needs,
+Concepts. Each artifact is one markdown file and one tab in the UI, and holds
+**items** — a single stakeholder, a single need. Which artifacts exist is a
+per-project decision, declared in the schema; the engine names none of them.
+
+The rest of the vocabulary follows
+[`docs/002-terminology.md`](docs/002-terminology.md): items carry **attributes**
+and are joined by **trace links** whose **link types** are declared per project.
 
 ## Running
 
@@ -25,7 +30,7 @@ edits made in any editor show up without a refresh.
 |------|------|
 | `src/core/` | The engine. Loads a project folder, parses modules, resolves trace links, computes incoming links and numbers, validates against the schema. |
 | `src/server.ts` | Local HTTP API + change long-poll. |
-| `src/cli.ts` | `pmt check <path>`. |
+| `src/cli.ts` | `pma check <path>`. |
 | `ui/` | React app. Talks to the API; holds no model logic. |
 | `demo/` | A project to develop against. Test data, not a self-model. |
 | `docs/` | Design record: brainstorm, formats, terminology. |
@@ -35,7 +40,7 @@ it does, it belongs in `src/core/`.
 
 ## What works
 
-- A project is any folder with `.pmt/schema.yaml`. The engine knows item types,
+- A project is any folder with `.pma/schema.yaml`. The engine knows artifacts,
   attributes and link types — never "need" or "stakeholder".
 - Modules parse into items: `##` heading is the title, the fenced yaml block is
   id/links/attributes, the rest is the description.
@@ -48,5 +53,5 @@ it does, it belongs in `src/core/`.
 
 ## Not built yet
 
-Editing from the UI, suspect links and the baseline, search, and any item type
+Editing from the UI, suspect links and the baseline, search, and any artifact
 beyond stakeholders and needs.

@@ -81,7 +81,7 @@ types:
 relations:
   satisfies: { from: [requirement], to: [need, use-case], inverse: satisfied-by }
   verifies:  { from: [test], to: [requirement], inverse: verified-by }
-  refines:   { from: "*", to: "same-type" }
+  refines:   { from: "*", to: "same-artifact" }
   conflicts: { from: "*", to: "*", symmetric: true }
 ```
 
@@ -132,8 +132,8 @@ links:
 
 Then:
 
-- `pmt check` reports **stale** links (target changed since `seen`) with a diff.
-- Review = read the diff, decide, `pmt accept <link>` to re-fingerprint.
+- `pma check` reports **stale** links (target changed since `seen`) with a diff.
+- Review = read the diff, decide, `pma accept <link>` to re-fingerprint.
 - Staleness **propagates**: if a requirement is stale, its tests are *downstream-
   suspect*, shown differently from directly stale.
 
@@ -167,10 +167,10 @@ Throughline's app owns the files; ours borrows them.
 ### 5.2 CLI first, and it runs in CI
 
 ```
-pmt check          # validate schema, links, staleness → exit code
-pmt trace R-004    # up and down from an artifact
-pmt coverage       # what's unlinked, unverified, unowned
-pmt graph --dot    # export
+pma check          # validate schema, links, staleness → exit code
+pma trace R-004    # up and down from an artifact
+pma coverage       # what's unlinked, unverified, unowned
+pma graph --dot    # export
 ```
 
 A PR that changes a requirement without re-reviewing its tests **fails CI**. That
@@ -183,7 +183,7 @@ The unit of review is the *model change*, not the file change:
 > `R-004` constraint changed: `2 m` → `2.4 m`
 > ↳ 3 links now stale: `T-002`, `T-005`, `FL-001`
 
-Renders in the app and in `pmt diff main..HEAD` for PR comments.
+Renders in the app and in `pma diff main..HEAD` for PR comments.
 
 ### 5.4 Health over diagrams
 
@@ -236,12 +236,12 @@ fuzzy jump by title. Nothing here needs a mouse.
 ## 9. Decisions taken (2026-09-18)
 
 - **D1 — core model:** schema-defined ontology (§4.1).
-- **D2 — delivery:** CLI + locally-served web UI. `pmt serve` runs a local
+- **D2 — delivery:** CLI + locally-served web UI. `pma serve` runs a local
   process with real filesystem access and opens the UI in a browser; the browser
   is a rendering surface, not the file layer. Editor-agnostic by construction.
 - **D6 — first user:** solo, own projects.
 - **Dropped:** the CI gate. It is a mechanism for making *other people* notice;
-  solo it buys nothing a local `pmt check` or a pre-commit hook doesn't. Model-
+  solo it buys nothing a local `pma check` or a pre-commit hook doesn't. Model-
   aware diff (§5.3) survives on its own merits as a "what did I change and what
   did it invalidate" tool.
 
@@ -259,14 +259,14 @@ change. That is a nice demo and an ongoing tax. We keep the boundary hard.
 
 ### Consequences
 
-1. **A project is just a folder** containing a `.pmt/` directory (`schema.yaml` +
+1. **A project is just a folder** containing a `.pma/` directory (`schema.yaml` +
    config). Opening a project = pointing the app at a path. Nothing about the app
    knows or cares what is in it.
 2. **Multi-project from day one.** The app holds a list of known project paths in
-   *app* config (`~/.config/pmt/`), never inside a project.
+   *app* config (`~/.config/pma/`), never inside a project.
 3. **Schemas are project data; presets are app assets.** The app ships preset
-   ontologies (`starter`, `mbse`, `product`, `research`); `pmt init --preset mbse`
-   *copies* one into the new project's `.pmt/schema.yaml`, which the project then
+   ontologies (`starter`, `mbse`, `product`, `research`); `pma init --preset mbse`
+   *copies* one into the new project's `.pma/schema.yaml`, which the project then
    owns and can edit freely. The app never reaches back into a preset at runtime.
 4. **No artifacts committed here except fixtures.** Any `.md` artifacts in this
    repo live under `fixtures/` or `examples/` and exist only to test the engine.
@@ -279,7 +279,7 @@ change. That is a nice demo and an ongoing tax. We keep the boundary hard.
 
 ```
 core        parse · schema · graph · links · fingerprints · validation · queries
-  ├── cli   pmt init / check / diff / trace / query          (terminal shell)
+  ├── cli   pma init / check / diff / trace / query          (terminal shell)
   └── serve local HTTP + websocket + file watcher            (browser shell)
         └── ui  React app talking to localhost                (rendering only)
 ```
@@ -291,7 +291,7 @@ belongs in `core`.
 
 Working backwards from the layering, v1 is the engine plus enough shell to see it:
 
-1. **Project discovery & loading** — find `.pmt/`, read config, walk artifact dirs.
+1. **Project discovery & loading** — find `.pma/`, read config, walk artifact dirs.
 2. **Schema engine** — parse `schema.yaml`; types, fields, relations, legality
    rules. Validate a project *against its own schema*, with useful errors.
 3. **Artifact parse/serialize** — frontmatter + body, round-trip clean (no
@@ -299,8 +299,8 @@ Working backwards from the layering, v1 is the engine plus enough shell to see i
 4. **Link resolution** — frontmatter links and inline `[[rel:target]]` links, both
    into one graph. Unresolved links are a diagnostic, not a crash.
 5. **Backlinks & traversal** — derived, never stored.
-6. **`pmt check`** — schema violations, broken links, illegal relations.
-7. **`pmt serve` + minimal UI** — list by type, open an artifact, see its links and
+6. **`pma check`** — schema violations, broken links, illegal relations.
+7. **`pma serve` + minimal UI** — list by type, open an artifact, see its links and
    backlinks, navigate. Read-only first; editing follows.
 
 Staleness (§4.4), inbox→promote (§4.5) and model-aware diff (§5.3) all build on
@@ -387,7 +387,7 @@ Our rule:
 | D4 | Identity | Slug id + fractional order + derived number label |
 | D5 | v1 focus | The app itself: engine + minimal UI (§11) |
 | D6 | First user | Solo, own projects |
-| D7 | Name | **Deferred.** Placeholder `pmt` / `.pmt/`, held in one constant. |
+| D7 | Name | **Settled.** Project Management Artifacts — `pma` / `.pma/`, held in `src/core/app.ts`. |
 
 ---
 
@@ -419,7 +419,7 @@ The app is a view, not a gate (§5.1), so a file *will* get renamed in VS Code o
   update me", so nothing breaks while you clean up at your own pace.
 - **Rename detection.** If a slug disappears and an unfamiliar one appears with
   near-identical content, that is a rename — the same similarity heuristic git
-  uses for moved files. `pmt check` proposes it:
+  uses for moved files. `pma check` proposes it:
 
   > `laden-barge-passage` is gone; `heavy-barge-passage` is 98% similar.
   > Treat as a rename and rewrite 4 links? [y/N]

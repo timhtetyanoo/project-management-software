@@ -5,25 +5,25 @@ attributes, trace links, link types.*
 
 **Supersedes the first draft.** That draft had one `.md` per item, which dragged in
 a fractional-index `order` attribute, filename/id sync, rename detection and alias
-machinery. One file *per item type* deletes all of it.
+machinery. One file *per artifact* deletes all of it.
 
 ## The shape
 
 ```
 demo/
-  .pmt/schema.yaml
+  .pma/schema.yaml
   stakeholders.md
   needs.md
 ```
 
-One markdown file — a **module** — per item type. Every **item** is a `##` section
+One markdown file — a **module** — per artifact. Every **item** is a `##` section
 in it.
 
 ## A module
 
 ````markdown
 ---
-item-type: need
+artifact: need
 module: Needs
 ---
 
@@ -41,7 +41,7 @@ Commercial traffic is the reason the canal earns its keep, and a laden barge
 sits considerably deeper than a leisure craft.
 ````
 
-- **File frontmatter** declares the item type and the module's display name.
+- **File frontmatter** declares the artifact and the module's display name.
 - **The `##` heading is the item's title.** Free prose, change it whenever —
   nothing points at it. Not repeated in the yaml block.
 - **The fenced `yaml` block** directly under the heading holds `id`, `ref`, the
@@ -51,21 +51,21 @@ sits considerably deeper than a leisure craft.
   body.
 
 `id` and `ref` are the only universal keys. Everything else an item carries is
-declared for its type in the schema — nothing is hardcoded in the engine,
+declared for its artifact in the schema — nothing is hardcoded in the engine,
 `status` included.
 
 `id` is identity and is never shown: it is derived from the title while it is
 still a placeholder, then frozen, so links hold. `ref` is the stable number the
 UI shows as `N-2`.
 
-## The item types so far
+## The artifacts so far
 
 **Stakeholder** — `id`, title, `type`, description.
 
 `type` is the stakeholder's classification: `primary` (directly uses or is directly
 affected by the system) or `secondary` (affected or involved, but not a direct
 user). It lives in the item's yaml block, so it doesn't collide with the module's
-`item-type` in frontmatter.
+`artifact` in frontmatter.
 
 **Need** — `id`, title, `status`, `priority`, `originator`, description.
 
@@ -91,7 +91,7 @@ Its type declares `diagram: true`, which is what gives it a List/Diagram switch.
 The diagram draws each concept as a UML-style class box — a ruled name
 compartment over a description compartment — on a snapped grid.
 
-Adding this type took no engine change at all — five lines of schema and a module
+Adding this artifact took no engine change at all — five lines of schema and a module
 file — which is the open-ontology decision (§4.1 of the brainstorm) paying off.
 
 ## Numbers are fixed; order is presentational
@@ -129,7 +129,7 @@ Targets are always `id`s, never computed numbers — a link must survive a reord
 Incoming links (`raised`, the inverse of `originator`) are **computed**, never
 written to disk.
 
-## `.pmt/schema.yaml`
+## `.pma/schema.yaml`
 
 ```yaml
 schema: 1
@@ -137,7 +137,7 @@ schema: 1
 project:
   name: Tuevaart Pound Lock
 
-item-types:
+artifacts:
   stakeholder:
     name: Stakeholder
     plural: Stakeholders
@@ -174,8 +174,8 @@ link-types:
     required: true
 ```
 
-The engine knows item types, attributes and link types — never "need". Adding an
-item type is editing this file, not the app.
+The engine knows artifacts, attributes and link types — never "need". Adding an
+artifact is editing this file, not the app.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool`.
 Deliberately small; anything richer wants to be a linked item, not an attribute.
@@ -187,10 +187,10 @@ Deliberately small; anything richer wants to be a linked item, not an attribute.
 - No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.
 
-## `.pmt/layouts/<item-type>.yaml`
+## `.pma/layouts/<artifact>.yaml`
 
-Diagram nodes for one item type, by item id — so the concept diagram lives in
-`.pmt/layouts/concept.yaml`:
+Diagram nodes for one artifact, by item id — so the concept diagram lives in
+`.pma/layouts/concept.yaml`:
 
 ```yaml
 nodes:
@@ -204,10 +204,10 @@ nodes:
 `w`/`h` appear only once a node has been resized; without them it is drawn at its
 natural size, so a box grows to fit its text until someone decides otherwise.
 
-**One file per item type, not one `layout.yaml`.** More types will gain canvases,
+**One file per artifact, not one `layout.yaml`.** More types will gain canvases,
 and a single file would have to namespace them anyway. The directory also leaves
 room for several diagrams of the same type later
-(`.pmt/layouts/concept/<name>.yaml`) without moving what is already there.
+(`.pma/layouts/concept/<name>.yaml`) without moving what is already there.
 
 Kept out of the modules on purpose. Positions are **project** data — an
 arrangement you made should come back, and travel with the repo — but they are
@@ -220,11 +220,11 @@ position.
 
 ## Reserved, not built
 
-`.pmt/baseline.yaml` — what each trace link was last cleared against, so a link can
+`.pma/baseline.yaml` — what each trace link was last cleared against, so a link can
 be flagged **suspect** when its upstream item changes. No format decision here may
 make it impossible; nothing else about it is v1's problem.
 
 ## Scaling escape hatch
 
-Item type is declared in the module's frontmatter, not its filename. If one type
+Artifact is declared in the module's frontmatter, not its filename. If one type
 ever outgrows one file, splitting it across several costs no format change.

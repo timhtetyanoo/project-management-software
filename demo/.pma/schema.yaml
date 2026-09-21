@@ -4,7 +4,7 @@ project:
   name: Tuevaart Pound Lock
   description: Control system for a two-gate canal lock between two reaches.
 
-item-types:
+artifacts:
   stakeholder:
     name: Stakeholder
     plural: Stakeholders
@@ -55,7 +55,7 @@ link-types:
     name: Is a kind of
     inverse: Kinds of this
     from: [concept]
-    to: same-type
+    to: same-artifact
     cardinality: many
     notation: generalization
 
@@ -63,7 +63,7 @@ link-types:
     name: Is related
     inverse: Related
     from: [concept]
-    to: same-type
+    to: same-artifact
     cardinality: many
     notation: association
 
@@ -71,7 +71,7 @@ link-types:
     name: Consists of
     inverse: Part of
     from: [concept]
-    to: same-type
+    to: same-artifact
     cardinality: many
     notation: aggregation
 
@@ -79,6 +79,6 @@ link-types:
     name: Synonym
     inverse: Synonym of
     from: [concept]
-    to: same-type
+    to: same-artifact
     cardinality: many
     notation: dependency

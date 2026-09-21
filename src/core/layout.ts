@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parse as parseYaml, stringify } from 'yaml';
 import type { Schema } from './types.ts';
+import { APP_DIR } from './app.ts';
 
 /** Where a node sits on a diagram canvas, and how big it is, in canvas pixels.
  *  `w`/`h` are optional: a node without them is drawn at its natural size. */
@@ -15,21 +16,21 @@ export interface NodeBox {
 /** Every node of one diagram, by item id. */
 export type Layout = Record<string, NodeBox>;
 
-/** One layout file per item type that has a diagram:
- *  `.pmt/layouts/concept.yaml`, `.pmt/layouts/component.yaml`, and so on.
+/** One layout file per artifact that has a diagram:
+ *  `.pma/layouts/concept.yaml`, `.pma/layouts/component.yaml`, and so on.
  *
  *  Named for the type rather than a single `layout.yaml`, because a project will
  *  have more than one diagram as more types gain canvases. The directory also
  *  leaves room for several diagrams of the same type later
- *  (`.pmt/layouts/concept/<name>.yaml`) without moving what is already there. */
-export const LAYOUTS_DIR = join('.pmt', 'layouts');
+ *  (`.pma/layouts/concept/<name>.yaml`) without moving what is already there. */
+export const LAYOUTS_DIR = join(APP_DIR, 'layouts');
 
-export function layoutPath(itemType: string): string {
-  return join(LAYOUTS_DIR, `${itemType}.yaml`);
+export function layoutPath(artifact: string): string {
+  return join(LAYOUTS_DIR, `${artifact}.yaml`);
 }
 
-export function readLayout(root: string, itemType: string): Layout {
-  const file = join(root, layoutPath(itemType));
+export function readLayout(root: string, artifact: string): Layout {
+  const file = join(root, layoutPath(artifact));
   if (!existsSync(file)) return {};
   try {
     const raw = (parseYaml(readFileSync(file, 'utf8')) ?? {}) as Record<string, unknown>;
@@ -50,17 +51,17 @@ export function readLayout(root: string, itemType: string): Layout {
   }
 }
 
-/** Every diagram's layout, keyed by item type. */
+/** Every diagram's layout, keyed by artifact. */
 export function readLayouts(root: string, schema: Schema): Record<string, Layout> {
   const out: Record<string, Layout> = {};
-  for (const type of Object.values(schema.itemTypes)) {
+  for (const type of Object.values(schema.artifacts)) {
     if (type.diagram) out[type.key] = readLayout(root, type.key);
   }
   return out;
 }
 
-export function writeLayout(root: string, itemType: string, layout: Layout): void {
-  const file = join(root, layoutPath(itemType));
+export function writeLayout(root: string, artifact: string, layout: Layout): void {
+  const file = join(root, layoutPath(artifact));
   mkdirSync(dirname(file), { recursive: true });
   const nodes = Object.fromEntries(
     Object.entries(layout)
@@ -78,8 +79,8 @@ export function writeLayout(root: string, itemType: string, layout: Layout): voi
 
 /** Merge a change into one node. Size is left alone unless given, so moving a
  *  resized box does not reset it to its natural size. */
-export function setNode(root: string, itemType: string, id: string, box: Partial<NodeBox>): void {
-  const layout = readLayout(root, itemType);
+export function setNode(root: string, artifact: string, id: string, box: Partial<NodeBox>): void {
+  const layout = readLayout(root, artifact);
   const current = layout[id] ?? { x: 0, y: 0 };
   layout[id] = {
     ...current,
@@ -88,12 +89,12 @@ export function setNode(root: string, itemType: string, id: string, box: Partial
     ...(Number.isFinite(box.w) ? { w: box.w! } : {}),
     ...(Number.isFinite(box.h) ? { h: box.h! } : {}),
   };
-  writeLayout(root, itemType, layout);
+  writeLayout(root, artifact, layout);
 }
 
-export function forgetNode(root: string, itemType: string, id: string): void {
-  const layout = readLayout(root, itemType);
+export function forgetNode(root: string, artifact: string, id: string): void {
+  const layout = readLayout(root, artifact);
   if (!(id in layout)) return;
   delete layout[id];
-  writeLayout(root, itemType, layout);
+  writeLayout(root, artifact, layout);
 }

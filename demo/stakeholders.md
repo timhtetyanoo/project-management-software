@@ -1,5 +1,5 @@
 ---
-item-type: stakeholder
+artifact: stakeholder
 module: Stakeholders
 ---
 

@@ -16,25 +16,25 @@ export function loadProject(path: string): Project {
   const diagnostics: Diagnostic[] = [];
   const moduleOf = new Map<string, string>();
 
-  for (const typeDef of Object.values(schema.itemTypes)) {
-    const file = join(root, typeDef.module);
+  for (const artifactDef of Object.values(schema.artifacts)) {
+    const file = join(root, artifactDef.module);
     if (!existsSync(file)) {
       diagnostics.push({
-        severity: 'error', module: typeDef.module,
-        message: `Item type "${typeDef.key}" declares module ${typeDef.module}, which does not exist.`,
+        severity: 'error', module: artifactDef.module,
+        message: `Artifact "${artifactDef.key}" declares module ${artifactDef.module}, which does not exist.`,
       });
       continue;
     }
-    const parsed = parseModule(readFileSync(file, 'utf8'), typeDef.module, typeDef);
-    if (parsed.itemType !== typeDef.key) {
+    const parsed = parseModule(readFileSync(file, 'utf8'), artifactDef.module, artifactDef);
+    if (parsed.artifact !== artifactDef.key) {
       diagnostics.push({
-        severity: 'error', module: typeDef.module, line: 1,
-        message: `${typeDef.module} declares item-type "${parsed.itemType}" but the schema maps it to "${typeDef.key}".`,
+        severity: 'error', module: artifactDef.module, line: 1,
+        message: `${artifactDef.module} declares artifact "${parsed.artifact}" but the schema maps it to "${artifactDef.key}".`,
       });
     }
     diagnostics.push(...parsed.diagnostics);
     for (const item of parsed.items) {
-      moduleOf.set(item.id, typeDef.module);
+      moduleOf.set(item.id, artifactDef.module);
       items.push(item);
     }
   }

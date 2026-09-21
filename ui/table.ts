@@ -1,4 +1,4 @@
-import type { AttributeDef, Item, ItemTypeDef } from '../src/core/types.ts';
+import type { AttributeDef, Item, ArtifactDef } from '../src/core/types.ts';
 
 export interface Column {
   key: string;
@@ -10,7 +10,7 @@ export interface Column {
 
 /** Columns come from the schema: id, title, one per attribute, description.
  *  Nothing is named here, so a new attribute shows up as a column for free. */
-export function columnsFor(type?: ItemTypeDef): Column[] {
+export function columnsFor(type?: ArtifactDef): Column[] {
   if (!type) return [];
   return [
     { key: 'id', label: 'ID', kind: 'ref', width: '84px' },
@@ -29,7 +29,7 @@ export function columnsFor(type?: ItemTypeDef): Column[] {
 }
 
 export interface View {
-  /** Which way this item type is being looked at. Only types whose schema sets
+  /** Which way this artifact is being looked at. Only types whose schema sets
    *  `diagram: true` can be in 'diagram'. */
   mode: 'list' | 'diagram';
   sort: { key: string; dir: 'asc' | 'desc' } | null;

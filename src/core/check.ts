@@ -2,7 +2,7 @@ import { acceptsFrom, acceptsTo } from './schema.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 
 /** Validate items against the project's schema. Everything here is a schema
- *  rule — no item type or link role is named. */
+ *  rule — no artifact or link role is named. */
 export function check(schema: Schema, items: Item[], moduleOf: Map<string, string>): Diagnostic[] {
   const out: Diagnostic[] = [];
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -17,13 +17,13 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
     }
     seen.set(item.id, item);
 
-    const typeDef = schema.itemTypes[item.type];
-    if (!typeDef) {
-      out.push({ severity: 'error', ...where, message: `Unknown item type "${item.type}".` });
+    const artifactDef = schema.artifacts[item.artifact];
+    if (!artifactDef) {
+      out.push({ severity: 'error', ...where, message: `Unknown artifact "${item.artifact}".` });
       continue;
     }
 
-    for (const [name, def] of Object.entries(typeDef.attributes)) {
+    for (const [name, def] of Object.entries(artifactDef.attributes)) {
       const value = item.attributes[name];
       if (value === undefined) {
         if (def.required && def.default === undefined) {
@@ -54,9 +54,9 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       }
       rolesUsed.set(link.role, (rolesUsed.get(link.role) ?? 0) + 1);
 
-      if (!acceptsFrom(linkType, item.type)) {
+      if (!acceptsFrom(linkType, item.artifact)) {
         const allowed = linkType.from === '*' ? 'any type' : linkType.from.join(', ');
-        out.push({ severity: 'error', ...where, message: `A ${item.type} cannot be the source of "${link.role}" (allowed: ${allowed}).` });
+        out.push({ severity: 'error', ...where, message: `A ${item.artifact} cannot be the source of "${link.role}" (allowed: ${allowed}).` });
       }
 
       const target = byId.get(link.to);
@@ -64,11 +64,11 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
         out.push({ severity: 'error', ...where, message: `"${link.role}" points at "${link.to}", which does not exist.` });
         continue;
       }
-      if (!acceptsTo(linkType, target.type, item.type)) {
+      if (!acceptsTo(linkType, target.artifact, item.artifact)) {
         const allowed = linkType.to === '*' ? 'any type'
-          : linkType.to === 'same-type' ? `the same type (${item.type})`
+          : linkType.to === 'same-artifact' ? `the same type (${item.artifact})`
           : linkType.to.join(', ');
-        out.push({ severity: 'error', ...where, message: `"${link.role}" points at a ${target.type} (allowed: ${allowed}).` });
+        out.push({ severity: 'error', ...where, message: `"${link.role}" points at a ${target.artifact} (allowed: ${allowed}).` });
       }
       if (link.to === item.id) {
         out.push({ severity: 'warning', ...where, message: `"${link.role}" points at itself.` });
@@ -76,7 +76,7 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
     }
 
     for (const linkType of Object.values(schema.linkTypes)) {
-      if (!acceptsFrom(linkType, item.type)) continue;
+      if (!acceptsFrom(linkType, item.artifact)) continue;
       const count = rolesUsed.get(linkType.key) ?? 0;
       if (linkType.required && count === 0) {
         out.push({ severity: 'error', ...where, message: `Missing required link "${linkType.key}".` });

@@ -1,9 +1,9 @@
 {
-  "name": "pmt",
+  "name": "pma",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "pmt": "./bin/pmt.js" },
+  "bin": { "pma": "./bin/pma.js" },
   "scripts": {
     "dev": "concurrently -n api,ui -c cyan,magenta \"npm:dev:api\" \"npm:dev:ui\"",
     "dev:api": "tsx watch src/server.ts ./demo",

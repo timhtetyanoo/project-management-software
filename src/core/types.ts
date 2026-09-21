@@ -11,13 +11,13 @@ export interface AttributeDef {
   required?: boolean;
 }
 
-export interface ItemTypeDef {
+export interface ArtifactDef {
   key: string;
   name: string;
   plural: string;
   module: string;
   label: string;
-  /** Whether this type can be laid out on a canvas as well as listed. */
+  /** Whether this artifact can be laid out on a canvas as well as listed. */
   diagram: boolean;
   attributes: Record<string, AttributeDef>;
 }
@@ -36,7 +36,7 @@ export interface LinkTypeDef {
   /** Name of the computed incoming link, shown on the target item. */
   inverse?: string;
   from: string[] | '*';
-  to: string[] | '*' | 'same-type';
+  to: string[] | '*' | 'same-artifact';
   cardinality: 'one' | 'many';
   required: boolean;
 }
@@ -44,7 +44,7 @@ export interface LinkTypeDef {
 export interface Schema {
   version: number;
   project: { name: string; description?: string };
-  itemTypes: Record<string, ItemTypeDef>;
+  artifacts: Record<string, ArtifactDef>;
   linkTypes: Record<string, LinkTypeDef>;
 }
 
@@ -59,7 +59,9 @@ export interface TraceLink {
 
 export interface Item {
   id: string;
-  type: string;
+  /** Which artifact this item belongs to — the key of one of the schema's
+   *  artifacts, and so which module it is written in. */
+  artifact: string;
   /** The `##` heading. */
   title: string;
   /** The markdown body under the heading. */
@@ -67,7 +69,7 @@ export interface Item {
   attributes: Record<string, unknown>;
   links: TraceLink[];
   /** Stable ordinal, allocated once and stored. Never changes: not on reorder,
-   *  not when an earlier item is deleted. `number` is this with the type's
+   *  not when an earlier item is deleted. `number` is this with the artifact's
    *  label, e.g. `N-3`. */
   ref: number;
   number: string;
@@ -100,8 +102,8 @@ export interface Project {
   root: string;
   schema: Schema;
   items: Item[];
-  /** Diagram nodes — position and optional size — by item type then item id,
-   *  from `.pmt/layouts/<item-type>.yaml`. */
+  /** Diagram nodes — position and optional size — by artifact then item id,
+   *  from `.pma/layouts/<artifact>.yaml`. */
   layouts: Record<string, Record<string, { x: number; y: number; w?: number; h?: number }>>;
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;

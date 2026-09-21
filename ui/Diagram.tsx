@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Item, ItemTypeDef, LinkTypeDef, Project } from '../src/core/types.ts';
+import type { Item, ArtifactDef, LinkTypeDef, Project } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
@@ -8,7 +8,7 @@ export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
 export type DiagramOp =
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
-  | { op: 'create'; itemType: string; x: number; y: number }
+  | { op: 'create'; artifact: string; x: number; y: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
   | { op: 'delete'; id: string }
@@ -76,7 +76,7 @@ function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string
 
 export function Diagram({ project, type, items, selectedId, onSelect, onOpen, onOpenRelation, edit }: {
   project: Project;
-  type: ItemTypeDef;
+  type: ArtifactDef;
   items: Item[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -326,7 +326,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
   };
 
   const place = async (x: number, y: number) => {
-    const result = await edit({ op: 'create', itemType: type.key, x, y });
+    const result = await edit({ op: 'create', artifact: type.key, x, y });
     if (result && result.id) remember({ label: 'add', op: { op: 'delete', id: result.id } });
   };
 
@@ -433,7 +433,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
     };
   }, [undo, deleteSelection, step]);
 
-  /** Every edge on this diagram: links between two items of this type, both of
+  /** Every edge on this diagram: links between two items of this artifact, both of
    *  which are on the canvas. Drawn once per pair per role. */
   const edges = useMemo(() => {
     const here = new Set(items.map((i) => i.id));
@@ -490,7 +490,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
   const tools = useMemo(() => {
     const relations = Object.values(project.schema.linkTypes).filter((l: LinkTypeDef) => {
       const fromOk = l.from === '*' || l.from.includes(type.key);
-      const toOk = l.to === '*' || l.to === 'same-type' || l.to.includes(type.key);
+      const toOk = l.to === '*' || l.to === 'same-artifact' || l.to.includes(type.key);
       return fromOk && toOk;
     });
     return relations;
@@ -521,7 +521,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, on
             if (e.target !== e.currentTarget || tool.kind !== 'select') return;
             const p = pointIn(e);
             void edit({
-              op: 'create', itemType: type.key,
+              op: 'create', artifact: type.key,
               x: snap(p.x - NODE_W / 2), y: snap(p.y - 24),
             });
           }}

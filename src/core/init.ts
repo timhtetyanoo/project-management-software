@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import { SCHEMA_PATH } from './schema.ts';
+import { APP_DIR } from './app.ts';
 
 const PRESET_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../presets');
 
@@ -11,7 +12,7 @@ export function listPresets(): string[] {
 }
 
 /** Create a project in `path`: copy a preset schema in and scaffold an empty
- *  module per item type it declares.
+ *  module per artifact it declares.
  *
  *  A preset is an app asset; the copy is project data the project then owns.
  *  Nothing reaches back into the preset at runtime, so editing a project's
@@ -27,20 +28,20 @@ export function initProject(path: string, name: string, preset = 'starter'): str
   if (!existsSync(source)) throw new Error(`No such preset: ${preset}`);
 
   const schemaText = readFileSync(source, 'utf8').replace('PROJECT_NAME', name || 'Untitled project');
-  mkdirSync(join(root, '.pmt'), { recursive: true });
+  mkdirSync(join(root, APP_DIR), { recursive: true });
   writeFileSync(join(root, SCHEMA_PATH), schemaText, 'utf8');
 
-  const schema = parseYaml(schemaText) as { 'item-types': Record<string, any> };
-  for (const def of Object.values(schema['item-types'] ?? {})) {
+  const schema = parseYaml(schemaText) as { 'artifacts': Record<string, any> };
+  for (const def of Object.values(schema['artifacts'] ?? {})) {
     const file = join(root, def.module);
     if (existsSync(file)) continue;
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `---\nitem-type: ${keyOf(schema, def)}\nmodule: ${def.plural ?? def.name}\n---\n`, 'utf8');
+    writeFileSync(file, `---\nartifact: ${keyOf(schema, def)}\nmodule: ${def.plural ?? def.name}\n---\n`, 'utf8');
   }
 
   return root;
 }
 
-function keyOf(schema: { 'item-types': Record<string, any> }, def: unknown): string {
-  return Object.entries(schema['item-types']).find(([, d]) => d === def)?.[0] ?? '';
+function keyOf(schema: { 'artifacts': Record<string, any> }, def: unknown): string {
+  return Object.entries(schema['artifacts']).find(([, d]) => d === def)?.[0] ?? '';
 }

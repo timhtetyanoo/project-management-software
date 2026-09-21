@@ -1,12 +1,12 @@
 import { parse as parseYaml } from 'yaml';
-import type { Diagnostic, Item, ItemTypeDef, TraceLink } from './types.ts';
+import type { Diagnostic, Item, ArtifactDef, TraceLink } from './types.ts';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const YAML_BLOCK = /^```ya?ml\r?\n([\s\S]*?)\r?\n```[ \t]*$/m;
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
 export interface ParsedModule {
-  itemType: string;
+  artifact: string;
   /** The module's display name from frontmatter. */
   name?: string;
   /** Prose between the frontmatter and the first `##`. Kept so writing the
@@ -21,20 +21,20 @@ export interface ParsedModule {
 export function parseModule(
   source: string,
   moduleFile: string,
-  typeDef: ItemTypeDef | undefined,
+  artifactDef: ArtifactDef | undefined,
 ): ParsedModule {
   const diagnostics: Diagnostic[] = [];
   const text = source.replace(/\r\n/g, '\n');
 
   const fm = text.match(FRONTMATTER);
-  let itemType = typeDef?.key ?? '';
+  let artifact = artifactDef?.key ?? '';
   let name: string | undefined;
   if (fm) {
     const front = (parseYaml(fm[1]) ?? {}) as Record<string, any>;
-    if (front['item-type']) itemType = String(front['item-type']);
+    if (front['artifact']) artifact = String(front['artifact']);
     if (front.module) name = String(front.module);
   } else {
-    diagnostics.push({ severity: 'error', module: moduleFile, line: 1, message: 'Module has no frontmatter, so its item type is unknown.' });
+    diagnostics.push({ severity: 'error', module: moduleFile, line: 1, message: 'Module has no frontmatter, so its artifact is unknown.' });
   }
 
   const bodyStart = fm ? fm[0].length : 0;
@@ -44,12 +44,12 @@ export function parseModule(
   const items: Item[] = [];
   const { preamble, sections } = splitSections(body, lineOffset);
   for (const section of sections) {
-    const item = readItem(section, itemType, typeDef, moduleFile, items.length, diagnostics);
+    const item = readItem(section, artifact, artifactDef, moduleFile, items.length, diagnostics);
     if (item) items.push(item);
   }
 
-  assignRefs(items, typeDef);
-  return { itemType, name, preamble, items, diagnostics };
+  assignRefs(items, artifactDef);
+  return { artifact, name, preamble, items, diagnostics };
 }
 
 interface Section {
@@ -85,8 +85,8 @@ function splitSections(body: string, lineOffset: number): { preamble: string; se
 
 function readItem(
   section: Section,
-  itemType: string,
-  typeDef: ItemTypeDef | undefined,
+  artifact: string,
+  artifactDef: ArtifactDef | undefined,
   moduleFile: string,
   position: number,
   diagnostics: Diagnostic[],
@@ -128,7 +128,7 @@ function readItem(
   const attributes: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
     if (key === 'id' || key === 'ref') continue;
-    if (typeDef && key in typeDef.attributes) {
+    if (artifactDef && key in artifactDef.attributes) {
       attributes[key] = value;
     } else {
       // Not a declared attribute, so read it as a trace link. Whether the role
@@ -145,7 +145,7 @@ function readItem(
 
   return {
     id,
-    type: itemType,
+    artifact,
     title: section.title,
     description,
     attributes,
@@ -160,11 +160,11 @@ function readItem(
 /** Give a ref to any item that lacks one, continuing above the highest already
  *  in the module so an existing number is never reused. Hand-written items get
  *  numbered on their first save, since the serializer always writes `ref`. */
-function assignRefs(items: Item[], typeDef: ItemTypeDef | undefined): void {
+function assignRefs(items: Item[], artifactDef: ArtifactDef | undefined): void {
   let next = items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
   for (const item of items) {
     if (item.ref === 0) item.ref = next++;
-    item.number = typeDef ? `${typeDef.label}-${item.ref}` : String(item.ref);
+    item.number = artifactDef ? `${artifactDef.label}-${item.ref}` : String(item.ref);
   }
 }
 
