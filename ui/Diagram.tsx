@@ -329,46 +329,6 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
 
   return (
     <div className="diagram">
-      <div className="palette">
-        <div className="palette-label">Draw</div>
-        <button className={tool.kind === 'select' ? 'on' : ''} title="Select (Esc)"
-          onClick={() => { setTool({ kind: 'select' }); setLinkFrom(null); }}>
-          <Icon name="select" size={16} /> Select
-        </button>
-        <button className={tool.kind === 'item' ? 'on' : ''} title={`Click the canvas to place a ${type.name.toLowerCase()}`}
-          onClick={() => { setTool({ kind: 'item' }); setLinkFrom(null); }}>
-          <Icon name={type.key === 'concept' ? 'concept' : 'item'} size={16} /> {type.name}
-        </button>
-
-        {tools.length > 0 && <div className="palette-label">Relations</div>}
-        {tools.map((relation) => (
-          <button key={relation.key}
-            className={tool.kind === 'link' && tool.role === relation.key ? 'on' : ''}
-            title="Click the source, then the target"
-            onClick={() => { setTool({ kind: 'link', role: relation.key }); setLinkFrom(null); }}>
-            <Icon name="relation" size={16} /> {relation.name}
-          </button>
-        ))}
-
-        <div className="palette-label">Edit</div>
-        <button disabled={undoStack.length === 0} title="Undo the last canvas change"
-          onClick={() => void undo()}>
-          <Icon name="undo" size={16} /> Undo
-        </button>
-        <button disabled={!selectedId && !selectedEdge} title="Delete the selection"
-          onClick={() => void deleteSelection()}>
-          <Icon name="trash" size={16} /> Delete
-        </button>
-
-        {tool.kind !== 'select' && (
-          <div className="palette-hint">
-            {tool.kind === 'item'
-              ? 'Click the canvas to place it.'
-              : linkFrom ? 'Now click the target.' : 'Click the source.'}
-          </div>
-        )}
-      </div>
-
       <div className={`canvas tool-${tool.kind}`}>
         <div
           ref={surfaceRef}
@@ -446,6 +406,46 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
             </div>
           )}
         </div>
+      </div>
+
+      <div className="palette">
+        <div className="palette-label">Draw</div>
+        <button className={tool.kind === 'select' ? 'on' : ''} title="Select (Esc)"
+          onClick={() => { setTool({ kind: 'select' }); setLinkFrom(null); }}>
+          <Icon name="select" size={16} /> Select
+        </button>
+        <button className={tool.kind === 'item' ? 'on' : ''} title={`Click the canvas to place a ${type.name.toLowerCase()}`}
+          onClick={() => { setTool({ kind: 'item' }); setLinkFrom(null); }}>
+          <Icon name={type.key === 'concept' ? 'concept' : 'item'} size={16} /> {type.name}
+        </button>
+
+        {tools.length > 0 && <div className="palette-label">Relations</div>}
+        {tools.map((relation) => (
+          <button key={relation.key}
+            className={tool.kind === 'link' && tool.role === relation.key ? 'on' : ''}
+            title="Click the source, then the target"
+            onClick={() => { setTool({ kind: 'link', role: relation.key }); setLinkFrom(null); }}>
+            <Icon name="relation" size={16} /> {relation.name}
+          </button>
+        ))}
+
+        <div className="palette-label">Edit</div>
+        <button disabled={undoStack.length === 0} title="Undo the last canvas change"
+          onClick={() => void undo()}>
+          <Icon name="undo" size={16} /> Undo
+        </button>
+        <button disabled={!selectedId && !selectedEdge} title="Delete the selection"
+          onClick={() => void deleteSelection()}>
+          <Icon name="trash" size={16} /> Delete
+        </button>
+
+        {tool.kind !== 'select' && (
+          <div className="palette-hint">
+            {tool.kind === 'item'
+              ? 'Click the canvas to place it.'
+              : linkFrom ? 'Now click the target.' : 'Click the source.'}
+          </div>
+        )}
       </div>
     </div>
   );

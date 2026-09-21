@@ -33,6 +33,7 @@ id: gate
 ref: 3
 associates:
   - sill
+  - reach
 ```
 
 A barrier at each end of the chamber, holding back the water of the reach beyond it. A gate can only be opened when the levels either side of it are equal.
