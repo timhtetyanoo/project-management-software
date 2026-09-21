@@ -136,8 +136,7 @@ function ViewPicker({ plural, every, shown, onItem }: {
 
   return (
     <div className="viewpicker" ref={ref}>
-      <button className={open ? 'on' : ''} onClick={toggle}
-        title={`Choose which ${plural.toLowerCase()} are in this view`}>
+      <button className={open ? 'on' : ''} onClick={toggle}>
         <Icon name="columns" size={16} /> {plural}
         <span className="count">{shown.size}/{every.length}</span>
       </button>
@@ -747,15 +746,15 @@ export function Diagram({
 
       <div className="palette">
         <div className="palette-label">Draw</div>
-        <button className={tool.kind === 'select' ? 'on' : ''} title="Select (Esc)"
+        <button className={tool.kind === 'select' ? 'on' : ''}
           onClick={() => { setTool({ kind: 'select' }); setLinkFrom(null); }}>
           <Icon name="select" size={16} /> Select
         </button>
-        <button className={tool.kind === 'pan' ? 'on' : ''} title="Drag to pan (or hold Space, or drag with the middle button)"
+        <button className={tool.kind === 'pan' ? 'on' : ''}
           onClick={() => { setTool({ kind: 'pan' }); setLinkFrom(null); }}>
           <Icon name="hand" size={16} /> Pan
         </button>
-        <button className={tool.kind === 'item' ? 'on' : ''} title={`Click the canvas to place a ${type.name.toLowerCase()}`}
+        <button className={tool.kind === 'item' ? 'on' : ''}
           onClick={() => { setTool({ kind: 'item' }); setLinkFrom(null); }}>
           <Icon name={type.key === 'concept' ? 'concept' : 'item'} size={16} /> {type.name}
         </button>
@@ -764,7 +763,6 @@ export function Diagram({
         {tools.map((relation) => (
           <button key={relation.key}
             className={tool.kind === 'link' && tool.role === relation.key ? 'on' : ''}
-            title="Click the source, then the target"
             onClick={() => { setTool({ kind: 'link', role: relation.key }); setLinkFrom(null); }}>
             <Icon name={`notation-${relation.notation}`} size={18} /> {relation.name}
             {relation.description && <Info text={relation.description} />}
@@ -776,7 +774,6 @@ export function Diagram({
           <Info text={`Choose which ${type.plural.toLowerCase()} this diagram shows. A line appears when both its ends are shown. Save view keeps the selection.`} />
         </div>
         <button disabled={!selectedId}
-          title={`Keep only this ${type.name.toLowerCase()} and whatever links to or from it`}
           onClick={() => {
             if (!selectedId) return;
             const near = new Set([selectedId]);
@@ -792,7 +789,6 @@ export function Diagram({
           <Icon name="scope" size={16} /> Scope
         </button>
         <button disabled={!selectedId}
-          title={`Take the selected ${type.name.toLowerCase()} out of this view, leaving it in the model`}
           onClick={() => {
             if (!selectedId) return;
             narrow('remove', [...shown].filter((i) => i !== selectedId));
@@ -803,7 +799,7 @@ export function Diagram({
         <ViewPicker plural={type.plural} every={every} shown={shown}
           onItem={(id, on) => narrow(on ? 'add' : 'remove',
             on ? [...shown, id] : [...shown].filter((i) => i !== id))} />
-        <button disabled={!filtered} title="Show everything again"
+        <button disabled={!filtered}
           onClick={() => {
             remember({ label: 'clear filter', filter });
             setFilter({ ...filter, items: null });
@@ -816,26 +812,26 @@ export function Diagram({
 
         <div className="palette-label">Zoom</div>
         <div className="zoombar">
-          <button title="Zoom out (Cmd/Ctrl -)" onClick={() => step(-1)} disabled={zoom <= ZOOMS[0]}>−</button>
-          <button className="pct" title="Reset to 100% (Cmd/Ctrl 0)" onClick={() => setZoom(1)}>
+          <button onClick={() => step(-1)} disabled={zoom <= ZOOMS[0]}>−</button>
+          <button className="pct" onClick={() => setZoom(1)}>
             {Math.round(zoom * 100)}%
           </button>
-          <button title="Zoom in (Cmd/Ctrl +)" onClick={() => step(1)} disabled={zoom >= ZOOMS[ZOOMS.length - 1]}>+</button>
+          <button onClick={() => step(1)} disabled={zoom >= ZOOMS[ZOOMS.length - 1]}>+</button>
         </div>
 
         <div className="palette-label">Edit</div>
-        <button disabled={undoStack.length === 0} title="Undo the last canvas change"
+        <button disabled={undoStack.length === 0}
           onClick={() => void undo()}>
           <Icon name="undo" size={16} /> Undo
         </button>
-        <button disabled={!selectedId && !selectedEdge} title="Open the selection (or double-click it)"
+        <button disabled={!selectedId && !selectedEdge}
           onClick={() => {
             if (selectedEdge) onOpenRelation(selectedEdge);
             else if (selectedId) onOpen(selectedId);
           }}>
           <Icon name="right" size={16} /> Details
         </button>
-        <button disabled={!selectedId && !selectedEdge} title="Delete the selection"
+        <button disabled={!selectedId && !selectedEdge}
           onClick={() => void deleteSelection()}>
           <Icon name="trash" size={16} /> Delete
         </button>
