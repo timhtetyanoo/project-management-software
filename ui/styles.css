@@ -535,6 +535,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* A drawing tool replaces the pointer, the way a UML canvas does. */
 .canvas.tool-item .surface, .canvas.tool-link .surface { cursor: crosshair; }
 .canvas.tool-link .node, .canvas.tool-item .node { cursor: crosshair; }
+.canvas.pannable, .canvas.pannable .surface, .canvas.pannable .node { cursor: grab; }
+.canvas.panning, .canvas.panning .surface, .canvas.panning .node { cursor: grabbing; }
 
 /* ── edges ───────────────────────────────────────────────── */
 .edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }

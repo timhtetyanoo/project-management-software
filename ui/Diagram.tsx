@@ -56,7 +56,7 @@ type Gesture =
   | { kind: 'resize'; id: string; dx: number; dy: number; from: NodeBox; at: NodeBox };
 
 /** What the palette is set to. A link role means "draw this relation next". */
-type Tool = { kind: 'select' } | { kind: 'item' } | { kind: 'link'; role: string };
+type Tool = { kind: 'select' } | { kind: 'pan' } | { kind: 'item' } | { kind: 'link'; role: string };
 
 function placeAll(items: Item[], stored: Record<string, NodeBox>): Record<string, NodeBox> {
   const out: Record<string, NodeBox> = {};
@@ -88,11 +88,20 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   // ref keeps the conversion reading the current one.
   const zoomRef = useRef(1);
   zoomRef.current = zoom;
+  /** Wheel deltas accumulate here. A trackpad pinch fires a burst of ctrl+wheel
+   *  events, so zooming per event runs away; one step per threshold crossed
+   *  makes it move at a readable pace. */
+  const wheelAccRef = useRef(0);
   const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
 
   const [tool, setTool] = useState<Tool>({ kind: 'select' });
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
+  // Holding space pans without giving up the current tool, the way every
+  // drawing tool does it.
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const panRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const [panning, setPanning] = useState(false);
   const [selectedEdge, setSelectedEdge] = useState<{ from: string; role: string; to: string } | null>(null);
   const [undoStack, setUndoStack] = useState<Undo[]>([]);
 
@@ -156,7 +165,12 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   const zoomTo = useCallback((next: number, at?: { clientX: number; clientY: number }) => {
     const canvas = canvasRef.current;
     const z = clampZoom(next);
-    setZoom((current) => {
+    // Update the ref straight away, not on the next render: a burst of wheel
+    // events would otherwise each read the pre-burst zoom and all compute the
+    // same single step.
+    const current = zoomRef.current;
+    zoomRef.current = z;
+    setZoom(() => {
       if (!canvas || !at || z === current) return z;
       const r = canvas.getBoundingClientRect();
       const localX = at.clientX - r.left;
@@ -178,7 +192,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   }, [zoom, zoomTo]);
 
   const beginMove = (e: React.PointerEvent, item: Item) => {
-    if (e.button !== 0 || tool.kind !== 'select') return;
+    if (e.button !== 0 || tool.kind !== 'select' || spaceHeld) return;
     e.preventDefault();
     if (!surfaceRef.current) return;
     capture(e.currentTarget, e.pointerId);
@@ -260,8 +274,38 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     onSelect(item.id);
   };
 
+  const panMode = tool.kind === 'pan' || spaceHeld;
+
+  /** Pan by dragging the canvas: with the hand tool, with space held, or with
+   *  the middle button whatever the tool is set to. */
+  const onCanvasPointerDown = (e: React.PointerEvent) => {
+    const middle = e.button === 1;
+    if (!middle && !(panMode && e.button === 0)) return;
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    capture(e.currentTarget, e.pointerId);
+    panRef.current = { x: e.clientX, y: e.clientY, left: canvas.scrollLeft, top: canvas.scrollTop };
+    setPanning(true);
+  };
+
+  const onCanvasPointerMove = (e: React.PointerEvent) => {
+    const start = panRef.current;
+    const canvas = canvasRef.current;
+    if (!start || !canvas) return;
+    canvas.scrollLeft = start.left - (e.clientX - start.x);
+    canvas.scrollTop = start.top - (e.clientY - start.y);
+  };
+
+  const onCanvasPointerUp = (e: React.PointerEvent) => {
+    if (!panRef.current) return;
+    panRef.current = null;
+    setPanning(false);
+    release(e.currentTarget, e.pointerId);
+  };
+
   const onSurfaceClick = (e: React.MouseEvent) => {
-    if (e.target !== e.currentTarget) return;
+    if (e.target !== e.currentTarget || panMode) return;
     if (tool.kind === 'item') {
       const p = pointIn(e);
       void place(Math.max(0, snap(p.x - NODE_W / 2)), Math.max(0, snap(p.y - 24)));
@@ -308,13 +352,24 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     const canvas = canvasRef.current;
     if (!canvas) return;
     const onWheel = (e: WheelEvent) => {
+      // Always swallow it: left alone, the browser zooms the whole page.
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      zoomTo(clampZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)), e);
+
+      wheelAccRef.current += e.deltaY;
+      const THRESHOLD = 60;
+      if (Math.abs(wheelAccRef.current) < THRESHOLD) return;
+      const direction = wheelAccRef.current < 0 ? 1 : -1;
+      wheelAccRef.current = 0;
+
+      const current = zoomRef.current;
+      const i = ZOOMS.findIndex((z) => z >= current - 0.001);
+      const next = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, i + direction))];
+      if (next) zoomTo(next, e);
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);
-  }, [zoom, zoomTo]);
+  }, [zoomTo]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -322,6 +377,11 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
 
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        setSpaceHeld(true);
+        return;
+      }
       if (e.key === 'Escape') {
         setTool({ kind: 'select' });
         setLinkFrom(null);
@@ -352,8 +412,17 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
         void deleteSelection();
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') setSpaceHeld(false); };
+    // A window that loses focus mid-drag would otherwise stay stuck in pan.
+    const onBlur = () => setSpaceHeld(false);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
   }, [undo, deleteSelection, step]);
 
   /** Every edge on this diagram: links between two items of this type, both of
@@ -396,7 +465,14 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
 
   return (
     <div className="diagram">
-      <div className={`canvas tool-${tool.kind}`} ref={canvasRef}>
+      <div
+        className={`canvas tool-${tool.kind}${panMode ? ' pannable' : ''}${panning ? ' panning' : ''}`}
+        ref={canvasRef}
+        onPointerDown={onCanvasPointerDown}
+        onPointerMove={onCanvasPointerMove}
+        onPointerUp={onCanvasPointerUp}
+        onPointerCancel={onCanvasPointerUp}
+      >
         <div className="zoomer" style={{ width: extent.width * zoom, height: extent.height * zoom }}>
         <div
           ref={surfaceRef}
@@ -501,6 +577,10 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
         <button className={tool.kind === 'select' ? 'on' : ''} title="Select (Esc)"
           onClick={() => { setTool({ kind: 'select' }); setLinkFrom(null); }}>
           <Icon name="select" size={16} /> Select
+        </button>
+        <button className={tool.kind === 'pan' ? 'on' : ''} title="Drag to pan (or hold Space, or drag with the middle button)"
+          onClick={() => { setTool({ kind: 'pan' }); setLinkFrom(null); }}>
+          <Icon name="hand" size={16} /> Pan
         </button>
         <button className={tool.kind === 'item' ? 'on' : ''} title={`Click the canvas to place a ${type.name.toLowerCase()}`}
           onClick={() => { setTool({ kind: 'item' }); setLinkFrom(null); }}>
