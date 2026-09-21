@@ -525,20 +525,17 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
     ? project.items.filter((c) => c.artifact === def.on && c.id !== from.id)
     : [];
 
-  const sentence = from && to && def
-    ? `${from.title} — ${def.name.toLowerCase()} — ${to.title}`
-    : 'This relation no longer exists.';
-
   return (
     <>
       <div className="scrim" onClick={onClose} />
       <div className="drawer">
         <div className="head">
-          {onBack && (
-            <button className="iconbtn" title="Back to the item" onClick={onBack}>
-              <Icon name="left" size={15} />
-            </button>
-          )}
+          {/* Always here: it leaves this relation, whether that means back to
+              the item it was opened from or back to the diagram. */}
+          <button className="iconbtn" title={onBack ? 'Back to the item' : 'Back'}
+            onClick={() => (onBack ? onBack() : onClose())}>
+            <Icon name="left" size={15} />
+          </button>
           <span style={{ display: 'flex', color: 'var(--sub)' }}>
             <Icon name={`notation-${def?.notation ?? 'association'}`} size={18} />
           </span>
@@ -553,20 +550,21 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
         </div>
 
         <div className="body">
-          <div className="rel-sentence">{sentence}</div>
-
-          <div className="field">
-            <label>Source</label>
-            <button className="rel-row" onClick={() => onOpenItem(relation.from)}
-              title="Open this item">
-              <span className="rel-mark">
-                <Icon name={ICON[from?.artifact ?? ''] ?? 'item'} size={16} />
-              </span>
-              <span className="rel-num">{from?.number ?? '—'}</span>
-              <span className="rel-title">{from?.title ?? relation.from}</span>
-              <span className="rel-go"><Icon name="right" size={15} /></span>
+          {/* The relation reads as a sentence, and both ends of it are the way
+              to the items — not a separate "open" button on one side only. */}
+          <div className="rel-sentence">
+            <button className="rel-end" onClick={() => onOpenItem(relation.from)}
+              title={from ? `Open ${from.number}` : undefined}>
+              {from?.title ?? relation.from}
+            </button>
+            <span className="rel-verb">{def?.name.toLowerCase() ?? relation.role}</span>
+            <button className="rel-end" onClick={() => onOpenItem(relation.to)}
+              title={to ? `Open ${to.number}` : undefined}>
+              {to?.title ?? relation.to}
             </button>
           </div>
+
+          {gone && <div className="rel-gone">This relation no longer exists.</div>}
 
           <div className="field">
             <label>Relation</label>
@@ -582,30 +580,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
               onChange={(e) => void moveTo({ ...relation, to: e.target.value })}>
               {targets.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
             </select>
-            {to && (
-              <button className="rel-open" onClick={() => onOpenItem(relation.to)}>
-                Open {to.number} <Icon name="right" size={13} />
-              </button>
-            )}
           </div>
-
-          {def && (
-            <div className="field">
-              <label>Defined as</label>
-              <dl className="rel-facts">
-                <dt>On</dt>
-                <dd>{project.schema.artifacts[def.on]?.plural ?? def.on}</dd>
-                <dt>Read back</dt>
-                <dd>{def.inverse ?? '—'}</dd>
-                <dt>Allowed</dt>
-                <dd>{def.cardinality === 'many'
-                  ? `Many per ${project.schema.artifacts[def.on]?.name.toLowerCase() ?? 'item'}`
-                  : 'One only'}</dd>
-                <dt>Drawn as</dt>
-                <dd>{def.notation}</dd>
-              </dl>
-            </div>
-          )}
         </div>
       </div>
     </>

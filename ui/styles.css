@@ -602,23 +602,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .rel-add { color: var(--sub); }
 .rel-add:disabled { color: var(--faint); cursor: default; }
 
+/* The relation as a sentence, with both ends as the way into the items. */
 .rel-sentence {
-  font: 400 15px/1.5 var(--sans); color: var(--ink);
-  margin-bottom: 20px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+  margin-bottom: 22px;
 }
+.rel-end {
+  font: 600 17px var(--sans); letter-spacing: -0.01em; color: var(--ink);
+  cursor: pointer; padding: 0; text-align: left;
+  border-bottom: 1px solid rgba(var(--line), 0.22);
+}
+.rel-end:hover { border-bottom-color: var(--ink); }
+.rel-verb { font: 400 13px var(--sans); color: var(--ter); }
 
-.rel-open {
-  display: inline-flex; align-items: center; gap: 4px; margin-top: 7px;
-  font: 400 12px var(--sans); color: var(--sub); cursor: pointer;
+.rel-gone {
+  padding: 9px 12px; margin-bottom: 14px; border-radius: 8px;
+  background: var(--bad-bg); color: var(--bad); font: 400 12.5px var(--sans);
 }
-.rel-open:hover { color: var(--ink); }
-
-.rel-facts {
-  display: grid; grid-template-columns: auto 1fr; gap: 6px 16px;
-  margin: 0; font: 400 12.5px var(--sans);
-}
-.rel-facts dt { color: var(--ter); }
-.rel-facts dd { margin: 0; color: var(--ink); }
 
 /* A trace link the item merely holds: shown, removable, but not a page of its
    own the way a relation is. */
