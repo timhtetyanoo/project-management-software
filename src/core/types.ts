@@ -151,6 +151,10 @@ export interface Schema {
   traceLinks: Record<string, TraceLinkDef>;
   /** Within one artifact. */
   relations: Record<string, RelationDef>;
+  /** How the traceability view is laid out: its columns, upstream first, and
+   *  the artifact it can be scoped to. The links between them are the trace
+   *  links; this only says which artifacts to show and in what order. */
+  traceability: { scope: string; columns: string[] };
 }
 
 /** A link as authored, of either kind — the role says which registry it came

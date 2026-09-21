@@ -56,6 +56,36 @@ export const SCHEMA: Schema = {
         attributes: { type: 'members' },
       },
     },
+    requirement: {
+      key: 'requirement',
+      name: 'Requirement',
+      plural: 'Requirements',
+      module: 'requirements.md',
+      label: 'R',
+      icon: 'requirement',
+      diagram: false,
+      attributes: {
+        status: { type: 'enum', values: ['draft', 'reviewed', 'approved', 'deprecated'], default: 'draft' },
+        priority: { type: 'enum', values: ['must', 'should', 'could', 'wont'], default: 'should' },
+      },
+    },
+    test: {
+      key: 'test',
+      name: 'Test',
+      plural: 'Tests',
+      module: 'tests.md',
+      label: 'T',
+      icon: 'test',
+      diagram: false,
+      attributes: {
+        result: {
+          type: 'enum',
+          values: ['unknown', 'pass', 'fail'],
+          default: 'unknown',
+          description: 'The latest known outcome. Recorded by hand or from CI; the tool never runs a test.',
+        },
+      },
+    },
   },
 
   // Between artifacts: the traceability graph — which need belongs to which
@@ -70,6 +100,31 @@ export const SCHEMA: Schema = {
       cardinality: 'one',
       required: true,
     },
+    needs: {
+      key: 'needs',
+      name: 'Needs',
+      inverse: 'Requirements',
+      from: ['requirement'],
+      to: ['need'],
+      cardinality: 'many',
+      required: true,
+    },
+    verifies: {
+      key: 'verifies',
+      name: 'Verifies',
+      inverse: 'Verified by',
+      from: ['test'],
+      to: ['requirement'],
+      cardinality: 'many',
+      required: true,
+    },
+  },
+
+  // The chain the traceability view lays out left to right, and the artifact
+  // it can be narrowed to — one stakeholder and everything that flows from them.
+  traceability: {
+    scope: 'stakeholder',
+    columns: ['need', 'requirement', 'test'],
   },
 
   // Within one artifact: the model that artifact describes, drawn on its
