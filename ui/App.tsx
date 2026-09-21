@@ -161,6 +161,9 @@ export function App() {
   const project = payload.project;
   const types = Object.values(project.schema.artifacts);
   const type = (artifactKey && project.schema.artifacts[artifactKey]) || types[0];
+  const chain = new Set([project.schema.traceability.scope, ...project.schema.traceability.columns]);
+  const artifactGroups = [types.filter((t) => chain.has(t.key)), types.filter((t) => !chain.has(t.key))]
+    .filter((g) => g.length > 0);
   const all = project.items.filter((i) => i.artifact === type?.key);
   const needle = search.trim().toLowerCase();
   const items = needle
@@ -184,16 +187,21 @@ export function App() {
           <span className="mark"><Icon name="mark" size={15} /></span>
           <span className="name" title={APP_NAME}>{APP_KEY}</span>
         </div>
-        <nav className="nav">
-          {types.map((t) => (
-            <button key={t.key} aria-current={page === 'artifact' && t.key === type?.key}
-              onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
-              <Icon name={t.icon} size={16} />
-              {t.plural}
-              <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
-            </button>
-          ))}
-        </nav>
+        {/* Artifacts in the traceability chain first, then those outside it —
+            a model of the domain rather than a link in the chain — each as its
+            own section. Read from the definitions, so no artifact is named. */}
+        {artifactGroups.map((group, n) => (
+          <nav className={`nav${n > 0 ? ' nav-section' : ''}`} key={n}>
+            {group.map((t) => (
+              <button key={t.key} aria-current={page === 'artifact' && t.key === type?.key}
+                onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
+                <Icon name={t.icon} size={16} />
+                {t.plural}
+                <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
+              </button>
+            ))}
+          </nav>
+        ))}
         <nav className="nav nav-views">
           <button aria-current={page === 'trace'} onClick={() => setPage('trace')}>
             <Icon name="trace" size={16} />

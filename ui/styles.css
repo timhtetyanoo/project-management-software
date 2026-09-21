@@ -763,7 +763,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* The artifacts list sizes to its content and the views sit right under it; the
    empty space goes below both, above the project card. */
 .nav:not(.nav-views) { flex: none; }
-.nav-views { flex: 1; margin: 8px 10px 0; padding: 10px 0 4px; border-top: 1px solid rgba(var(--line), 0.07); }
+.nav-section, .nav-views { margin: 8px 10px 0; padding: 10px 0 4px; border-top: 1px solid rgba(var(--line), 0.07); }
+.nav-views { flex: 1; }
 
 .trace { flex: 1; overflow: auto; padding: 18px 26px 48px; }
 .trace-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
