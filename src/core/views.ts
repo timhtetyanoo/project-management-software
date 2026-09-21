@@ -87,6 +87,23 @@ export function saveView(root: string, artifact: string, view: DiagramView): voi
   writeViews(root, artifact, views);
 }
 
+/** Rename in place, keeping the view where it sits in the list. A move, not a
+ *  save-then-delete: the view is the same view, and its position in the picker
+ *  should not jump because it was renamed. */
+export function renameView(root: string, artifact: string, from: string, to: string): void {
+  const name = to.trim();
+  if (!name) throw new Error('A view needs a name.');
+  if (name === from) return;
+  const views = readViews(root, artifact);
+  const at = views.findIndex((v) => v.name === from);
+  if (at < 0) throw new Error(`No view called "${from}".`);
+  if (views.some((v, i) => i !== at && v.name === name)) {
+    throw new Error(`There is already a view called "${name}".`);
+  }
+  views[at] = { ...views[at], name };
+  writeViews(root, artifact, views);
+}
+
 export function deleteView(root: string, artifact: string, name: string): void {
   const views = readViews(root, artifact);
   const kept = views.filter((v) => v.name !== name);

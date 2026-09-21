@@ -26,7 +26,12 @@ export type DiagramEdit = (op: DiagramOp) => Promise<{ id?: string; removed?: un
  *  Diagram-local because these are drawing actions: undo here should not reach
  *  back and unpick something typed in the drawer. */
 type Undo =
-  | { label: string; op: DiagramOp };
+  | { label: string; op: DiagramOp }
+  /** Filtering is a drawing action too — it changes what is on the canvas —
+   *  and Undo sits in the same palette as the buttons that do it, so it has to
+   *  take them back as well. Restoring the whole filter rather than reversing
+   *  one step is exact, and a filter is three small fields. */
+  | { label: string; filter: DiagramFilter };
 
 const NODE_W = 210;
 const NODE_H = 120;
@@ -405,8 +410,9 @@ export function Diagram({
     const entry = undoStack[undoStack.length - 1];
     if (!entry) return;
     setUndoStack((prev) => prev.slice(0, -1));
-    await edit(entry.op);
-  }, [undoStack, edit]);
+    if ('filter' in entry) setFilter(entry.filter);
+    else await edit(entry.op);
+  }, [undoStack, edit, setFilter]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -694,19 +700,27 @@ export function Diagram({
         <button disabled={!selectedId}
           title={`Show only this ${type.name.toLowerCase()} and whatever links to or from it`}
           className={scope ? 'on' : ''}
-          onClick={() => selectedId && setFilter({ ...filter, scope: selectedId })}>
+          onClick={() => {
+            if (!selectedId) return;
+            remember({ label: 'scope', filter });
+            setFilter({ ...filter, scope: selectedId });
+          }}>
           <Icon name="scope" size={16} /> Scope
         </button>
         <button disabled={!selectedId} title="Take this out of the diagram, leaving it in the model"
           onClick={() => {
             if (!selectedId || hidden.includes(selectedId)) return;
+            remember({ label: 'hide', filter });
             setFilter({ ...filter, hidden: [...hidden, selectedId] });
             onSelect(null);
           }}>
           <Icon name="hide" size={16} /> Remove from view
         </button>
         <button disabled={!filtered} title="Show everything again"
-          onClick={() => setFilter({ ...filter, scope: null, hidden: [] })}>
+          onClick={() => {
+            remember({ label: 'clear filter', filter });
+            setFilter({ ...filter, scope: null, hidden: [] });
+          }}>
           <Icon name="close" size={16} /> Clear filter
         </button>
         {filtered && (

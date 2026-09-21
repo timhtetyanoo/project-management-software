@@ -19,6 +19,7 @@ type EditOp =
   | { op: 'unlink'; from: string; role: string; to: string }
   | { op: 'multiplicity'; from: string; role: string; to: string; end: 'source' | 'target'; value: string }
   | { op: 'save-view'; artifact: string; name: string; scope?: string; hidden?: string[] }
+  | { op: 'rename-view'; artifact: string; from: string; to: string }
   | { op: 'delete-view'; artifact: string; name: string }
   | { op: 'restore'; removed: unknown; box?: { x: number; y: number; w?: number; h?: number } }
   | { op: 'delete'; id: string }
@@ -337,14 +338,22 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
     || [...(current.hidden ?? [])].sort().join('\u0000') !== [...filter.hidden].sort().join('\u0000')
   );
   /** Non-null while naming: a field in the row, not a `prompt()`, which throws
-   *  outright in some of the browsers this runs in. */
+   *  outright in some of the browsers this runs in. `how` says what pressing
+   *  Enter will do — keep this filter under the name, or move the view to it. */
   const [naming, setNaming] = useState<string | null>(null);
+  const [how, setHow] = useState<'save' | 'rename'>('save');
   const [confirming, setConfirming] = useState(false);
 
   const keep = (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) return;
     setNaming(null);
+    if (how === 'rename' && current) {
+      if (trimmed === current.name) return;
+      setFilter({ ...filter, name: trimmed });
+      void edit({ op: 'rename-view', artifact: artifact.key, from: current.name, to: trimmed });
+      return;
+    }
     setFilter({ ...filter, name: trimmed });
     void edit({
       op: 'save-view', artifact: artifact.key, name: trimmed,
@@ -356,14 +365,15 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
   if (naming !== null) {
     return (
       <div className="views">
-        <input autoFocus className="viewname" value={naming} placeholder="Name this view"
+        <input autoFocus className="viewname" value={naming}
+          placeholder={how === 'rename' ? 'Rename this view' : 'Name this view'}
           onChange={(e) => setNaming(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') keep(naming);
             if (e.key === 'Escape') { e.stopPropagation(); setNaming(null); }
           }} />
         <button className="primary" disabled={!naming.trim()} onClick={() => keep(naming)}>
-          <Icon name="check" size={15} /> Save
+          <Icon name="check" size={15} /> {how === 'rename' ? 'Rename' : 'Save'}
         </button>
         <button className="iconbtn" title="Cancel" onClick={() => setNaming(null)}>
           <Icon name="close" size={15} />
@@ -389,10 +399,17 @@ function Views({ artifact, saved, filter, setFilter, edit }: {
       {edited && <span className="unsaved" title="This view has changes that are not saved">•</span>}
 
       <button className="primary"
-        title={current ? `Save over "${current.name}"` : 'Keep this filter under a name'}
-        onClick={() => setNaming(filter.name)}>
+        title={current ? `Save over "${current.name}", or under a new name` : 'Keep this filter under a name'}
+        onClick={() => { setHow('save'); setNaming(filter.name); }}>
         <Icon name="save" size={15} /> Save view
       </button>
+
+      {current && (
+        <button className="iconbtn" title={`Rename "${current.name}"`}
+          onClick={() => { setHow('rename'); setNaming(current.name); }}>
+          <Icon name="rename" size={15} />
+        </button>
+      )}
 
       {current && (
         <button className="iconbtn" title={`Delete the view "${current.name}"`}

@@ -49,6 +49,8 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M3 10s2.9-4.5 7-4.5c1.3 0 2.5.45 3.5 1.1M17 10s-2.9 4.5-7 4.5c-1.3 0-2.5-.45-3.5-1.1" /><path d="m4 16 12-12" /></svg>;
     case 'save':
       return <svg {...p}><path d="M4.5 4.5h8.5L16 7.5v8h-11z" /><path d="M7 4.5v4h5v-4M7 15.5v-3.5h6v3.5" /></svg>;
+    case 'rename':
+      return <svg {...p}><path d="M4 16h12" /><path d="M12.4 4.6a1.7 1.7 0 0 1 2.4 2.4l-6.3 6.3-3.1.7.7-3.1Z" /></svg>;
     case 'list':
       return <svg {...p}><path d="M4 6h12M4 10h12M4 14h12" /></svg>;
     case 'diagram':
