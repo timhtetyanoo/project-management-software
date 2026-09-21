@@ -396,46 +396,26 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
             );
           })}
 
+          {/* Relations are read here, not made here: a relation is a line
+              between two boxes, and you draw it on the diagram. An item may
+              hold several of one kind — a concept is a kind of more than one
+              thing — so each gets a row, and a row opens the relation. */}
           {relations.map((relation) => {
             const mine = yamlLinks.filter((l) => l.role === relation.key);
-            // An item may hold several relations of one kind — a concept is a
-            // kind of more than one thing — so they are listed, never held in a
-            // single-value picker that would hide all but the first.
-            const canAdd = relation.cardinality === 'many' || mine.length === 0;
-            const taken = new Set(mine.map((l) => l.to));
-            const candidates = project.items.filter((c) =>
-              c.artifact === relation.on && c.id !== item.id && !taken.has(c.id));
+            if (mine.length === 0) return null;
             return (
               <div className="field" key={relation.key}>
                 <label>
                   {relation.name}
-                  {relation.cardinality === 'many' && mine.length > 1 && (
-                    <span className="hint"> · {mine.length}</span>
-                  )}
+                  {mine.length > 1 && <span className="hint"> · {mine.length}</span>}
                 </label>
-                {mine.length > 0 && (
-                  <div className="rel-list">
-                    {mine.map((l) => (
-                      <RelationRow key={l.to} notation={relation.notation}
-                        target={project.items.find((c) => c.id === l.to)} fallback={l.to}
-                        onClick={() => onOpenRelation({ from: item.id, role: relation.key, to: l.to })} />
-                    ))}
-                  </div>
-                )}
-                {canAdd && (
-                  <select className="rel-add" value=""
-                    disabled={candidates.length === 0}
-                    onChange={(e) => e.target.value && void edit({
-                      op: 'link', from: item.id, role: relation.key, to: e.target.value,
-                    })}>
-                    <option value="">
-                      {candidates.length === 0
-                        ? `Nothing left to ${relation.name.toLowerCase()}`
-                        : `Add ${relation.name.toLowerCase()}…`}
-                    </option>
-                    {candidates.map((c) => <option key={c.id} value={c.id}>{c.number} — {c.title}</option>)}
-                  </select>
-                )}
+                <div className="rel-list">
+                  {mine.map((l) => (
+                    <RelationRow key={l.to} notation={relation.notation}
+                      target={project.items.find((c) => c.id === l.to)} fallback={l.to}
+                      onClick={() => onOpenRelation({ from: item.id, role: relation.key, to: l.to })} />
+                  ))}
+                </div>
               </div>
             );
           })}
