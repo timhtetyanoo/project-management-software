@@ -30,6 +30,9 @@ const MIN_W = 130;
 const MIN_H = 64;
 const GRID = 20;
 const MARGIN = 60;
+/** Empty room kept on every side of the outermost node, so there is always
+ *  somewhere to put the next one. */
+const PAD = 240;
 
 const ZOOMS = [0.4, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2];
 const clampZoom = (z: number) => Math.min(ZOOMS[ZOOMS.length - 1], Math.max(ZOOMS[0], z));
@@ -92,6 +95,8 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
    *  events, so zooming per event runs away; one step per threshold crossed
    *  makes it move at a readable pace. */
   const wheelAccRef = useRef(0);
+  /** Read by the memoised pointer handlers, for the same reason as the zoom. */
+  const frameRef = useRef({ x: 0, y: 0 });
   const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
   const placed = useMemo(() => placeAll(items, stored), [items, stored]);
 
@@ -158,7 +163,8 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
   const pointIn = (e: React.PointerEvent | React.MouseEvent) => {
     const r = surfaceRef.current!.getBoundingClientRect();
     const z = zoomRef.current;
-    return { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+    const f = frameRef.current;
+    return { x: (e.clientX - r.left) / z + f.x, y: (e.clientY - r.top) / z + f.y };
   };
 
   /** Zoom about a point on screen, so what is under the pointer stays put. */
@@ -221,7 +227,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     if (!g || !surfaceRef.current) return;
     const p = pointIn(e);
     if (g.kind === 'move') {
-      g.at = { ...g.from, x: Math.max(0, p.x - g.grab.x), y: Math.max(0, p.y - g.grab.y) };
+      g.at = { ...g.from, x: p.x - g.grab.x, y: p.y - g.grab.y };
     } else {
       const { from, dx, dy } = g;
       const right = from.x + from.w!;
@@ -230,9 +236,9 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
       let w = from.w!;
       let h = from.h!;
       if (dx === 1) w = Math.max(MIN_W, p.x - from.x);
-      if (dx === -1) { x = Math.min(right - MIN_W, Math.max(0, p.x)); w = right - x; }
+      if (dx === -1) { x = Math.min(right - MIN_W, p.x); w = right - x; }
       if (dy === 1) h = Math.max(MIN_H, p.y - from.y);
-      if (dy === -1) { y = Math.min(bottom - MIN_H, Math.max(0, p.y)); h = bottom - y; }
+      if (dy === -1) { y = Math.min(bottom - MIN_H, p.y); h = bottom - y; }
       g.at = { x, y, w, h };
     }
     setLive({ id: g.id, at: g.at, kind: g.kind });
@@ -244,7 +250,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     setLive(null);
     if (!g) return;
     release(e.currentTarget, e.pointerId);
-    const at: NodeBox = { x: Math.max(0, snap(g.at.x)), y: Math.max(0, snap(g.at.y)) };
+    const at: NodeBox = { x: snap(g.at.x), y: snap(g.at.y) };
     if (g.kind === 'resize') {
       at.w = Math.max(MIN_W, snap(g.at.w!));
       at.h = Math.max(MIN_H, snap(g.at.h!));
@@ -308,7 +314,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     if (e.target !== e.currentTarget || panMode) return;
     if (tool.kind === 'item') {
       const p = pointIn(e);
-      void place(Math.max(0, snap(p.x - NODE_W / 2)), Math.max(0, snap(p.y - 24)));
+      void place(snap(p.x - NODE_W / 2), snap(p.y - 24));
       setTool({ kind: 'select' });
       return;
     }
@@ -443,16 +449,41 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
     return out;
   }, [items]);
 
-  const extent = useMemo(() => {
-    let right = 900;
-    let bottom = 600;
+  /** The drawn area: the bounding box of every node grown by PAD on all four
+   *  sides, so each edge has room for the next one. Put something in that
+   *  margin and the frame grows again, so the canvas never runs out of border.
+   *  The origin goes negative freely — a node dragged left of where the diagram
+   *  used to start takes the origin with it — and is floored to the grid so the
+   *  background lines stay where the nodes snap. */
+  const frame = useMemo(() => {
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     for (const item of items) {
       const b = settled[item.id] ?? placed[item.id];
-      right = Math.max(right, b.x + (b.w ?? NODE_W) + 160);
-      bottom = Math.max(bottom, b.y + (b.h ?? heights[item.id] ?? NODE_H) + 160);
+      if (!b) continue;
+      left = Math.min(left, b.x);
+      top = Math.min(top, b.y);
+      right = Math.max(right, b.x + (b.w ?? NODE_W));
+      bottom = Math.max(bottom, b.y + (b.h ?? heights[item.id] ?? NODE_H));
     }
-    return { width: right, height: bottom };
+    if (!Number.isFinite(left)) { left = 0; top = 0; right = 0; bottom = 0; }
+    const x = Math.floor((left - PAD) / GRID) * GRID;
+    const y = Math.floor((top - PAD) / GRID) * GRID;
+    return { x, y, width: Math.max(900, right + PAD - x), height: Math.max(600, bottom + PAD - y) };
   }, [items, placed, settled, heights]);
+  frameRef.current = frame;
+
+  /** Growing the frame to the left or the top shifts every node right or down
+   *  by the same amount. Taking that out of the scroll offset in the same frame
+   *  keeps the diagram still on screen while its edge moves. */
+  const originRef = useRef<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    const was = originRef.current;
+    originRef.current = { x: frame.x, y: frame.y };
+    const canvas = canvasRef.current;
+    if (!was || !canvas) return;
+    if (was.x !== frame.x) canvas.scrollLeft += (was.x - frame.x) * zoom;
+    if (was.y !== frame.y) canvas.scrollTop += (was.y - frame.y) * zoom;
+  }, [frame.x, frame.y, zoom]);
 
   const tools = useMemo(() => {
     const relations = Object.values(project.schema.linkTypes).filter((l: LinkTypeDef) => {
@@ -473,13 +504,13 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
         onPointerUp={onCanvasPointerUp}
         onPointerCancel={onCanvasPointerUp}
       >
-        <div className="zoomer" style={{ width: extent.width * zoom, height: extent.height * zoom }}>
+        <div className="zoomer" style={{ width: frame.width * zoom, height: frame.height * zoom }}>
         <div
           ref={surfaceRef}
           className="surface"
           style={{
-            width: extent.width,
-            height: extent.height,
+            width: frame.width,
+            height: frame.height,
             transform: `scale(${zoom})`,
             transformOrigin: '0 0',
           }}
@@ -489,13 +520,16 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
             const p = pointIn(e);
             void edit({
               op: 'create', itemType: type.key,
-              x: Math.max(0, snap(p.x - NODE_W / 2)), y: Math.max(0, snap(p.y - 24)),
+              x: snap(p.x - NODE_W / 2), y: snap(p.y - 24),
             });
           }}
         >
-          <svg className="edges" width={extent.width} height={extent.height}>
+          <svg className="edges" width={frame.width} height={frame.height}>
             <title>Relations</title>
             <EdgeMarkers />
+            {/* Routes are in diagram coordinates; the frame origin is where they
+                land on the surface. */}
+            <g transform={`translate(${-frame.x}, ${-frame.y})`}>
             {edges.map((edge) => {
               const r = route(rectOf(edge.from), rectOf(edge.to));
               const linkType = project.schema.linkTypes[edge.role];
@@ -527,6 +561,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
                 </g>
               );
             })}
+            </g>
           </svg>
 
           {items.map((item) => {
@@ -537,7 +572,7 @@ export function Diagram({ project, type, items, selectedId, onSelect, onOpen, ed
                 key={item.id}
                 ref={(el) => { if (el) nodeRefs.current.set(item.id, el); else nodeRefs.current.delete(item.id); }}
                 className={`node${selected ? ' selected' : ''}${live?.id === item.id ? ' moving' : ''}${b.h ? ' sized' : ''}${linkFrom === item.id ? ' source' : ''}`}
-                style={{ left: b.x, top: b.y, width: b.w ?? NODE_W, height: b.h }}
+                style={{ left: b.x - frame.x, top: b.y - frame.y, width: b.w ?? NODE_W, height: b.h }}
                 onPointerDown={(e) => beginMove(e, item)}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
