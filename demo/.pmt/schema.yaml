@@ -82,4 +82,3 @@ link-types:
     to: same-type
     cardinality: many
     notation: dependency
-    stereotype: Synonym
