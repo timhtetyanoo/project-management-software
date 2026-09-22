@@ -222,6 +222,26 @@ links — an artifact's column is its distance from the scope artifact
 What is shown is remembered in the browser, like a table's sort; nothing about it
 is written to the project.
 
+## Tags
+
+Any item can have a **tag**: a name of the author's choosing to refer to it by,
+written beside the id.
+
+```yaml
+id: R-2
+tag: gate-interlock
+```
+
+A tag is unique within its artifact — two requirements cannot share one — with
+case ignored, so `Gate-Interlock` clashes with `gate-interlock`. It holds letters,
+digits, dots, dashes and underscores, and cannot look like an id (`R-9`). The page
+refuses a clash beside the field, the save refuses it again, and the check
+reports one written by hand.
+
+The id stays the item's identity: links, relations, layouts and views all use
+the id, never the tag, so a tag can be changed without touching anything else.
+Tags show in the tables and are found by search.
+
 ## Numbers are fixed; order is presentational
 
 An id is allocated once and never changes — not on retitle, not on reorder, not

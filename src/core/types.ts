@@ -249,6 +249,10 @@ export interface Item {
   /** Which artifact this item belongs to — the key of one of the schema's
    *  artifacts, and so which module it is written in. */
   artifact: string;
+  /** A name of the author's choosing to refer to the item by — `lock-level`,
+   *  `interlock` — unique within its artifact. Empty when not given. Unlike the
+   *  id it can be changed, so links, layouts and views never use it. */
+  tag: string;
   /** The `##` heading. */
   title: string;
   /** The markdown body under the heading. */
@@ -263,6 +267,22 @@ export interface Item {
   position: number;
   /** 1-based line of the item's heading in its module, for error messages. */
   line: number;
+}
+
+/** What a tag may look like: a letter or digit, then letters, digits, dots,
+ *  dashes and underscores — something that can be typed and quoted anywhere. */
+export const TAG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/** What is wrong with giving an item this tag, if anything: its shape, a clash
+ *  with an id, or another item of the same artifact already using it. Case is
+ *  ignored when comparing, so `Level` and `level` count as the same. */
+export function tagProblem(tag: string, item: Item, items: Item[]): string | null {
+  if (!tag) return null;
+  if (!TAG_PATTERN.test(tag)) return `Tag "${tag}" can hold letters, digits, dots, dashes and underscores, and no spaces.`;
+  if (/^[A-Za-z]+-[1-9]\d*$/.test(tag)) return `Tag "${tag}" looks like an id; pick a name instead.`;
+  const other = items.find((i) => i !== item && i.id !== item.id && i.artifact === item.artifact
+    && i.tag.toLowerCase() === tag.toLowerCase());
+  return other ? `Tag "${tag}" is already used by ${other.id}.` : null;
 }
 
 /** Mirrors `DiagramView` in views.ts, which cannot be imported here: this

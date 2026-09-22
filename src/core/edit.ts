@@ -3,13 +3,15 @@ import { join, resolve } from 'node:path';
 import { SCHEMA } from './definitions.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
-import { hasMultiplicity } from './types.ts';
+import { hasMultiplicity, tagProblem } from './types.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
 export interface ItemPatch {
   title?: string;
+  /** Empty clears it. */
+  tag?: string;
   description?: string;
   attributes?: Record<string, unknown>;
   /** Replaces every yaml-block link. Inline links come from the description. */
@@ -68,6 +70,12 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
   if (patch.title !== undefined) item.title = patch.title.trim() || item.title;
+  if (patch.tag !== undefined) {
+    const tag = patch.tag.trim();
+    const problem = tagProblem(tag, item, [...loaded.modules.values()].flatMap((m) => m.parsed.items));
+    if (problem) throw new Error(problem);
+    item.tag = tag;
+  }
 
   if (patch.description !== undefined) item.description = patch.description;
   if (patch.attributes) {
@@ -182,7 +190,7 @@ export function createItem(rootPath: string, artifactKey: string, afterId?: stri
 
   const item: Item = {
     id, artifact: artifactKey, title: 'New item', description: '',
-    attributes: {}, links: [], ref, position: 0, line: 0,
+    tag: '', attributes: {}, links: [], ref, position: 0, line: 0,
   };
   const at = afterId ? entry.parsed.items.findIndex((i) => i.id === afterId) + 1 : entry.parsed.items.length;
   entry.parsed.items.splice(at, 0, item);

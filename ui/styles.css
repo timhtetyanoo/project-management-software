@@ -923,3 +923,8 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .log-row .iconbtn { margin-top: 2px; }
 .field .log-row .log-date { flex: none; width: 140px; font-family: var(--mono); }
 .field .log-row .log-text { flex: 1; min-width: 0; }
+
+/* An item's tag: its own name for it, in the table and on its page. */
+.cell .tag, span.tag { font: 400 12px var(--mono); color: var(--sub); }
+.field input.invalid { border-color: var(--bad); }
+.field-error { margin-top: 5px; font: 400 12px var(--sans); color: var(--bad); }

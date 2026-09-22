@@ -20,6 +20,7 @@ function serializeItem(item: Item, schema: Schema): string {
   const artifactDef = schema.artifacts[item.artifact];
   // `id` leads, and never changes: not on reorder, not on retitle.
   const block: Record<string, unknown> = { id: item.id };
+  if (item.tag) block.tag = item.tag;
 
   for (const [name, def] of Object.entries(artifactDef?.attributes ?? {})) {
     const value = item.attributes[name];

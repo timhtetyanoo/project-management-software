@@ -6,7 +6,7 @@ import { attributeValue } from '../src/core/types.ts';
 export interface Column {
   key: string;
   label: string;
-  kind: 'ref' | 'title' | 'description' | 'attribute';
+  kind: 'ref' | 'tag' | 'title' | 'description' | 'attribute';
   attr?: AttributeDef;
   width: string;
 }
@@ -17,6 +17,7 @@ export function columnsFor(type?: ArtifactDef): Column[] {
   if (!type) return [];
   return [
     { key: 'id', label: 'ID', kind: 'ref', width: '84px' },
+    { key: 'tag', label: 'Tag', kind: 'tag', width: '120px' },
     // Title and description are both flexible, so spare width splits between
     // them. One flexible column alone swallows all the slack and opens a gap.
     { key: 'title', label: 'Title', kind: 'title', width: 'minmax(130px, 1fr)' },
@@ -49,6 +50,7 @@ export const DEFAULT_VIEW: View = { mode: 'list', sort: null, hidden: [], filter
 export function valueOf(item: Item, column: Column): string {
   switch (column.kind) {
     case 'ref': return String(item.ref);
+    case 'tag': return item.tag;
     case 'title': return item.title;
     case 'description': return summaryOf(item.description, SCHEMA.artifacts[item.artifact]).replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ').trim();
     default: {

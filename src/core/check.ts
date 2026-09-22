@@ -1,5 +1,5 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
-import { hasMultiplicity, isMultiplicity, MULTIPLICITIES } from './types.ts';
+import { hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
 import { readTradeoff, tradeoffProblems } from './tradeoff.ts';
@@ -19,6 +19,9 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       continue;
     }
     seen.set(item.id, item);
+
+    const tagIssue = tagProblem(item.tag, item, items);
+    if (tagIssue) out.push({ severity: 'error', ...where, message: tagIssue });
 
     const artifactDef = schema.artifacts[item.artifact];
     if (!artifactDef) {

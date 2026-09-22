@@ -2,6 +2,7 @@
 
 ```yaml
 id: R-1
+tag: level-before-open
 status: approved
 priority: must
 needs:
@@ -15,6 +16,7 @@ A gate shall open only when the water on its two sides is within 20 mm.
 
 ```yaml
 id: R-2
+tag: gate-interlock
 status: approved
 priority: must
 needs:
@@ -27,6 +29,7 @@ While either gate is open, the other gate shall not open.
 
 ```yaml
 id: R-3
+tag: sill-depth
 status: reviewed
 priority: must
 needs:
@@ -39,6 +42,7 @@ At low level, the water over each sill shall be at least 2.5 m deep.
 
 ```yaml
 id: R-4
+tag: fixed-sequence
 status: reviewed
 priority: should
 needs:
@@ -52,6 +56,7 @@ The controls shall offer only the next step of the cycle, in the same order ever
 
 ```yaml
 id: R-5
+tag: safe-stop
 status: draft
 priority: must
 needs:
@@ -64,6 +69,7 @@ On an emergency stop, the paddles shall close and the gates hold where they are.
 
 ```yaml
 id: R-6
+tag: cycle-time
 status: draft
 priority: should
 needs:

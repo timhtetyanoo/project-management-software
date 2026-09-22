@@ -12,7 +12,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { derivedValue, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
@@ -180,7 +180,7 @@ export function App() {
   const all = project.items.filter((i) => i.artifact === type?.key);
   const needle = search.trim().toLowerCase();
   const items = needle
-    ? all.filter((i) => `${i.id} ${i.title} ${i.description}`.toLowerCase().includes(needle))
+    ? all.filter((i) => `${i.id} ${i.tag} ${i.title} ${i.description}`.toLowerCase().includes(needle))
     : all;
   const open = project.items.find((i) => i.id === openId) ?? null;
 
@@ -521,6 +521,8 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
   const artifactDef = project.schema.artifacts[item.artifact];
   const problems = problemsByItem(project.diagnostics).get(item.id) ?? [];
   const [title, setTitle] = useState(item.title);
+  const [tag, setTag] = useState(item.tag);
+  const [tagIssue, setTagIssue] = useState<string | null>(null);
   const [description, setDescription] = useState(item.description);
   const [confirming, setConfirming] = useState(false);
   /** Wider while a story is open for editing, so its boxes have room. */
@@ -691,6 +693,22 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
           <input className="title-input" value={title}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title !== item.title && save({ title })} />
+
+          <div className="field">
+            <label>Tag</label>
+            <input className={`mono${tagIssue ? ' invalid' : ''}`} value={tag} placeholder="a name to refer to it by"
+              onChange={(e) => { setTag(e.target.value); setTagIssue(null); }}
+              onBlur={() => {
+                const next = tag.trim();
+                if (next === item.tag) return;
+                // Checked here as well as on save, so a clash is said beside
+                // the field rather than as an error at the top of the page.
+                const problem = tagProblem(next, item, project.items);
+                if (problem) setTagIssue(problem); else save({ tag: next });
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+            {tagIssue && <div className="field-error">{tagIssue}</div>}
+          </div>
 
           {artifactDef?.page ? artifactDef.page.map(pageEntry) : (<>
           {enums.length > 0 && (

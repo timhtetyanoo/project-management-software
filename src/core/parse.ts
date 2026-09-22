@@ -184,6 +184,7 @@ function readItem(
   const attributes: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
     if (key === 'id') continue;
+    if (key === 'tag') continue;
     if (artifactDef && key in artifactDef.attributes) {
       attributes[key] = value;
     } else {
@@ -217,6 +218,7 @@ function readItem(
 
   return {
     id: raw,
+    tag: fields.tag == null ? '' : String(fields.tag).trim(),
     artifact,
     title: section.title,
     description,

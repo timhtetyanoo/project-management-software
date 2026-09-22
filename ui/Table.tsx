@@ -224,6 +224,7 @@ function Cell({ item, column, problems }: { item: Item; column: Column; problems
       </span>
     );
   }
+  if (column.kind === 'tag') return <span className="tag">{item.tag}</span>;
   if (column.kind === 'title') return <span className="name">{item.title}</span>;
   if (column.kind === 'description') return <span className="desc">{value}</span>;
   if (!value) return <span className="desc" />;
