@@ -135,7 +135,7 @@ consistent across two control rooms?".
 rationale — in that order on its page, as the definitions' `page` lists it.
 
 A decision taken on one or more concerns: `source` is the trace link to them,
-one or more, required. `status` is `proposed` · `accepted` · `superseded`;
+one or more, required. `status` is `proposed` · `accepted` · `rejected` · `superseded`;
 `registered` is the date it was recorded.
 
 The **description** is a decision story, one sentence in six parts, all plain

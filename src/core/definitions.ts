@@ -104,7 +104,7 @@ export const SCHEMA: Schema = {
       icon: 'decision',
       diagram: false,
       attributes: {
-        status: { type: 'enum', values: ['proposed', 'accepted', 'superseded'], default: 'proposed' },
+        status: { type: 'enum', values: ['proposed', 'accepted', 'rejected', 'superseded'], default: 'proposed' },
         registered: { type: 'date' },
       },
       // The description is a decision story, one sentence in six parts: "In the

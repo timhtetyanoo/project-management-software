@@ -9,6 +9,7 @@ const SWATCH: Record<string, { bg: string; color: string }> = {
   fail:      { bg: 'var(--bad-bg)',         color: 'var(--bad)' },
   accepted:  { bg: 'oklch(0.94 0.045 150)', color: 'oklch(0.42 0.09 150)' },
   proposed:  { bg: 'var(--accent-bg)',      color: 'var(--accent-ink)' },
+  rejected:  { bg: 'var(--bad-bg)',         color: 'var(--bad)' },
   superseded:{ bg: 'oklch(0.94 0.04 40)',   color: 'oklch(0.48 0.11 40)' },
 };
 const NEUTRAL = { bg: 'rgba(var(--line),.06)', color: '#6b6c70' };
