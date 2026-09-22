@@ -78,7 +78,7 @@ user).
 **Need** — `id`, title, `status`, `priority`, `stakeholder`, description.
 
 `status` is `draft` · `reviewed` · `approved` · `deprecated`; `priority` is MoSCoW;
-`registered` and `expires` are dates; `stakeholder` is the trace link to the
+`registered` and `expires` are dates, `registered` required; `stakeholder` is the trace link to the
 stakeholder who raised the need, and is required — a need nobody holds is a
 defect worth reporting. In the drawer it reads as a plain field, because that is
 what a single-target trace link is.
@@ -110,7 +110,7 @@ relation is an edit to the definitions: it gets a line end, a palette tool and a
 place on the item page without any UI change.
 
 Concepts are declared `diagram: true`, which is what gives them a List/Diagram
-switch. The diagram draws each concept as a UML-style class box — a ruled name
+switch; an artifact that does not say is listed only. The diagram draws each concept as a UML-style class box — a ruled name
 compartment over a description compartment — on a snapped grid.
 
 **Requirement** — `id`, title, `quality`, `status`, `priority`, `registered`,
@@ -129,7 +129,14 @@ The id's label is the kind, so nothing else records it. To everything else —
 trace links, checks, the traceability view — all three are requirements: a test
 verifies a `QR-1` as it does an `FR-1`. Changing a requirement's kind is the one
 time an id changes: it takes the next number of its new label, and every link
-to it, in any file, follows. The page asks before doing it.
+to it, in any file, follows. Fields the new kind does not have are dropped with
+it. The page asks before doing it, and says what will go.
+
+A **constraint** stands alone. It notes something that limits the solution space
+— "operated from the existing control cabin" — so it is derived from no need and
+has no `status` or `priority`: just its title, tag, dates and description. Other
+items may still trace to it, but nothing is asked to: no gap is flagged for a
+constraint no test verifies.
 
 A quality requirement can name the `quality` it is about — one of the nine
 product quality characteristics of ISO/IEC 25010:2023: functional suitability,
@@ -137,9 +144,14 @@ performance efficiency, compatibility, interaction capability, reliability,
 security, maintainability, flexibility, safety. It is optional, only offered on
 quality requirements, and a **Guide** beside the field explains each
 characteristic and what it covers. `status`, `priority`, `registered` and
-`expires` are as for a need. `needs` is the trace link to the needs it meets —
-one or more, and required: a requirement that meets no need is a defect worth
-reporting.
+`expires` are as for a need; `status` and `priority` belong to functional and
+quality requirements only. `needs` is the trace link to the needs it meets — one
+or more, and required on those two kinds: a requirement that meets no need is a
+defect worth reporting.
+
+Every artifact with a `registered` date requires it — needs, requirements,
+concerns and decisions. A new item is registered the day it is made, and one
+without a date is flagged.
 
 **Test** — `id`, title, `result`, `verifies`, description.
 

@@ -1,5 +1,5 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
-import { applies, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
+import { applies, isStandalone, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
 import { readTradeoff, tradeoffProblems } from './tradeoff.ts';
@@ -38,8 +38,8 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
         continue;
       }
       if (!applies(def, item.kind)) {
-        const only = artifactDef.kinds?.find((k) => k.key === def.when!.kind)?.name.toLowerCase() ?? def.when!.kind;
-        out.push({ severity: 'warning', ...where, message: `"${name}" is set, but only applies to a ${only}.` });
+        const kind = artifactDef.kinds?.find((k) => k.key === item.kind)?.name.toLowerCase() ?? item.kind;
+        out.push({ severity: 'warning', ...where, message: `A ${kind} has no "${name}".` });
       }
       if (def.type === 'enum' && def.values && !def.values.includes(String(value))) {
         out.push({
@@ -79,7 +79,10 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       }
       rolesUsed.set(link.role, (rolesUsed.get(link.role) ?? 0) + 1);
 
-      if (trace && !acceptsFrom(trace, item.artifact)) {
+      if (trace && isStandalone(artifactDef, item.kind)) {
+        const kind = artifactDef.kinds?.find((k) => k.key === item.kind)?.name.toLowerCase() ?? item.kind;
+        out.push({ severity: 'error', ...where, message: `A ${kind} stands alone, so it cannot hold trace link "${link.role}".` });
+      } else if (trace && !acceptsFrom(trace, item.artifact)) {
         const allowed = trace.from.join(', ');
         out.push({ severity: 'error', ...where, message: `A ${item.artifact} cannot be the source of trace link "${link.role}" (allowed: ${allowed}).` });
       }
@@ -122,7 +125,7 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
     // hole in the traceability graph, while a concept that relates to nothing
     // is just a concept.
     for (const trace of Object.values(schema.traceLinks)) {
-      if (!acceptsFrom(trace, item.artifact)) continue;
+      if (!acceptsFrom(trace, item.artifact) || isStandalone(artifactDef, item.kind)) continue;
       const count = rolesUsed.get(trace.key) ?? 0;
       if (trace.required && count === 0) {
         out.push({ severity: 'error', ...where, message: `Missing required trace link "${trace.key}".` });

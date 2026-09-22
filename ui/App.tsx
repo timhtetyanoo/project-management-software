@@ -13,7 +13,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { applies, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { applies, isStandalone, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
@@ -581,7 +581,8 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   // belongs with — one target, so it is a field like any other. A relation is a
   // statement about this artifact's own model, and there may be many, so each
   // gets a row of its own and a page behind it.
-  const traceLinks = Object.values(project.schema.traceLinks).filter((l) => acceptsFrom(l, item.artifact));
+  const traceLinks = Object.values(project.schema.traceLinks)
+    .filter((l) => acceptsFrom(l, item.artifact) && !isStandalone(artifactDef, item.kind));
   const relations = Object.values(project.schema.relations).filter((r) => r.on === item.artifact);
   /** Computed on load: every link that points *at* this item. */
   const incoming = project.incoming[item.id] ?? [];
@@ -632,7 +633,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
     const attr = artifactDef?.attributes[entry];
     if (attr) return attrField(entry, attr);
     const trace = project.schema.traceLinks[entry];
-    if (trace && acceptsFrom(trace, item.artifact)) return traceField(trace);
+    if (trace && acceptsFrom(trace, item.artifact) && !isStandalone(artifactDef, item.kind)) return traceField(trace);
     const sections = artifactDef?.sections ?? [];
     if (artifactDef && sections.some((x) => x.part === entry)) {
       return <StoryPart key={entry} item={current} artifactDef={artifactDef} part={entry} save={save}
@@ -882,9 +883,19 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
       {rekind && artifactDef?.kinds && (() => {
         const to = artifactDef.kinds.find((k) => k.key === rekind)!;
+        // Say what goes with it: fields the new kind lacks, and, for one that
+        // stands alone, the links this item holds.
+        const dropped = [
+          ...Object.entries(artifactDef.attributes)
+            .filter(([name, def]) => !applies(def, to.key) && item.attributes[name] != null && item.attributes[name] !== '')
+            .map(([name]) => name),
+          ...(to.standalone ? [...new Set(item.links.filter((l) => l.where === 'yaml' && project.schema.traceLinks[l.role])
+            .map((l) => project.schema.traceLinks[l.role].name.toLowerCase()))] : []),
+        ];
+        const list = dropped.length > 1 ? `${dropped.slice(0, -1).join(', ')} and ${dropped.at(-1)}` : dropped[0];
         return (
           <Confirm verb="Change"
-            question={`Make ${item.id} a ${to.name.toLowerCase()}? It is renumbered as the next ${to.label}, and every link to it follows.`}
+            question={`Make ${item.id} a ${to.name.toLowerCase()}? It is renumbered as the next ${to.label}, and every link to it follows.${list ? ` Its ${list} will be removed.` : ''}`}
             onCancel={() => setRekind(null)}
             onConfirm={async () => {
               setRekind(null);

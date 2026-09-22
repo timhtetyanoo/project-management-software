@@ -4,6 +4,7 @@
 id: AC-1
 cost: medium
 risk: high
+registered: 2025-01-13
 requirements:
   - FR-2
   - FR-5
@@ -17,6 +18,7 @@ The gates must stay interlocked and a stop must hold even when a sensor, the con
 id: AC-2
 cost: high
 risk: medium
+registered: 2025-01-13
 requirements:
   - FR-1
   - FR-3
@@ -30,6 +32,7 @@ Opening a gate and sizing the sill both rest on knowing the water levels. What i
 id: AC-3
 cost: low
 risk: medium
+registered: 2025-02-03
 requirements:
   - FR-4
 ```
@@ -43,6 +46,7 @@ id: AC-4
 cost: medium
 risk: low
 priority: low
+registered: 2025-02-17
 requirements:
   - QR-1
 ```

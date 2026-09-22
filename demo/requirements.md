@@ -5,6 +5,7 @@ id: FR-1
 tag: level-before-open
 status: approved
 priority: must
+registered: 2024-10-07
 needs:
   - N-1
   - N-3
@@ -19,6 +20,7 @@ id: FR-2
 tag: gate-interlock
 status: approved
 priority: must
+registered: 2024-10-07
 needs:
   - N-3
 ```
@@ -32,6 +34,7 @@ id: FR-3
 tag: sill-depth
 status: reviewed
 priority: must
+registered: 2024-10-14
 needs:
   - N-2
 ```
@@ -45,6 +48,7 @@ id: FR-4
 tag: fixed-sequence
 status: reviewed
 priority: should
+registered: 2024-11-04
 needs:
   - N-4
   - N-6
@@ -59,6 +63,7 @@ id: FR-5
 tag: safe-stop
 status: draft
 priority: must
+registered: 2024-11-04
 needs:
   - N-5
 ```
@@ -73,6 +78,7 @@ tag: cycle-time
 quality: performance efficiency
 status: draft
 priority: should
+registered: 2024-11-18
 needs:
   - N-7
 ```
@@ -84,10 +90,7 @@ A full up or down cycle, with an average vessel, shall take no more than 12 minu
 ```yaml
 id: CR-1
 tag: one-cabin
-status: approved
-priority: must
-needs:
-  - N-6
+registered: 2024-10-01
 ```
 
 The control system shall be operated from the existing control cabin on the upper gate; no second operating position is to be built.

@@ -44,9 +44,9 @@ export interface AttributeDef {
    *  up, and picks the value at that position here. A written value
    *  overrides it. */
   derive?: { mean: string[] };
-  /** Only asked for on items of one kind — a requirement's quality only on
+  /** Only asked for on items of these kinds — a requirement's quality only on
    *  quality requirements. */
-  when?: { kind: string };
+  when?: { kinds: string[] };
   /** A guide to an enum's values, opened from beside the field: its title, and
    *  what each value means with the parts it covers. */
   guide?: { title: string; intro?: string; values: Record<string, { description: string; covers?: string[]; formerly?: string }> };
@@ -56,7 +56,12 @@ export interface AttributeDef {
 
 /** Whether an attribute applies to items of a kind, given its `when`. */
 export function applies(def: AttributeDef, kind: string | undefined): boolean {
-  return !def.when || def.when.kind === kind;
+  return !def.when || (kind !== undefined && def.when.kinds.includes(kind));
+}
+
+/** Whether items of this kind stand alone, holding no trace links. */
+export function isStandalone(artifactDef: ArtifactDef | undefined, kind: string | undefined): boolean {
+  return !!artifactDef?.kinds?.find((k) => k.key === kind)?.standalone;
 }
 
 /** The labels an artifact's ids may carry: one per kind, or its own. */
@@ -128,6 +133,9 @@ export interface KindDef {
   /** Its name in the sidebar, under the artifact's: "Functional". */
   short: string;
   label: string;
+  /** Stands on its own: traces to nothing, and nothing is asked to cover it —
+   *  a constraint, noted for the limit it puts on the solution. */
+  standalone?: boolean;
 }
 
 export interface ArtifactDef {
@@ -138,8 +146,9 @@ export interface ArtifactDef {
   label: string;
   /** Name of the icon it is shown with. */
   icon: string;
-  /** Whether this artifact can be laid out on a canvas as well as listed. */
-  diagram: boolean;
+  /** Whether this artifact can be laid out on a canvas as well as listed.
+   *  Off unless said. */
+  diagram?: boolean;
   attributes: Record<string, AttributeDef>;
   /** Kinds of item within it, each with its own label. Without any, every
    *  item takes the artifact's own label. */

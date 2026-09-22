@@ -1,4 +1,5 @@
 import type { Item, Project, Schema } from './types.ts';
+import { isStandalone } from './types.ts';
 
 // ---------------------------------------------------------------------------
 // The traceability graph: who traces to whom, both ways, as the trace links
@@ -132,6 +133,8 @@ export function chainArtifacts(schema: Schema): Set<string> {
  *  requirement meets, a concern no decision addresses. */
 export function coverageGaps(project: Project, g: TraceGraph, item: Item): string[] {
   const gaps: string[] = [];
+  // Nothing is asked to cover what stands alone.
+  if (isStandalone(project.schema.artifacts[item.artifact], item.kind)) return gaps;
   for (const link of Object.values(project.schema.traceLinks)) {
     if (!link.covers || !link.to.includes(item.artifact)) continue;
     for (const from of link.from) {

@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { SCHEMA } from './definitions.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
-import { hasMultiplicity, labelFor, tagProblem } from './types.ts';
+import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
@@ -200,6 +200,13 @@ export function createItem(rootPath: string, artifactKey: string, afterId?: stri
     id, artifact: artifactKey, ...(kindDef ? { kind: kindDef.key } : {}), title: 'New item', description: '',
     tag: '', attributes: {}, links: [], ref, position: 0, line: 0,
   };
+  // A required date is the day the item is made — its registration — so a new
+  // item does not start out flagged for it.
+  for (const [name, def] of Object.entries(artifactDef.attributes)) {
+    if (def.type === 'date' && def.required && applies(def, item.kind)) {
+      item.attributes[name] = new Date().toISOString().slice(0, 10);
+    }
+  }
   const at = afterId ? entry.parsed.items.findIndex((i) => i.id === afterId) + 1 : entry.parsed.items.length;
   entry.parsed.items.splice(at, 0, item);
 
@@ -298,6 +305,12 @@ export function changeKind(rootPath: string, id: string, kind: string): string {
   const ref = nextRef(entry.parsed.items, kindDef.label);
   const next = `${kindDef.label}-${ref}`;
   item.id = next; item.ref = ref; item.kind = kind;
+  // What the new kind does not have goes: its fields, and, for a kind that
+  // stands alone, the trace links it held. The page says so before asking.
+  for (const [name, def] of Object.entries(artifactDef.attributes)) {
+    if (!applies(def, kind)) delete item.attributes[name];
+  }
+  if (kindDef.standalone) item.links = item.links.filter((l) => l.where === 'inline' || !loaded.schema.traceLinks[l.role]);
 
   const inline = new RegExp(`\\[\\[([A-Za-z][\\w-]*):${id}\\]\\]`, 'g');
   for (const [key, { parsed }] of loaded.modules) {

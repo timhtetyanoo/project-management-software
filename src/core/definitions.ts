@@ -60,7 +60,6 @@ export const SCHEMA: Schema = {
       module: 'stakeholders.md',
       label: 'SH',
       icon: 'stakeholder',
-      diagram: false,
       attributes: {
         type: {
           type: 'enum',
@@ -77,11 +76,10 @@ export const SCHEMA: Schema = {
       module: 'needs.md',
       label: 'N',
       icon: 'need',
-      diagram: false,
       attributes: {
         status: { type: 'enum', values: ['draft', 'reviewed', 'approved', 'deprecated'], default: 'draft' },
         priority: { type: 'enum', values: ['must', 'should', 'could', 'wont'], default: 'should' },
-        registered: { type: 'date' },
+        registered: { type: 'date', required: true },
         expires: { type: 'date' },
       },
     },
@@ -106,19 +104,20 @@ export const SCHEMA: Schema = {
       module: 'requirements.md',
       label: 'R',
       icon: 'requirement',
-      diagram: false,
       // What the system shall do, how well it shall do it, and what bounds the
       // solution — each numbered and listed on its own.
       kinds: [
         { key: 'functional', name: 'Functional requirement', plural: 'Functional requirements', short: 'Functional', label: 'FR' },
         { key: 'quality', name: 'Quality requirement', plural: 'Quality requirements', short: 'Quality', label: 'QR' },
-        { key: 'constraint', name: 'Constraint', plural: 'Constraints', short: 'Constraints', label: 'CR' },
+        // A limit on the solution space, noted as it is: derived from no need,
+        // with no status or priority.
+        { key: 'constraint', name: 'Constraint', plural: 'Constraints', short: 'Constraints', label: 'CR', standalone: true },
       ],
       attributes: {
         quality: {
           type: 'enum',
           values: Object.keys(ISO_25010),
-          when: { kind: 'quality' },
+          when: { kinds: ['quality'] },
           onCards: false,
           guide: {
             title: 'ISO/IEC 25010 quality characteristics',
@@ -126,9 +125,9 @@ export const SCHEMA: Schema = {
             values: ISO_25010,
           },
         },
-        status: { type: 'enum', values: ['draft', 'reviewed', 'approved', 'deprecated'], default: 'draft' },
-        priority: { type: 'enum', values: ['must', 'should', 'could', 'wont'], default: 'should' },
-        registered: { type: 'date' },
+        status: { type: 'enum', values: ['draft', 'reviewed', 'approved', 'deprecated'], default: 'draft', when: { kinds: ['functional', 'quality'] } },
+        priority: { type: 'enum', values: ['must', 'should', 'could', 'wont'], default: 'should', when: { kinds: ['functional', 'quality'] } },
+        registered: { type: 'date', required: true },
         expires: { type: 'date' },
       },
     },
@@ -139,7 +138,6 @@ export const SCHEMA: Schema = {
       module: 'tests.md',
       label: 'T',
       icon: 'test',
-      diagram: false,
       attributes: {
         result: {
           type: 'enum',
@@ -155,14 +153,13 @@ export const SCHEMA: Schema = {
       module: 'concerns.md',
       label: 'AC',
       icon: 'concern',
-      diagram: false,
       attributes: {
         cost: { type: 'enum', values: ['low', 'medium', 'high'] },
         risk: { type: 'enum', values: ['low', 'medium', 'high'] },
         // The mean of cost and risk unless set by hand: low and high make
         // medium, medium and high make high.
         priority: { type: 'enum', values: ['low', 'medium', 'high'], derive: { mean: ['cost', 'risk'] } },
-        registered: { type: 'date' },
+        registered: { type: 'date', required: true },
       },
     },
     decision: {
@@ -172,10 +169,9 @@ export const SCHEMA: Schema = {
       module: 'decisions.md',
       label: 'AD',
       icon: 'decision',
-      diagram: false,
       attributes: {
         status: { type: 'enum', values: ['proposed', 'accepted', 'rejected', 'superseded'], default: 'proposed' },
-        registered: { type: 'date' },
+        registered: { type: 'date', required: true },
       },
       // The description is a decision story, one sentence in six parts: "In the
       // context, facing the concerns, we decided this and not that, to achieve
