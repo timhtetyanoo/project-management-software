@@ -149,7 +149,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
         )}
       </div>
 
-      <div className="trace-grid" ref={gridRef} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(190px, 1fr))` }}>
+      <div className="trace-grid" ref={gridRef} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(205px, 1fr))` }}>
         <svg className="trace-lines">
           {paths.map((p) => {
             const lit = chain != null && chain.has(p.from) && chain.has(p.to);

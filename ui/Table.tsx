@@ -119,7 +119,9 @@ export function Table({ project, type, items, view, setView, onOpen }: {
 }) {
   const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
   const allColumns = columnsFor(type);
-  const columns = allColumns.filter((c) => !view.hidden.includes(c.key));
+  // A tag column with no tags in it only squeezes the titles.
+  const tagged = project.items.some((i) => i.artifact === type?.key && i.tag);
+  const columns = allColumns.filter((c) => !view.hidden.includes(c.key) && (c.kind !== 'tag' || tagged));
   const grid = columns.map((c) => c.width).join(' ');
 
   const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);

@@ -311,7 +311,7 @@ export function App() {
           onClose={() => { setTradeoffOpen(false); setOpenId(null); }} />
       ) : open ? (
         <Drawer key={open.id} item={open} project={project} edit={edit}
-          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)}
+          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)} onOpenItem={setOpenId}
           onClose={() => setOpenId(null)} />
       ) : null}
 
@@ -512,10 +512,11 @@ function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   );
 }
 
-function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }: {
+function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
   onOpenRelation: (rel: OpenRelation) => void;
   onOpenTradeoff: () => void;
+  onOpenItem: (id: string) => void;
   onClose: () => void;
 }) {
   const artifactDef = project.schema.artifacts[item.artifact];
@@ -605,6 +606,37 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
     }
     return null;
   };
+
+  /** The trace links that point at this item, read the other way — a need's
+   *  requirements, a requirement's tests. They are edited on the item they are
+   *  stored on, so here each is a way to it. */
+  const tracedBy = Object.values(project.schema.traceLinks)
+    .filter((trace) => acceptsTo(trace, item.artifact))
+    .map((trace) => {
+      const from = incoming.filter((l) => l.role === trace.key)
+        .map((l) => project.items.find((i) => i.id === l.from))
+        .filter((i): i is Item => !!i);
+      if (from.length === 0) return null;
+      return (
+        <div className="field" key={`by:${trace.key}`}>
+          <label>
+            {trace.inverse ?? trace.name}
+            {from.length > 1 && <span className="hint"> · {from.length}</span>}
+          </label>
+          <div className="rel-list">
+            {from.map((source) => (
+              <button className="rel-row" key={source.id} onClick={() => onOpenItem(source.id)}
+                title={`Open ${source.id}`}>
+                <span className="rel-mark"><Icon name={iconOf(project, source.artifact)} size={16} /></span>
+                <span className="rel-num">{source.id}</span>
+                <span className="rel-title">{source.title}</span>
+                <span className="rel-go"><Icon name="right" size={15} /></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    });
 
   /** One trace link's editor. */
   const traceField = (trace: TraceLinkDef) => {
@@ -710,7 +742,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
             {tagIssue && <div className="field-error">{tagIssue}</div>}
           </div>
 
-          {artifactDef?.page ? artifactDef.page.map(pageEntry) : (<>
+          {artifactDef?.page ? <>{artifactDef.page.map(pageEntry)}{tracedBy}</> : (<>
           {enums.length > 0 && (
             <div className="grid2">
               {enums.map(([name, def]) => attrField(name, def))}
@@ -718,6 +750,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
           )}
 
           {traceLinks.map((t) => traceField(t))}
+          {tracedBy}
 
           {/* Relations are read here, not made here: a relation is a line
               between two boxes, and you draw it on the diagram.
