@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Item, Project } from '../src/core/types.ts';
-import { chainOf, coveredBy, downstream, traceEdges, traceGraph, type TraceEdge } from '../src/core/trace.ts';
+import { chainOf, coverageGaps, downstream, traceEdges, traceGraph, traceLayout, type TraceEdge } from '../src/core/trace.ts';
 import { APP_KEY } from '../src/core/app.ts';
 import { Icon } from './icons.tsx';
 import { Badge } from './badges.tsx';
@@ -9,7 +9,9 @@ import { problemsByItem } from './Table.tsx';
 /** What is shown is a per-viewer convenience, like a table's sort: kept in the
  *  browser, never in a file. Guarded, since storage can be blocked. */
 const PREFS_KEY = `${APP_KEY}.trace`;
-interface Prefs { columns?: string[]; scope?: string | null }
+/** `hidden` lists what is switched off rather than what is on, so an
+ *  artifact added to the tool later shows up rather than starting hidden. */
+interface Prefs { hidden?: string[]; scope?: string | null }
 function loadPrefs(): Prefs {
   try { return JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Prefs; } catch { return {}; }
 }
@@ -19,23 +21,30 @@ function savePrefs(p: Prefs): void {
 
 interface Path extends TraceEdge { d: string }
 
-/** The traceability view: the chain the definitions declare, one column per
- *  artifact, upstream on the left, with a line for every trace link.
+/** The traceability view: the chain the trace links make, upstream on the
+ *  left, with a line for every link. Each artifact sits one column right of
+ *  what it traces to, so the chain can branch — artifacts equally far along
+ *  share a column, stacked as groups.
  *
  *  Hover a card to light up its chain; click it to focus, and the columns
  *  narrow to that chain until Full view. The chain can be scoped to one item
  *  of the scope artifact — one stakeholder and all that flows from them — and
  *  columns can be hidden, in which case the lines bridge them, dotted. */
 export function Traceability({ project, onOpen }: { project: Project; onOpen: (id: string) => void }) {
-  const { columns: allColumns, scope: scopeArtifact } = project.schema.traceability;
+  const scopeArtifact = project.schema.traceability.scope;
   const artifacts = project.schema.artifacts;
+  const layout = useMemo(() => traceLayout(project.schema), [project.schema]);
+  const inChain = layout.flat();
   const graph = useMemo(() => traceGraph(project), [project]);
   const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
 
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const setPrefs = (next: Prefs) => { setPrefsState(next); savePrefs(next); };
-  const shownColumns = allColumns.filter((c) => (prefs.columns ?? allColumns).includes(c));
-  const shown = useMemo(() => new Set(shownColumns), [shownColumns.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hidden = new Set(prefs.hidden ?? []);
+  const shownArtifacts = inChain.filter((a) => !hidden.has(a));
+  const shown = useMemo(() => new Set(shownArtifacts), [shownArtifacts.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Columns as drawn: hidden artifacts drop out, and a column left empty goes. */
+  const columns = layout.map((col) => col.filter((a) => shown.has(a))).filter((col) => col.length > 0);
 
   const scopeItems = project.items.filter((i) => i.artifact === scopeArtifact);
   // A remembered scope whose item has since been deleted scopes nothing.
@@ -85,20 +94,20 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
   }, [measure, focused, scopeId, shown, project]);
 
   const toggle = (artifact: string) => {
-    const next = shown.has(artifact) ? shownColumns.filter((c) => c !== artifact) : [...shownColumns, artifact];
-    if (next.length === 0) return; // never collapse to nothing
-    setPrefs({ ...prefs, columns: allColumns.filter((c) => next.includes(c)) });
+    if (shown.has(artifact) && shown.size === 1) return; // never collapse to nothing
+    const next = shown.has(artifact) ? [...hidden, artifact] : [...hidden].filter((a) => a !== artifact);
+    setPrefs({ ...prefs, hidden: next });
     setFocusId(null);
   };
 
   /** A card's flag: its own problems first, then a gap in coverage — nothing
-   *  from the next column traces to it. */
+   *  traces to it from an artifact whose link says it should: a need no
+   *  requirement meets, a concern no decision addresses. */
   const warningOf = (item: Item): string | null => {
     const own = problems.get(item.id);
     if (own?.length) return own[0].message;
-    const next = allColumns[allColumns.indexOf(item.artifact) + 1];
-    if (next && !coveredBy(graph, item.id, next)) return `Not covered by any ${artifacts[next].name.toLowerCase()}`;
-    return null;
+    const gap = coverageGaps(project, graph, item)[0];
+    return gap ? `Not covered by any ${artifacts[gap].name.toLowerCase()}` : null;
   };
 
   return (
@@ -128,7 +137,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
         ) : (
           <div className="trace-show">
             <span>Show</span>
-            {allColumns.map((c) => (
+            {inChain.map((c) => (
               <button key={c} className={`trace-chip${shown.has(c) ? ' on' : ''}`} onClick={() => toggle(c)}>
                 <Icon name={artifacts[c].icon} size={13} /> {artifacts[c].plural}
               </button>
@@ -137,7 +146,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
         )}
       </div>
 
-      <div className="trace-grid" ref={gridRef} style={{ gridTemplateColumns: `repeat(${shownColumns.length}, minmax(0, 1fr))` }}>
+      <div className="trace-grid" ref={gridRef} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(190px, 1fr))` }}>
         <svg className="trace-lines">
           {paths.map((p) => {
             const lit = chain != null && chain.has(p.from) && chain.has(p.to);
@@ -148,52 +157,56 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
           })}
         </svg>
 
-        {shownColumns.map((c) => {
-          const list = itemsOf(c);
-          return (
-            <div className="trace-col" key={c}>
-              <div className="trace-col-head">
-                <Icon name={artifacts[c].icon} size={15} />
-                <span>{artifacts[c].plural}</span>
-                <span className="n">{list.length}</span>
-              </div>
-              {list.map((item) => {
-                const warn = warningOf(item);
-                const isFocus = item.id === focused;
-                return (
-                  <div key={item.id}
-                    ref={(el) => { if (el) cards.current.set(item.id, el); else cards.current.delete(item.id); }}
-                    className={`trace-card${isFocus ? ' focus' : ''}${!focused && chain?.has(item.id) ? ' lit' : ''}${!focused && chain && !chain.has(item.id) ? ' dim' : ''}`}
-                    onMouseEnter={focused ? undefined : () => setHover(item.id)}
-                    onMouseLeave={focused ? undefined : () => setHover(null)}
-                    onClick={() => { setHover(null); setFocusId(item.id); }}>
-                    <div className="trace-card-head">
-                      <span className="id">{item.id}</span>
-                      {warn && <span className="warn" title={warn}><Icon name="warn" size={13} /></span>}
-                      <span className="spacer" />
-                      {Object.entries(artifacts[c].attributes)
-                        .filter(([, def]) => def.type === 'enum')
-                        .map(([name, def]) => {
-                          const v = String(item.attributes[name] ?? def.default ?? '');
-                          return v ? <Badge key={name} value={v} /> : null;
-                        })}
-                    </div>
-                    <div className="trace-card-title">{item.title}</div>
-                    {isFocus && (
-                      <>
-                        {item.description && <div className="trace-card-body">{item.description}</div>}
-                        {warn && <div className="trace-card-warn"><Icon name="warn" size={12} /> {warn}</div>}
-                        <button className="trace-open" onClick={(e) => { e.stopPropagation(); onOpen(item.id); }}>
-                          Open {item.id} <Icon name="right" size={13} />
-                        </button>
-                      </>
-                    )}
+        {columns.map((col) => (
+          <div className="trace-col" key={col.join('|')}>
+            {col.map((c) => {
+              const list = itemsOf(c);
+              return (
+                <div className="trace-group" key={c}>
+                  <div className="trace-col-head">
+                    <Icon name={artifacts[c].icon} size={15} />
+                    <span>{artifacts[c].plural}</span>
+                    <span className="n">{list.length}</span>
                   </div>
-                );
-              })}
-            </div>
-          );
-        })}
+                  {list.map((item) => {
+                    const warn = warningOf(item);
+                    const isFocus = item.id === focused;
+                    return (
+                      <div key={item.id}
+                        ref={(el) => { if (el) cards.current.set(item.id, el); else cards.current.delete(item.id); }}
+                        className={`trace-card${isFocus ? ' focus' : ''}${!focused && chain?.has(item.id) ? ' lit' : ''}${!focused && chain && !chain.has(item.id) ? ' dim' : ''}`}
+                        onMouseEnter={focused ? undefined : () => setHover(item.id)}
+                        onMouseLeave={focused ? undefined : () => setHover(null)}
+                        onClick={() => { setHover(null); setFocusId(item.id); }}>
+                        <div className="trace-card-head">
+                          <span className="id">{item.id}</span>
+                          {warn && <span className="warn" title={warn}><Icon name="warn" size={13} /></span>}
+                          <span className="spacer" />
+                          {Object.entries(artifacts[c].attributes)
+                            .filter(([, def]) => def.type === 'enum')
+                            .map(([name, def]) => {
+                              const v = String(item.attributes[name] ?? def.default ?? '');
+                              return v ? <Badge key={name} value={v} /> : null;
+                            })}
+                        </div>
+                        <div className="trace-card-title">{item.title}</div>
+                        {isFocus && (
+                          <>
+                            {item.description && <div className="trace-card-body">{item.description}</div>}
+                            {warn && <div className="trace-card-warn"><Icon name="warn" size={12} /> {warn}</div>}
+                            <button className="trace-open" onClick={(e) => { e.stopPropagation(); onOpen(item.id); }}>
+                              Open {item.id} <Icon name="right" size={13} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );

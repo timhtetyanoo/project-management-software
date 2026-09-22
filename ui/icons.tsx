@@ -59,6 +59,10 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><rect x="4" y="4" width="12" height="12" rx="2.5" /><path d="m7.2 10.2 2 2 3.8-4.2" /></svg>;
     case 'trace':
       return <svg {...p}><circle cx="4.5" cy="10" r="1.8" /><circle cx="15.5" cy="5.5" r="1.8" /><circle cx="15.5" cy="14.5" r="1.8" /><path d="M6.3 10c4 0 5.2-4.5 7.4-4.5M6.3 10c4 0 5.2 4.5 7.4 4.5" /></svg>;
+    case 'concern':
+      return <svg {...p}><path d="M5 17V3.5" /><path d="M5 4h9.5l-2 3.5 2 3.5H5" /></svg>;
+    case 'decision':
+      return <svg {...p}><path d="M10 17v-6.5M10 10.5 5.5 6M10 10.5 14.5 6" /><path d="M5.5 9V6h3M14.5 9V6h-3" /></svg>;
     case 'list':
       return <svg {...p}><path d="M4 6h12M4 10h12M4 14h12" /></svg>;
     case 'diagram':

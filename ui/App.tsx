@@ -5,6 +5,7 @@ import { Info } from './info.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
+import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
@@ -161,7 +162,7 @@ export function App() {
   const project = payload.project;
   const types = Object.values(project.schema.artifacts);
   const type = (artifactKey && project.schema.artifacts[artifactKey]) || types[0];
-  const chain = new Set([project.schema.traceability.scope, ...project.schema.traceability.columns]);
+  const chain = chainArtifacts(project.schema);
   const artifactGroups = [types.filter((t) => chain.has(t.key)), types.filter((t) => !chain.has(t.key))]
     .filter((g) => g.length > 0);
   const all = project.items.filter((i) => i.artifact === type?.key);

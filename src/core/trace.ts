@@ -1,4 +1,4 @@
-import type { Item, Project } from './types.ts';
+import type { Item, Project, Schema } from './types.ts';
 
 // ---------------------------------------------------------------------------
 // The traceability graph: who traces to whom, both ways, as the trace links
@@ -88,8 +88,56 @@ export function traceEdges(g: TraceGraph, shown: ReadonlySet<string>): TraceEdge
   return edges;
 }
 
-/** Whether anything of the given artifact traces to this item — a need no
- *  requirement meets, a requirement no test verifies. */
-export function coveredBy(g: TraceGraph, id: string, artifact: string): boolean {
-  return (g.down.get(id) ?? []).some((d) => g.byId.get(d)?.artifact === artifact);
+/** How the chain is laid out, from the trace links alone. Each artifact sits
+ *  one column right of the furthest artifact it traces to, counting from the
+ *  scope artifact at the root; artifacts equally far along share a column, so
+ *  the chain can branch — tests and concerns both sit one step past
+ *  requirements. The scope artifact itself is the view's filter, not a column.
+ *  Artifacts in a column keep the order the definitions declare them. */
+export function traceLayout(schema: Schema): string[][] {
+  const root = schema.traceability.scope;
+  const upstreamOf = new Map<string, string[]>();
+  for (const link of Object.values(schema.traceLinks)) {
+    for (const from of link.from) {
+      upstreamOf.set(from, [...(upstreamOf.get(from) ?? []), ...link.to]);
+    }
+  }
+  const depth = new Map<string, number>([[root, 0]]);
+  const depthOf = (artifact: string, seen = new Set<string>()): number | null => {
+    if (depth.has(artifact)) return depth.get(artifact)!;
+    if (seen.has(artifact)) return null;
+    seen.add(artifact);
+    const ups = (upstreamOf.get(artifact) ?? []).map((u) => depthOf(u, seen)).filter((d): d is number => d !== null);
+    if (ups.length === 0) return null;
+    const d = 1 + Math.max(...ups);
+    depth.set(artifact, d);
+    return d;
+  };
+  const columns: string[][] = [];
+  for (const key of Object.keys(schema.artifacts)) {
+    const d = depthOf(key);
+    if (!d) continue; // the root, or not in the chain
+    (columns[d - 1] ??= []).push(key);
+  }
+  return columns.filter(Boolean);
+}
+
+/** Every artifact in the chain, the root included. */
+export function chainArtifacts(schema: Schema): Set<string> {
+  return new Set([schema.traceability.scope, ...traceLayout(schema).flat()]);
+}
+
+/** What an item is missing from below: each artifact whose trace link to this
+ *  item's artifact `covers`, and of which nothing traces to it — a need no
+ *  requirement meets, a concern no decision addresses. */
+export function coverageGaps(project: Project, g: TraceGraph, item: Item): string[] {
+  const gaps: string[] = [];
+  for (const link of Object.values(project.schema.traceLinks)) {
+    if (!link.covers || !link.to.includes(item.artifact)) continue;
+    for (const from of link.from) {
+      const covered = (g.down.get(item.id) ?? []).some((d) => g.byId.get(d)?.artifact === from);
+      if (!covered && !gaps.includes(from)) gaps.push(from);
+    }
+  }
+  return gaps;
 }

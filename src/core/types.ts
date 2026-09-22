@@ -88,6 +88,12 @@ export interface TraceLinkDef {
    *  be required: an item with nothing to trace to is a gap in coverage, while
    *  a concept that happens to relate to nothing is just a concept. */
   required: boolean;
+  /** Whether every item it points at should be pointed at by one of these —
+   *  the other end's side of `required`. Every need should be met by a
+   *  requirement, every requirement verified by a test; but not every
+   *  requirement raises an architectural concern, so that link does not ask
+   *  to cover. A target left uncovered is a gap the traceability view flags. */
+  covers: boolean;
 }
 
 /** The multiplicities a relation end may hold, in UML's own order. A closed
@@ -151,10 +157,10 @@ export interface Schema {
   traceLinks: Record<string, TraceLinkDef>;
   /** Within one artifact. */
   relations: Record<string, RelationDef>;
-  /** How the traceability view is laid out: its columns, upstream first, and
-   *  the artifact it can be scoped to. The links between them are the trace
-   *  links; this only says which artifacts to show and in what order. */
-  traceability: { scope: string; columns: string[] };
+  /** The artifact the traceability view can be scoped to: the root of the
+   *  chain. Everything else about the view — which artifacts, in which column —
+   *  follows from the trace links. */
+  traceability: { scope: string };
 }
 
 /** A link as authored, of either kind — the role says which registry it came

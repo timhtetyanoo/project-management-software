@@ -82,8 +82,29 @@ export const SCHEMA: Schema = {
           type: 'enum',
           values: ['unknown', 'pass', 'fail'],
           default: 'unknown',
-          description: 'The latest known outcome. Recorded by hand or from CI; the tool never runs a test.',
         },
+      },
+    },
+    concern: {
+      key: 'concern',
+      name: 'Concern',
+      plural: 'Concerns',
+      module: 'concerns.md',
+      label: 'AC',
+      icon: 'concern',
+      diagram: false,
+      attributes: {},
+    },
+    decision: {
+      key: 'decision',
+      name: 'Decision',
+      plural: 'Decisions',
+      module: 'decisions.md',
+      label: 'AD',
+      icon: 'decision',
+      diagram: false,
+      attributes: {
+        status: { type: 'enum', values: ['proposed', 'accepted', 'superseded'], default: 'proposed' },
       },
     },
   },
@@ -99,6 +120,7 @@ export const SCHEMA: Schema = {
       to: ['stakeholder'],
       cardinality: 'one',
       required: true,
+      covers: false,
     },
     needs: {
       key: 'needs',
@@ -108,6 +130,7 @@ export const SCHEMA: Schema = {
       to: ['need'],
       cardinality: 'many',
       required: true,
+      covers: true,
     },
     verifies: {
       key: 'verifies',
@@ -117,14 +140,36 @@ export const SCHEMA: Schema = {
       to: ['requirement'],
       cardinality: 'many',
       required: true,
+      covers: true,
+    },
+    requirements: {
+      key: 'requirements',
+      name: 'Requirements',
+      inverse: 'Concerns',
+      from: ['concern'],
+      to: ['requirement'],
+      cardinality: 'many',
+      required: true,
+      // Only the requirements that matter to the architecture raise a concern.
+      covers: false,
+    },
+    addresses: {
+      key: 'addresses',
+      name: 'Addresses',
+      inverse: 'Addressed by',
+      from: ['decision'],
+      to: ['concern'],
+      cardinality: 'many',
+      required: true,
+      // A concern no decision addresses is an open architecture question.
+      covers: true,
     },
   },
 
-  // The chain the traceability view lays out left to right, and the artifact
-  // it can be narrowed to — one stakeholder and everything that flows from them.
+  // The root of the traceability chain: the view can be narrowed to one
+  // stakeholder and everything that flows from them.
   traceability: {
     scope: 'stakeholder',
-    columns: ['need', 'requirement', 'test'],
   },
 
   // Within one artifact: the model that artifact describes, drawn on its

@@ -125,17 +125,32 @@ How a requirement is shown to hold. `result` is `unknown` · `pass` · `fail`, t
 latest known outcome, recorded by hand or from CI — the tool never runs a test.
 `verifies` is the trace link to the requirements it covers; one or more, required.
 
-Both are kept deliberately small, to extend as they are used.
+**Concern** (`AC-n`) — `id`, title, `requirements`, description.
+
+An architecture concern: something the design has to answer, raised by one or
+more requirements (`requirements`, required) — "how do we keep the lock log
+consistent across two control rooms?".
+
+**Decision** (`AD-n`) — `id`, title, `status`, `addresses`, description.
+
+A decision taken on one or more concerns (`addresses`, required). `status` is
+`proposed` · `accepted` · `superseded`. The description holds the reasoning.
+
+All are kept deliberately small, to extend as they are used.
 
 ## Traceability
 
-The chain runs stakeholder → need → requirement → test, each link stored on the
-downstream item (a requirement names its needs). The definitions declare which
-artifacts the traceability view shows as columns, upstream first, and which one it
-can be scoped to; the links between them are the trace links, so the view names
-no artifact.
+The chain runs stakeholder → need → requirement, then branches: requirement →
+test, and requirement → concern → decision. Each link is stored on the downstream
+item (a requirement names its needs). The view derives its columns from the trace
+links — an artifact's column is its distance from the scope artifact
+(`traceability.scope`, the stakeholder) — so it names no artifact:
 
-- One column per artifact, a card per item, a line per trace link.
+    Needs → Requirements → Tests     → Decisions
+                           Concerns
+
+- One column per depth, a group per artifact in it, a card per item, a line per
+  trace link.
 - **Hover** a card to light up its chain — all it traces to and all that traces to
   it, not its siblings — and dim the rest.
 - **Click** a card to focus it: the columns narrow to its chain, the card opens
@@ -143,9 +158,10 @@ no artifact.
 - **Stakeholder** scopes the view to one stakeholder and everything downstream.
 - **Show** hides and shows columns. A hidden column is bridged: its lines come out
   the other side dotted, so a need still reaches its tests with requirements off.
-- A card is flagged for its own problems — a missing required link — or when
-  nothing in the next column traces to it: a need no requirement meets, a
-  requirement no test verifies.
+- A card is flagged for its own problems — a missing required link — or for a
+  coverage gap. Only trace links marked `covers` count: a need no requirement
+  meets, a requirement no test verifies, a concern no decision addresses. A
+  requirement that raises no concern is fine, so `requirements` does not cover.
 
 What is shown is remembered in the browser, like a table's sort; nothing about it
 is written to the project.
@@ -277,7 +293,8 @@ registries that are never merged:
 
 - **Trace links** join two artifacts. That is the traceability graph, and a
   missing required one is a gap in coverage. Directed, and the only kind that can
-  be required.
+  be required. One marked `covers` also asks that every upstream item be reached
+  by it.
 - **Relations** join two items of one artifact (`on`). That is the model the
   artifact describes, drawn rather than traced.
 
