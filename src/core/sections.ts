@@ -15,8 +15,7 @@ const HEADING = /^###[ \t]+(.+?)[ \t]*#*[ \t]*$/;
 
 /** The description cut into its sections' texts, one per declared section. */
 export function splitSections(description: string, artifactDef: ArtifactDef): string[] {
-  // A link section holds no text; its title never splits, so it stays empty.
-  const titles = (artifactDef.sections ?? []).map((s) => (s.kind === 'link' ? '\0' : s.title.toLowerCase()));
+  const titles = (artifactDef.sections ?? []).map((s) => s.title.toLowerCase());
   const out = titles.map(() => [] as string[]);
   if (titles.length === 0) return [];
   let at = 0;
@@ -36,7 +35,7 @@ export function splitSections(description: string, artifactDef: ArtifactDef): st
 /** The sections written back as one description. An empty section is left out. */
 export function joinSections(texts: string[], artifactDef: ArtifactDef): string {
   return (artifactDef.sections ?? [])
-    .map((s, i) => (s.kind !== 'link' && texts[i]?.trim() ? `### ${s.title}\n\n${texts[i].trim()}` : ''))
+    .map((s, i) => (texts[i]?.trim() ? `### ${s.title}\n\n${texts[i].trim()}` : ''))
     .filter(Boolean)
     .join('\n\n');
 }
@@ -49,13 +48,14 @@ export function setSection(description: string, artifactDef: ArtifactDef, index:
 }
 
 /** A line or two to show where an item is summarised — a card, a table cell:
- *  its prose sections run together, each after its lead, or the description
- *  as it is. */
+ *  the sections of its first part run together, each after its lead, or the
+ *  description as it is. */
 export function summaryOf(description: string, artifactDef: ArtifactDef | undefined): string {
   if (!artifactDef?.sections?.length) return description;
   const texts = splitSections(description, artifactDef);
+  const first = artifactDef.sections[0].part;
   return (artifactDef.sections ?? [])
-    .map((s, i) => ((s.kind ?? 'text') === 'text' && texts[i] ? `${s.lead ? `${s.lead} ` : ''}${texts[i]}` : ''))
+    .map((s, i) => (s.part === first && texts[i] ? `${s.lead ? `${s.lead} ` : ''}${texts[i]}` : ''))
     .filter(Boolean)
     .join(' ');
 }

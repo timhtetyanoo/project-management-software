@@ -52,7 +52,7 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
     }
 
     for (const [i, text] of splitSections(item.description, artifactDef).entries()) {
-      if (artifactDef.sections?.[i]?.kind !== 'tradeoff') continue;
+      if (!artifactDef.sections?.[i]?.tradeoff) continue;
       const { tradeoff } = readTradeoff(text);
       for (const message of tradeoff ? tradeoffProblems(tradeoff) : []) {
         out.push({ severity: 'warning', ...where, message });

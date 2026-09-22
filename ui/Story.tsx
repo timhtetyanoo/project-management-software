@@ -1,104 +1,82 @@
-import { useState, type ReactNode } from 'react';
-import type { ArtifactDef, Item, Project } from '../src/core/types.ts';
+import { useState } from 'react';
+import type { ArtifactDef, Item } from '../src/core/types.ts';
 import { setSection, splitSections } from '../src/core/sections.ts';
-import { readTradeoff } from '../src/core/tradeoff.ts';
+import { readTradeoff, writeTradeoff } from '../src/core/tradeoff.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { TradeoffSummary } from './Tradeoff.tsx';
 
 type Save = (patch: Record<string, unknown>) => void;
 
-/** An item told as a story — a decision's "In the *context*, facing *concerns*,
- *  we decided *…* and not *…*, to achieve *…*, accepting *…*".
- *
- *  Each part is a card, laid out two by two in reading order, headed by the
- *  words that lead into it, so filling them in is writing the sentence. The
- *  sentence itself is read back above them as it takes shape. A text part is
- *  written when it is left; a link part is the item's trace link, edited in
- *  place; a trade-off part sits under the cards, open on a page of its own. */
-export function Story({ item, project, artifactDef, save, renderLink, onOpenTradeoff }: {
-  item: Item;
-  project: Project;
-  artifactDef: ArtifactDef;
-  save: Save;
-  /** The editor for one of the item's trace links. */
-  renderLink: (key: string) => ReactNode;
-  onOpenTradeoff: () => void;
+/** One section's text, written when it is left. Always re-read from the item
+ *  on the way out, so an edit elsewhere in the description is kept. A section
+ *  that holds a trade-off analysis edits only its prose; the table is kept as
+ *  it is. */
+function SectionText({ item, artifactDef, index, save, rows, placeholder }: {
+  item: Item; artifactDef: ArtifactDef; index: number; save: Save; rows: number; placeholder?: string;
 }) {
-  const sections = artifactDef.sections ?? [];
-  const stored = splitSections(item.description, artifactDef);
-  const [texts, setTexts] = useState(stored);
+  const section = artifactDef.sections![index];
+  const read = (text: string) => (section.tradeoff ? readTradeoff(text).prose : text);
+  const [text, setText] = useState(() => read(splitSections(item.description, artifactDef)[index]));
 
-  const commit = (i: number) => {
-    const current = splitSections(item.description, artifactDef)[i];
-    if (texts[i].trim() !== current) save({ description: setSection(item.description, artifactDef, i, texts[i]) });
-  };
-
-  const parts = sections.map((s, i) => ({ s, i })).filter(({ s }) => s.kind !== 'tradeoff');
-  const tradeoffs = sections.map((s, i) => ({ s, i })).filter(({ s }) => s.kind === 'tradeoff');
-
-  /** What a part says, for the sentence: its text, or the titles it links to. */
-  const said = (i: number): string => {
-    const s = sections[i];
-    if (s.kind === 'link') {
-      const titles = item.links.filter((l) => l.role === s.link)
-        .map((l) => project.items.find((x) => x.id === l.to)?.title.toLowerCase() ?? l.to);
-      return titles.length > 1 ? `${titles.slice(0, -1).join(', ')} and ${titles.at(-1)},` : titles[0] ? `${titles[0]},` : '';
-    }
-    return texts[i].trim().replace(/\s+/g, ' ');
+  const commit = () => {
+    const current = splitSections(item.description, artifactDef)[index];
+    const next = section.tradeoff ? writeTradeoff(text, readTradeoff(current).tradeoff) : text.trim();
+    if (next !== current) save({ description: setSection(item.description, artifactDef, index, next) });
   };
 
   return (
-    <div className="story">
-      <p className="story-read" aria-label="The story so far">
-        {parts.map(({ s, i }) => {
-          const words = said(i);
-          return (
-            <span key={s.title}>
-              {s.lead && <span className="story-lead">{s.lead} </span>}
-              {words ? <span className="story-said">{words}</span> : <span className="story-gap">{s.title.toLowerCase()}</span>}
-              {' '}
-            </span>
-          );
-        })}
-      </p>
+    <textarea value={text} rows={rows} placeholder={placeholder}
+      onChange={(e) => setText(e.target.value)} onBlur={commit} />
+  );
+}
 
+/** Sections edited together under one name, as a story — a decision's
+ *  "In the … facing … we decided … and not … to achieve … accepting …". Small
+ *  boxes two by two in reading order, each under the words that lead into it,
+ *  so filling them in is writing the sentence. */
+export function StoryPart({ item, artifactDef, part, save }: {
+  item: Item; artifactDef: ArtifactDef; part: string; save: Save;
+}) {
+  const sections = (artifactDef.sections ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s.part === part);
+  return (
+    <div className="field">
+      <label>{part}</label>
       <div className="story-grid">
-        {parts.map(({ s, i }) => (
-          <div className="story-card" key={s.title}>
-            <div className="story-card-lead">{s.lead ?? s.title}</div>
-            <div className="story-box">
-              <div className="story-box-title">
-                {s.title}
-                {s.description && <Info text={s.description} />}
-                {s.kind === 'link' && s.link && project.schema.traceLinks[s.link]?.required
-                  && !item.links.some((l) => l.role === s.link) && (
-                  <span className="missing" title="Required, and empty"><Icon name="warn" size={12} /></span>
-                )}
-              </div>
-              {s.kind === 'link' && s.link ? renderLink(s.link) : (
-                <textarea value={texts[i]} placeholder={s.placeholder}
-                  onChange={(e) => setTexts((prev) => prev.map((t, n) => (n === i ? e.target.value : t)))}
-                  onBlur={() => commit(i)} />
-              )}
-            </div>
+        {sections.map(({ s, i }) => (
+          <div className="story-cell" key={s.title}>
+            <span className="story-lead">{s.lead ?? s.title}</span>
+            <SectionText item={item} artifactDef={artifactDef} index={i} save={save} rows={2}
+              placeholder={s.placeholder ?? s.title.toLowerCase()} />
           </div>
         ))}
       </div>
+    </div>
+  );
+}
 
-      {tradeoffs.map(({ s, i }) => {
-        const tradeoff = readTradeoff(stored[i]).tradeoff;
-        return (
-          <div className="story-extra" key={s.title}>
-            {tradeoff ? <TradeoffSummary tradeoff={tradeoff} onOpen={onOpenTradeoff} /> : (
-              <button className="member-add" onClick={onOpenTradeoff}>
-                <Icon name="plus" size={13} /> {s.title}
-                {s.description && <Info text={s.description} />}
-              </button>
-            )}
-          </div>
-        );
-      })}
+/** A section standing alone: a text field under its title, and, where the
+ *  section can hold one, its trade-off analysis — added, or summed up and
+ *  opened on a page of its own. */
+export function SectionField({ item, artifactDef, index, save, onOpenTradeoff }: {
+  item: Item; artifactDef: ArtifactDef; index: number; save: Save; onOpenTradeoff: () => void;
+}) {
+  const section = artifactDef.sections![index];
+  const tradeoff = section.tradeoff
+    ? readTradeoff(splitSections(item.description, artifactDef)[index]).tradeoff
+    : null;
+  return (
+    <div className="field section-field">
+      <label>{section.title}{section.description && <Info text={section.description} />}</label>
+      <SectionText item={item} artifactDef={artifactDef} index={index} save={save} rows={4}
+        placeholder={section.placeholder} />
+      {section.tradeoff && (tradeoff
+        ? <TradeoffSummary tradeoff={tradeoff} onOpen={onOpenTradeoff} />
+        : (
+          <button className="member-add" onClick={onOpenTradeoff}>
+            <Icon name="plus" size={13} /> Trade-off analysis
+          </button>
+        ))}
     </div>
   );
 }

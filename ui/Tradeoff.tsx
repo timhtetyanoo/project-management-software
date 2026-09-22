@@ -11,7 +11,7 @@ import { Confirm } from './confirm.tsx';
 type Save = (patch: Record<string, unknown>) => void;
 
 /** Where an artifact's sections keep their trade-off analysis, if any. */
-const tradeoffIndex = (def: ArtifactDef) => (def.sections ?? []).findIndex((s) => s.kind === 'tradeoff');
+const tradeoffIndex = (def: ArtifactDef) => (def.sections ?? []).findIndex((s) => s.tradeoff);
 
 /** The analysis stored on an item, if it has one. */
 export function tradeoffOf(item: Item, def: ArtifactDef): Tradeoff | null {
@@ -73,7 +73,7 @@ function CellInput({ value, onCommit, className, placeholder, numeric }: {
 
 /** A decision's trade-off analysis: options as columns, criteria as rows,
  *  each criterion weighted and each option scored 1 to 5 against it. Every
- *  change is written straight to the item's trade-off section as a table. */
+ *  change is written straight to the item's trade-off section, after its prose, as a table. */
 export function TradeoffDrawer({ item, artifactDef, save, onBack, onClose }: {
   item: Item; artifactDef: ArtifactDef; save: Save; onBack: () => void; onClose: () => void;
 }) {

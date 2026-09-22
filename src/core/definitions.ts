@@ -105,23 +105,26 @@ export const SCHEMA: Schema = {
       diagram: false,
       attributes: {
         status: { type: 'enum', values: ['proposed', 'accepted', 'superseded'], default: 'proposed' },
+        registered: { type: 'date' },
       },
-      // A decision story, read as one sentence: "In the context, facing the
-      // concerns, we decided this and not that, to achieve these qualities,
-      // accepting these drawbacks."
+      // The description is a decision story, one sentence in six parts: "In the
+      // context, facing the concerns, we decided this and not that, to achieve
+      // these criteria, accepting these drawbacks." The rationale says why,
+      // and can carry a trade-off analysis.
       sections: [
-        { title: 'Context', lead: 'In the', placeholder: 'booking back-end for hotels and flights,' },
-        { title: 'Concerns', kind: 'link', link: 'addresses', lead: 'facing' },
-        { title: 'Decision', lead: 'we decided', placeholder: 'to use events to communicate between the services,' },
-        { title: 'Alternatives', lead: 'and not', placeholder: 'to use a shared database,',
-          description: 'The options considered and not chosen.' },
-        { title: 'Criteria', lead: 'to achieve', placeholder: 'independence between the teams,',
-          description: 'The qualities the decision is meant to bring.' },
-        { title: 'Drawbacks', lead: 'accepting', placeholder: 'the extra complexity of events.',
-          description: 'What the decision costs, and what it rules out.' },
-        { title: 'Trade-off analysis', kind: 'tradeoff',
-          description: 'Optional. Scores the decision and its alternatives against weighted criteria.' },
+        { title: 'Context', part: 'Description', lead: 'In the', placeholder: 'context' },
+        { title: 'Concerns', part: 'Description', lead: 'facing', placeholder: 'concern(s)' },
+        { title: 'Decision', part: 'Description', lead: 'we decided', placeholder: 'decision' },
+        { title: 'Alternatives', part: 'Description', lead: 'and not', placeholder: 'alternatives not chosen' },
+        { title: 'Criteria', part: 'Description', lead: 'to achieve', placeholder: 'criteria' },
+        { title: 'Drawbacks', part: 'Description', lead: 'accepting', placeholder: 'drawbacks of the decision' },
+        {
+          title: 'Rationale',
+          description: 'Why this option over the others. A trade-off analysis can score them against weighted criteria.',
+          tradeoff: true,
+        },
       ],
+      page: ['registered', 'Description', 'source', 'status', 'Rationale'],
     },
   },
 
@@ -169,9 +172,9 @@ export const SCHEMA: Schema = {
       // Only the requirements that matter to the architecture raise a concern.
       covers: false,
     },
-    addresses: {
-      key: 'addresses',
-      name: 'Addresses',
+    source: {
+      key: 'source',
+      name: 'Source',
       inverse: 'Addressed by',
       from: ['decision'],
       to: ['concern'],

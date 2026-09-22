@@ -131,46 +131,49 @@ An architecture concern: something the design has to answer, raised by one or
 more requirements (`requirements`, required) — "how do we keep the lock log
 consistent across two control rooms?".
 
-**Decision** (`AD-n`) — `id`, title, `status`, `addresses`, and a decision story.
+**Decision** (`AD-n`) — title, `registered`, description, `source`, `status`,
+rationale — in that order on its page, as the definitions' `page` lists it.
 
-A decision taken on one or more concerns (`addresses`, required). `status` is
-`proposed` · `accepted` · `superseded`. It is recorded as a decision story, a
-single sentence in six parts:
+A decision taken on one or more concerns: `source` is the trace link to them,
+one or more, required. `status` is `proposed` · `accepted` · `superseded`;
+`registered` is the date it was recorded.
+
+The **description** is a decision story, one sentence in six parts, all plain
+text:
 
 > In the *context*, facing *concerns*, we decided *decision* and not
 > *alternatives*, to achieve *criteria*, accepting *drawbacks*.
 
-The concerns are the `addresses` link; the other parts are `###` sections of the
-description, each written only when it has something in it:
+Its concerns are written in words, beside the `source` link rather than instead
+of it. The **rationale** says why, and can carry a trade-off analysis. Each part
+is a `###` section of the markdown body, written only when it has something in
+it:
 
 ```markdown
 ### Context
 
 level measurement in the chamber and both reaches,
 
-### Decision
+### Rationale
 
-to fit three independent level sensors to each …
-```
+A duplex pair can tell that the sensors disagree but not which is right …
 
-The page lays the parts out as cards in reading order, each under the words
-that lead into it, and reads the sentence back above them. A `###` heading that
-is not one of the parts stays in the part it falls in, so nothing is lost.
-
-A decision can also have a **trade-off analysis**, under `### Trade-off
-analysis`, as a plain table: criteria as rows, options as columns.
-
-```markdown
 | Criterion | Weight | Two-out-of-three | Duplex pair | Single sensor |
 | --- | --: | --: | --: | --: |
 | Safety | 0.5 | 5 | 3 | 1 |
 | Cost | 0.5 | 2 | 4 | 5 |
 ```
 
+The page shows the story as small boxes, two by two in reading order, each under
+the words that lead into it. A `###` heading that is not one of the parts stays
+in the part it falls in, so nothing is lost.
+
+The **trade-off analysis** is the table after the rationale's prose, known by
+its `Criterion` and `Weight` headers: criteria as rows, options as columns.
 Weights are decimals that should add up to 1; each score is 1 to 5, blank while
 not yet scored. An option's total is its weighted score, worked out and never
 written. The check warns when the weights do not add up or a score is out of
-range. The parts an artifact has are declared in the definitions (`sections`),
+range. Which parts an artifact has is declared in the definitions (`sections`),
 so this is the decision's format rather than something the page knows about.
 
 All are kept deliberately small, to extend as they are used.
@@ -197,7 +200,7 @@ links — an artifact's column is its distance from the scope artifact
   the other side dotted, so a need still reaches its tests with requirements off.
 - A card is flagged for its own problems — a missing required link — or for a
   coverage gap. Only trace links marked `covers` count: a need no requirement
-  meets, a requirement no test verifies, a concern no decision addresses. A
+  meets, a requirement no test verifies, a concern no decision addresses (`source`). A
   requirement that raises no concern is fine, so `requirements` does not cover.
 
 What is shown is remembered in the browser, like a table's sort; nothing about it

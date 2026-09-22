@@ -41,24 +41,22 @@ export interface AttributeDef {
   description?: string;
 }
 
-/** A part of an item, edited on its own and read in order — a decision's
- *  story: "In the *context*, facing *concerns*, we decided *…*". Text parts are
- *  written as `###` headings in the description, so the file stays plain
- *  markdown. */
+/** A part of an item's description with a heading of its own — a decision's
+ *  Context or Rationale. Written as a `###` heading in the description, so the
+ *  file stays plain markdown. */
 export interface SectionDef {
   title: string;
-  /** `text` (the default) is prose. `link` shows one of the item's trace links
-   *  in its place in the story instead, and writes nothing to the description.
-   *  `tradeoff` holds a trade-off analysis: see tradeoff.ts. */
-  kind?: 'text' | 'link' | 'tradeoff';
-  /** For `link`: the trace link's key. */
-  link?: string;
-  /** The words that lead into it when the parts are read as one sentence. */
+  /** Sections that are edited together under one name — a decision's story is
+   *  six of them under "Description". Without one, a section stands alone. */
+  part?: string;
+  /** The words that lead into it when its part is read as one sentence. */
   lead?: string;
-  /** Shown in the empty field, as an example of what goes there. */
+  /** Shown in the empty field. */
   placeholder?: string;
   /** What belongs in it, shown behind an (i). */
   description?: string;
+  /** Whether it can also hold a trade-off analysis: see tradeoff.ts. */
+  tradeoff?: boolean;
 }
 
 export interface ArtifactDef {
@@ -74,6 +72,9 @@ export interface ArtifactDef {
   attributes: Record<string, AttributeDef>;
   /** Headed parts the description is edited in. None: one free description. */
   sections?: SectionDef[];
+  /** The order of the item's page after its title: attribute names, trace link
+   *  keys, section titles and parts. Without one, the page's own order. */
+  page?: string[];
 }
 
 /** Two kinds of link, kept apart on purpose.

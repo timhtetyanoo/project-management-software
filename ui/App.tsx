@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
+import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { Confirm } from './confirm.tsx';
 import { TradeoffDrawer } from './Tradeoff.tsx';
-import { Story } from './Story.tsx';
+import { SectionField, StoryPart } from './Story.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
@@ -540,12 +540,53 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
   /** Computed on load: every link that points *at* this item. */
   const incoming = project.incoming[item.id] ?? [];
 
-  /** Trace links the item's story shows in place, so not among the fields. */
-  const storyLinks = new Set((artifactDef?.sections ?? []).filter((x) => x.kind === 'link').map((x) => x.link));
+  /** One attribute's field, by its type. */
+  const attrField = (name: string, def: AttributeDef) => {
+    const missing = def.required && !item.attributes[name] && def.default === undefined;
+    const set = (value: unknown) => save({ attributes: { [name]: value } });
+    return (
+      <div className="field" key={name}>
+        <FieldLabel missing={def.type !== 'members' && missing} info={def.description}>{name}</FieldLabel>
+        {def.type === 'enum' ? (
+          <select value={String(item.attributes[name] ?? def.default ?? '')} onChange={(e) => set(e.target.value)}>
+            {(def.values ?? []).map((v) => (
+              <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)}</option>
+            ))}
+          </select>
+        ) : def.type === 'date' ? (
+          <input type="date" value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
+        ) : def.type === 'members' ? (
+          <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
+            onCommit={(list) => set(membersValue(list))} />
+        ) : (
+          <input value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
+        )}
+      </div>
+    );
+  };
 
-  /** One trace link's editor. `bare` leaves off its label, for a place that
-   *  already names it — a part of the item's story. */
-  const traceField = (trace: TraceLinkDef, bare = false) => {
+  /** The page as the definitions lay it out, for an artifact that says: each
+   *  entry is an attribute, a trace link, a part of the description, or one
+   *  section of it. */
+  const pageEntry = (entry: string) => {
+    const attr = artifactDef?.attributes[entry];
+    if (attr) return attrField(entry, attr);
+    const trace = project.schema.traceLinks[entry];
+    if (trace && acceptsFrom(trace, item.artifact)) return traceField(trace);
+    const sections = artifactDef?.sections ?? [];
+    if (artifactDef && sections.some((x) => x.part === entry)) {
+      return <StoryPart key={entry} item={item} artifactDef={artifactDef} part={entry} save={save} />;
+    }
+    const index = sections.findIndex((x) => x.title === entry);
+    if (artifactDef && index >= 0) {
+      return <SectionField key={entry} item={item} artifactDef={artifactDef} index={index} save={save}
+        onOpenTradeoff={onOpenTradeoff} />;
+    }
+    return null;
+  };
+
+  /** One trace link's editor. */
+  const traceField = (trace: TraceLinkDef) => {
     const mine = yamlLinks.filter((l) => l.role === trace.key);
     const candidates = project.items.filter((c) => acceptsTo(trace, c.artifact));
     if (trace.cardinality === 'one') {
@@ -553,7 +594,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
       // item. Nothing to list, nothing to open.
       return (
         <div className="field" key={trace.key}>
-          {!bare && <FieldLabel missing={trace.required && !mine[0]}>{trace.name}</FieldLabel>}
+          <FieldLabel missing={trace.required && !mine[0]}>{trace.name}</FieldLabel>
           <select value={mine[0]?.to ?? ''}
             onChange={(e) => {
               if (mine[0]) void edit({ op: 'unlink', from: item.id, role: trace.key, to: mine[0].to });
@@ -569,12 +610,10 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
     const open = candidates.filter((c) => !taken.has(c.id));
     return (
       <div className="field" key={trace.key}>
-        {!bare && (
-          <FieldLabel missing={trace.required && mine.length === 0}>
-            {trace.name}
-            {mine.length > 1 && <span className="hint"> · {mine.length}</span>}
-          </FieldLabel>
-        )}
+        <FieldLabel missing={trace.required && mine.length === 0}>
+          {trace.name}
+          {mine.length > 1 && <span className="hint"> · {mine.length}</span>}
+        </FieldLabel>
         {mine.length > 0 && (
           <div className="rel-list">
             {mine.map((l) => {
@@ -611,7 +650,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div className={`drawer${artifactDef?.sections?.length ? ' wide' : ''}`}>
+      <div className="drawer">
         <div className="head">
           <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(project, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>
@@ -634,6 +673,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title !== item.title && save({ title })} />
 
+          {artifactDef?.page ? artifactDef.page.map(pageEntry) : (<>
           {enums.length > 0 && (
             <div className="grid2">
               {enums.map(([name, def]) => (
@@ -650,7 +690,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
             </div>
           )}
 
-          {traceLinks.filter((t) => !storyLinks.has(t.key)).map((t) => traceField(t))}
+          {traceLinks.map((t) => traceField(t))}
 
           {/* Relations are read here, not made here: a relation is a line
               between two boxes, and you draw it on the diagram.
@@ -747,18 +787,13 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
             </div>
           ))}
 
-          {artifactDef?.sections?.length ? (
-            <Story item={item} project={project} artifactDef={artifactDef} save={save}
-              renderLink={(key) => project.schema.traceLinks[key] && traceField(project.schema.traceLinks[key], true)}
-              onOpenTradeoff={onOpenTradeoff} />
-          ) : (
-            <div className="field">
-              <label>Description</label>
-              <textarea value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                onBlur={() => description !== item.description && save({ description })} />
-            </div>
-          )}
+          <div className="field">
+            <label>Description</label>
+            <textarea value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              onBlur={() => description !== item.description && save({ description })} />
+          </div>
+          </>)}
 
         </div>
       </div>
