@@ -70,6 +70,8 @@ On an emergency stop, the paddles shall close and the gates hold where they are.
 ```yaml
 id: R-6
 tag: cycle-time
+type: non-functional
+quality: performance efficiency
 status: draft
 priority: should
 needs:

@@ -1,5 +1,5 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
-import { hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
+import { applies, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
 import { readTradeoff, tradeoffProblems } from './tradeoff.ts';
@@ -36,6 +36,12 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
           out.push({ severity: 'error', ...where, message: `Missing required attribute "${name}".` });
         }
         continue;
+      }
+      if (!applies(def, item.attributes, artifactDef)) {
+        out.push({
+          severity: 'warning', ...where,
+          message: `"${name}" is set, but only applies when ${def.when!.attribute} is ${def.when!.is}.`,
+        });
       }
       if (def.type === 'enum' && def.values && !def.values.includes(String(value))) {
         out.push({

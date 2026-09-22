@@ -44,6 +44,20 @@ export interface AttributeDef {
    *  up, and picks the value at that position here. A written value
    *  overrides it. */
   derive?: { mean: string[] };
+  /** Only asked for when another attribute has a given value — a
+   *  requirement's quality only once it is non-functional. */
+  when?: { attribute: string; is: string };
+  /** A guide to an enum's values, opened from beside the field: its title, and
+   *  what each value means with the parts it covers. */
+  guide?: { title: string; intro?: string; values: Record<string, { description: string; covers?: string[]; formerly?: string }> };
+  /** Whether it shows as a badge on traceability cards. On unless said. */
+  onCards?: boolean;
+}
+
+/** Whether an attribute applies to an item, given its `when`. */
+export function applies(def: AttributeDef, attributes: Record<string, unknown>, artifactDef: ArtifactDef): boolean {
+  if (!def.when) return true;
+  return String(attributeValue(attributes, def.when.attribute, artifactDef) ?? '') === def.when.is;
 }
 
 /** An attribute's value as shown: what is written, else what it works out

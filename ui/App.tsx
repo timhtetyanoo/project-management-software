@@ -3,6 +3,7 @@ import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link,
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { Confirm } from './confirm.tsx';
+import { Guide } from './guide.tsx';
 import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
@@ -12,7 +13,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { applies, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
@@ -524,6 +525,8 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   const [title, setTitle] = useState(item.title);
   const [tag, setTag] = useState(item.tag);
   const [tagIssue, setTagIssue] = useState<string | null>(null);
+  /** The attribute whose guide is open, if any. */
+  const [guideFor, setGuideFor] = useState<string | null>(null);
   const [description, setDescription] = useState(item.description);
   const [confirming, setConfirming] = useState(false);
   /** Wider while a story is open for editing, so its boxes have room. */
@@ -558,16 +561,25 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
   /** One attribute's field, by its type. */
   const attrField = (name: string, def: AttributeDef) => {
+    if (artifactDef && !applies(def, item.attributes, artifactDef)) return null;
     const missing = def.required && !item.attributes[name] && def.default === undefined;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (
       <div className="field" key={name}>
-        <FieldLabel missing={def.type !== 'members' && missing} info={def.description}>{name}</FieldLabel>
+        <FieldLabel missing={def.type !== 'members' && missing} info={def.description}>
+          {name}
+          {def.guide && (
+            <button className="guide-open" onClick={() => setGuideFor(name)}>
+              <Icon name="book" size={12} /> Guide
+            </button>
+          )}
+        </FieldLabel>
         {def.type === 'enum' ? (
           // A derived field offers "Auto", what it works out to, above the
           // values that override it; choosing Auto clears the override.
           <select value={String(item.attributes[name] ?? (def.derive ? '' : def.default) ?? '')}
             onChange={(e) => set(e.target.value)}>
+            {!def.derive && def.default === undefined && <option value="">—</option>}
             {def.derive && (() => {
               const auto = artifactDef && derivedValue(item.attributes, def, artifactDef);
               return <option value="">{auto ? `Auto (${cap(auto)})` : 'Auto'}</option>;
@@ -857,6 +869,12 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
         </div>
       </div>
+
+      {guideFor && artifactDef?.attributes[guideFor] && (
+        <Guide def={artifactDef.attributes[guideFor]} current={String(item.attributes[guideFor] ?? '')}
+          onPick={(value) => save({ attributes: { [guideFor]: value } })}
+          onClose={() => setGuideFor(null)} />
+      )}
 
       {confirming && (
         <Confirm verb="Delete"

@@ -931,3 +931,29 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .row .tag { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field input.invalid { border-color: var(--bad); }
 .field-error { margin-top: 5px; font: 400 12px var(--sans); color: var(--bad); }
+
+/* A guide to an enum's values: what each means, with the parts it covers. */
+.guide-open {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 1px 6px;
+  border-radius: 5px; font: 500 10.5px var(--sans); letter-spacing: 0; text-transform: none;
+  color: var(--sub); background: rgba(var(--line), 0.06); cursor: pointer; vertical-align: 1px;
+}
+.guide-open:hover { color: var(--ink); background: rgba(var(--line), 0.1); }
+.modal.guide { z-index: 51; width: 620px; }
+.guide-title { margin: 2px 0 6px; font: 600 16px var(--sans); color: var(--ink); }
+.guide-intro { margin: 0 0 14px; font: 400 13px/1.55 var(--sans); color: var(--sub); }
+.guide-entry { padding: 11px 12px; border-radius: 9px; border: 1px solid rgba(var(--line), 0.08); margin-bottom: 8px; }
+.guide-entry.on { border-color: rgba(var(--line), 0.3); background: var(--surface2); }
+.guide-entry-head { display: flex; align-items: baseline; gap: 8px; }
+.guide-entry-head .spacer { flex: 1; }
+.guide-name { font: 600 13.5px var(--sans); color: var(--ink); }
+.guide-formerly { font: 400 11.5px var(--sans); color: var(--ter); font-style: italic; }
+.guide-desc { margin: 4px 0 7px; font: 400 12.5px/1.5 var(--sans); color: var(--sub); }
+.guide-covers { display: flex; flex-wrap: wrap; gap: 4px; }
+.guide-chip { padding: 2px 7px; border-radius: 5px; background: rgba(var(--line), 0.06); font: 400 11px var(--sans); color: var(--sub); }
+.guide-pick {
+  padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(var(--line), 0.14);
+  font: 500 11.5px var(--sans); color: var(--sub); cursor: pointer;
+}
+.guide-pick:hover { color: var(--ink); background: rgba(var(--line), 0.05); }
+.guide-entry.on .guide-pick { color: var(--ink); border-color: rgba(var(--line), 0.3); }

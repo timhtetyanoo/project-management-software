@@ -17,7 +17,7 @@ export type { AppConfig } from './config.ts';
 export type { DirEntry, Listing } from './browse.ts';
 export type { Layout, NodeBox } from './layout.ts';
 export type { DiagramView } from './views.ts';
-export { TAG_PATTERN, tagProblem, attributeValue, derivedValue, hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from './types.ts';
+export { applies, TAG_PATTERN, tagProblem, attributeValue, derivedValue, hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from './types.ts';
 export type * from './types.ts';
 export { autoLayout } from './autolayout.ts';
 export { traceGraph, upstream, downstream, chainOf, traceEdges, traceLayout, chainArtifacts, coverageGaps } from './trace.ts';

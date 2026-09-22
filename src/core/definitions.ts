@@ -8,6 +8,49 @@ import type { RelationDef, Schema, TraceLinkDef } from './types.ts';
  *  Declared as data, and read that way: the checks, the files and the screens
  *  all take their rules from here and never name an artifact themselves, so a
  *  new artifact or relation is an edit to this file and nothing else. */
+/** The nine product quality characteristics of ISO/IEC 25010:2023, each with
+ *  the sub-characteristics it covers. Written in our own words. */
+const ISO_25010: Record<string, { description: string; covers: string[]; formerly?: string }> = {
+  'functional suitability': {
+    description: 'Does the system provide the functions its users need, and are the results right?',
+    covers: ['completeness', 'correctness', 'appropriateness'],
+  },
+  'performance efficiency': {
+    description: 'How fast it responds and how much it can handle for the resources it uses.',
+    covers: ['time behaviour', 'resource utilisation', 'capacity'],
+  },
+  compatibility: {
+    description: 'How well it shares an environment with other systems and exchanges information with them.',
+    covers: ['co-existence', 'interoperability'],
+  },
+  'interaction capability': {
+    description: 'How easily and effectively people can learn and use it.',
+    covers: ['appropriateness recognisability', 'learnability', 'operability', 'user error protection', 'user engagement', 'inclusivity', 'user assistance', 'self-descriptiveness'],
+    formerly: 'usability',
+  },
+  reliability: {
+    description: 'Whether it keeps working as intended over time, and recovers when something goes wrong.',
+    covers: ['faultlessness', 'availability', 'fault tolerance', 'recoverability'],
+  },
+  security: {
+    description: 'Protection of information and data, so people and systems only get the access they are allowed.',
+    covers: ['confidentiality', 'integrity', 'non-repudiation', 'accountability', 'authenticity', 'resistance'],
+  },
+  maintainability: {
+    description: 'How easily it can be understood, changed, corrected and tested.',
+    covers: ['modularity', 'reusability', 'analysability', 'modifiability', 'testability'],
+  },
+  flexibility: {
+    description: 'How easily it can be adapted to new environments, scaled, installed or replaced.',
+    covers: ['adaptability', 'scalability', 'installability', 'replaceability'],
+    formerly: 'portability',
+  },
+  safety: {
+    description: 'Avoiding states in which people, property or the environment are put at risk.',
+    covers: ['operational constraint', 'risk identification', 'fail safe', 'hazard warning', 'safe integration'],
+  },
+};
+
 export const SCHEMA: Schema = {
   artifacts: {
     stakeholder: {
@@ -65,6 +108,18 @@ export const SCHEMA: Schema = {
       icon: 'requirement',
       diagram: false,
       attributes: {
+        type: { type: 'enum', values: ['functional', 'non-functional'], default: 'functional', onCards: false },
+        quality: {
+          type: 'enum',
+          values: Object.keys(ISO_25010),
+          when: { attribute: 'type', is: 'non-functional' },
+          onCards: false,
+          guide: {
+            title: 'ISO/IEC 25010 quality characteristics',
+            intro: 'The product quality model of ISO/IEC 25010:2023. A non-functional requirement says how well the system does something rather than what it does; each characteristic is one kind of "how well".',
+            values: ISO_25010,
+          },
+        },
         status: { type: 'enum', values: ['draft', 'reviewed', 'approved', 'deprecated'], default: 'draft' },
         priority: { type: 'enum', values: ['must', 'should', 'could', 'wont'], default: 'should' },
         registered: { type: 'date' },

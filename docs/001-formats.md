@@ -113,11 +113,18 @@ Concepts are declared `diagram: true`, which is what gives them a List/Diagram
 switch. The diagram draws each concept as a UML-style class box — a ruled name
 compartment over a description compartment — on a snapped grid.
 
-**Requirement** — `id`, title, `status`, `priority`, `registered`, `expires`,
-`needs`, description.
+**Requirement** — `id`, title, `type`, `quality`, `status`, `priority`,
+`registered`, `expires`, `needs`, description.
 
-What the system shall do. `status`, `priority`, `registered` and `expires` are as
-for a need. `needs` is
+What the system shall do. `type` is `functional` (the default: what it does) or
+`non-functional` (how well it does it). A non-functional requirement can name the
+`quality` it is about — one of the nine product quality characteristics of
+ISO/IEC 25010:2023: functional suitability, performance efficiency,
+compatibility, interaction capability, reliability, security, maintainability,
+flexibility, safety. It is optional, only offered once the type is
+non-functional, and a **Guide** beside the field explains each characteristic
+and what it covers. `status`, `priority`, `registered` and `expires` are as for a
+need. `needs` is
 the trace link to the needs it meets — one or more, and required: a requirement
 that meets no need is a defect worth reporting.
 
