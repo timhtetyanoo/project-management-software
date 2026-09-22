@@ -1,6 +1,8 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
 import { hasMultiplicity, isMultiplicity, MULTIPLICITIES } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
+import { splitSections } from './sections.ts';
+import { readTradeoff, tradeoffProblems } from './tradeoff.ts';
 
 /** Validate items against the project's schema. Everything here is a schema
  *  rule — no artifact or link role is named. */
@@ -46,6 +48,14 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       }
       if (def.type === 'members' && (value === null || typeof value !== 'object' || Array.isArray(value))) {
         out.push({ severity: 'error', ...where, message: `"${name}" should be a list of names, each with an optional type — like "length: metres".` });
+      }
+    }
+
+    for (const [i, text] of splitSections(item.description, artifactDef).entries()) {
+      if (artifactDef.sections?.[i]?.kind !== 'tradeoff') continue;
+      const { tradeoff } = readTradeoff(text);
+      for (const message of tradeoff ? tradeoffProblems(tradeoff) : []) {
+        out.push({ severity: 'warning', ...where, message });
       }
     }
 

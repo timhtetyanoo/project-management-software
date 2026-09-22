@@ -41,6 +41,26 @@ export interface AttributeDef {
   description?: string;
 }
 
+/** A part of an item, edited on its own and read in order — a decision's
+ *  story: "In the *context*, facing *concerns*, we decided *…*". Text parts are
+ *  written as `###` headings in the description, so the file stays plain
+ *  markdown. */
+export interface SectionDef {
+  title: string;
+  /** `text` (the default) is prose. `link` shows one of the item's trace links
+   *  in its place in the story instead, and writes nothing to the description.
+   *  `tradeoff` holds a trade-off analysis: see tradeoff.ts. */
+  kind?: 'text' | 'link' | 'tradeoff';
+  /** For `link`: the trace link's key. */
+  link?: string;
+  /** The words that lead into it when the parts are read as one sentence. */
+  lead?: string;
+  /** Shown in the empty field, as an example of what goes there. */
+  placeholder?: string;
+  /** What belongs in it, shown behind an (i). */
+  description?: string;
+}
+
 export interface ArtifactDef {
   key: string;
   name: string;
@@ -52,6 +72,8 @@ export interface ArtifactDef {
   /** Whether this artifact can be laid out on a canvas as well as listed. */
   diagram: boolean;
   attributes: Record<string, AttributeDef>;
+  /** Headed parts the description is edited in. None: one free description. */
+  sections?: SectionDef[];
 }
 
 /** Two kinds of link, kept apart on purpose.

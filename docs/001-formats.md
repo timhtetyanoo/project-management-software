@@ -131,10 +131,47 @@ An architecture concern: something the design has to answer, raised by one or
 more requirements (`requirements`, required) — "how do we keep the lock log
 consistent across two control rooms?".
 
-**Decision** (`AD-n`) — `id`, title, `status`, `addresses`, description.
+**Decision** (`AD-n`) — `id`, title, `status`, `addresses`, and a decision story.
 
 A decision taken on one or more concerns (`addresses`, required). `status` is
-`proposed` · `accepted` · `superseded`. The description holds the reasoning.
+`proposed` · `accepted` · `superseded`. It is recorded as a decision story, a
+single sentence in six parts:
+
+> In the *context*, facing *concerns*, we decided *decision* and not
+> *alternatives*, to achieve *criteria*, accepting *drawbacks*.
+
+The concerns are the `addresses` link; the other parts are `###` sections of the
+description, each written only when it has something in it:
+
+```markdown
+### Context
+
+level measurement in the chamber and both reaches,
+
+### Decision
+
+to fit three independent level sensors to each …
+```
+
+The page lays the parts out as cards in reading order, each under the words
+that lead into it, and reads the sentence back above them. A `###` heading that
+is not one of the parts stays in the part it falls in, so nothing is lost.
+
+A decision can also have a **trade-off analysis**, under `### Trade-off
+analysis`, as a plain table: criteria as rows, options as columns.
+
+```markdown
+| Criterion | Weight | Two-out-of-three | Duplex pair | Single sensor |
+| --- | --: | --: | --: | --: |
+| Safety | 0.5 | 5 | 3 | 1 |
+| Cost | 0.5 | 2 | 4 | 5 |
+```
+
+Weights are decimals that should add up to 1; each score is 1 to 5, blank while
+not yet scored. An option's total is its weighted score, worked out and never
+written. The check warns when the weights do not add up or a score is out of
+range. The parts an artifact has are declared in the definitions (`sections`),
+so this is the decision's format rather than something the page knows about.
 
 All are kept deliberately small, to extend as they are used.
 

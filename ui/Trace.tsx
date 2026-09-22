@@ -5,6 +5,7 @@ import { APP_KEY } from '../src/core/app.ts';
 import { Icon } from './icons.tsx';
 import { Badge } from './badges.tsx';
 import { problemsByItem } from './Table.tsx';
+import { summaryOf } from '../src/core/sections.ts';
 
 /** What is shown is a per-viewer convenience, like a table's sort: kept in the
  *  browser, never in a file. Guarded, since storage can be blocked. */
@@ -37,6 +38,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
   const inChain = layout.flat();
   const graph = useMemo(() => traceGraph(project), [project]);
   const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
+  const summary = (item: Item) => summaryOf(item.description, artifacts[item.artifact]);
 
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const setPrefs = (next: Prefs) => { setPrefsState(next); savePrefs(next); };
@@ -192,7 +194,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
                         <div className="trace-card-title">{item.title}</div>
                         {isFocus && (
                           <>
-                            {item.description && <div className="trace-card-body">{item.description}</div>}
+                            {summary(item) && <div className="trace-card-body">{summary(item)}</div>}
                             {warn && <div className="trace-card-warn"><Icon name="warn" size={12} /> {warn}</div>}
                             <button className="trace-open" onClick={(e) => { e.stopPropagation(); onOpen(item.id); }}>
                               Open {item.id} <Icon name="right" size={13} />

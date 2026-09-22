@@ -1,7 +1,10 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
-import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project } from '../src/core/types.ts';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import type { ArtifactDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
+import { Confirm } from './confirm.tsx';
+import { TradeoffDrawer } from './Tradeoff.tsx';
+import { Story } from './Story.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
@@ -81,6 +84,12 @@ export function App() {
    *  ends and its role, because that triple is what a relation *is* — there is
    *  no relation record to carry an id of its own. */
   const [openRel, setOpenRel] = useState<OpenRelation | null>(null);
+  /** The open item's trade-off analysis, on a page of its own over it. */
+  const [tradeoffOpen, setTradeoffOpen] = useState(false);
+  const tradeoffRef = useRef(false);
+  tradeoffRef.current = tradeoffOpen;
+  // It belongs to the item it was opened on.
+  useEffect(() => { setTradeoffOpen(false); }, [openId]);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
@@ -134,6 +143,7 @@ export function App() {
       if (e.key !== 'Escape') return;
       // Escape unstacks one level: out of a relation back to the item it came
       // from, and only then out of the item.
+      if (tradeoffRef.current) { setTradeoffOpen(false); return; }
       setOpenRel((rel) => { if (!rel) setOpenId(null); return null; });
     };
     window.addEventListener('keydown', onKey);
@@ -292,9 +302,15 @@ export function App() {
           onOpenItem={(id) => { setOpenRel(null); setOpenId(id); }}
           onBack={open ? () => setOpenRel(null) : undefined}
           onClose={() => { setOpenRel(null); setOpenId(null); }} />
+      ) : open && tradeoffOpen && project.schema.artifacts[open.artifact] ? (
+        <TradeoffDrawer key={`${open.id}/tradeoff`} item={open} artifactDef={project.schema.artifacts[open.artifact]}
+          save={(patch) => void edit({ op: 'update', id: open.id, patch })}
+          onBack={() => setTradeoffOpen(false)}
+          onClose={() => { setTradeoffOpen(false); setOpenId(null); }} />
       ) : open ? (
         <Drawer key={open.id} item={open} project={project} edit={edit}
-          onOpenRelation={setOpenRel} onClose={() => setOpenId(null)} />
+          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)}
+          onClose={() => setOpenId(null)} />
       ) : null}
 
       {picker === 'menu' && (
@@ -375,36 +391,6 @@ function MembersEditor({ value, onCommit }: { value: Member[]; onCommit: (list: 
         <Icon name="plus" size={13} /> Add attribute
       </button>
     </div>
-  );
-}
-
-/** Asking before something irreversible. The page draws it rather than calling
- *  `confirm()`, which is not available in every browser this runs in — and when
- *  it is missing it returns false rather than failing, so every delete behind
- *  one silently did nothing. */
-function Confirm({ verb, question, onCancel, onConfirm }: {
-  verb: string; question: string; onCancel: () => void; onConfirm: () => void;
-}) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopImmediatePropagation(); onCancel(); }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onCancel]);
-
-  return (
-    <>
-      <div className="scrim over" onClick={onCancel} />
-      <div className="modal confirm">
-        <div className="modal-body">{question}</div>
-        <div className="modal-foot">
-          <span className="modal-hint" />
-          <button onClick={onCancel}>Cancel</button>
-          <button className="primary bad" autoFocus onClick={onConfirm}>{verb}</button>
-        </div>
-      </div>
-    </>
   );
 }
 
@@ -524,9 +510,10 @@ function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   );
 }
 
-function Drawer({ item, project, edit, onOpenRelation, onClose }: {
+function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
   onOpenRelation: (rel: OpenRelation) => void;
+  onOpenTradeoff: () => void;
   onClose: () => void;
 }) {
   const artifactDef = project.schema.artifacts[item.artifact];
@@ -553,10 +540,78 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
   /** Computed on load: every link that points *at* this item. */
   const incoming = project.incoming[item.id] ?? [];
 
+  /** Trace links the item's story shows in place, so not among the fields. */
+  const storyLinks = new Set((artifactDef?.sections ?? []).filter((x) => x.kind === 'link').map((x) => x.link));
+
+  /** One trace link's editor. `bare` leaves off its label, for a place that
+   *  already names it — a part of the item's story. */
+  const traceField = (trace: TraceLinkDef, bare = false) => {
+    const mine = yamlLinks.filter((l) => l.role === trace.key);
+    const candidates = project.items.filter((c) => acceptsTo(trace, c.artifact));
+    if (trace.cardinality === 'one') {
+      // One target: a plain field, the same as any other field on the
+      // item. Nothing to list, nothing to open.
+      return (
+        <div className="field" key={trace.key}>
+          {!bare && <FieldLabel missing={trace.required && !mine[0]}>{trace.name}</FieldLabel>}
+          <select value={mine[0]?.to ?? ''}
+            onChange={(e) => {
+              if (mine[0]) void edit({ op: 'unlink', from: item.id, role: trace.key, to: mine[0].to });
+              if (e.target.value) void edit({ op: 'link', from: item.id, role: trace.key, to: e.target.value });
+            }}>
+            <option value="">— none —</option>
+            {candidates.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+        </div>
+      );
+    }
+    const taken = new Set(mine.map((l) => l.to));
+    const open = candidates.filter((c) => !taken.has(c.id));
+    return (
+      <div className="field" key={trace.key}>
+        {!bare && (
+          <FieldLabel missing={trace.required && mine.length === 0}>
+            {trace.name}
+            {mine.length > 1 && <span className="hint"> · {mine.length}</span>}
+          </FieldLabel>
+        )}
+        {mine.length > 0 && (
+          <div className="rel-list">
+            {mine.map((l) => {
+              const target = project.items.find((c) => c.id === l.to);
+              return (
+                <div className="rel-row static" key={l.to}>
+                  <span className="rel-mark">
+                    <Icon name={iconOf(project, target?.artifact)} size={16} />
+                  </span>
+                  <span className="rel-num">{target?.id ?? '—'}</span>
+                  <span className="rel-title">{target?.title ?? l.to}</span>
+                  <button className="iconbtn" title={`Remove this ${trace.name.toLowerCase()}`}
+                    onClick={() => void edit({ op: 'unlink', from: item.id, role: trace.key, to: l.to })}>
+                    <Icon name="close" size={13} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <select className="rel-add" value="" disabled={open.length === 0}
+          onChange={(e) => e.target.value && void edit({
+            op: 'link', from: item.id, role: trace.key, to: e.target.value,
+          })}>
+          <option value="">
+            {open.length === 0 ? 'Nothing left to add' : `Add ${(project.schema.artifacts[trace.to[0]]?.name ?? trace.name).toLowerCase()}…`}
+          </option>
+          {open.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
+        </select>
+      </div>
+    );
+  };
+
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div className="drawer">
+      <div className={`drawer${artifactDef?.sections?.length ? ' wide' : ''}`}>
         <div className="head">
           <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(project, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>
@@ -595,66 +650,7 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
             </div>
           )}
 
-          {traceLinks.map((trace) => {
-            const mine = yamlLinks.filter((l) => l.role === trace.key);
-            const candidates = project.items.filter((c) => acceptsTo(trace, c.artifact));
-            if (trace.cardinality === 'one') {
-              // One target: a plain field, the same as any other field on the
-              // item. Nothing to list, nothing to open.
-              return (
-                <div className="field" key={trace.key}>
-                  <FieldLabel missing={trace.required && !mine[0]}>{trace.name}</FieldLabel>
-                  <select value={mine[0]?.to ?? ''}
-                    onChange={(e) => {
-                      if (mine[0]) void edit({ op: 'unlink', from: item.id, role: trace.key, to: mine[0].to });
-                      if (e.target.value) void edit({ op: 'link', from: item.id, role: trace.key, to: e.target.value });
-                    }}>
-                    <option value="">— none —</option>
-                    {candidates.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                  </select>
-                </div>
-              );
-            }
-            const taken = new Set(mine.map((l) => l.to));
-            const open = candidates.filter((c) => !taken.has(c.id));
-            return (
-              <div className="field" key={trace.key}>
-                <FieldLabel missing={trace.required && mine.length === 0}>
-                  {trace.name}
-                  {mine.length > 1 && <span className="hint"> · {mine.length}</span>}
-                </FieldLabel>
-                {mine.length > 0 && (
-                  <div className="rel-list">
-                    {mine.map((l) => {
-                      const target = project.items.find((c) => c.id === l.to);
-                      return (
-                        <div className="rel-row static" key={l.to}>
-                          <span className="rel-mark">
-                            <Icon name={iconOf(project, target?.artifact)} size={16} />
-                          </span>
-                          <span className="rel-num">{target?.id ?? '—'}</span>
-                          <span className="rel-title">{target?.title ?? l.to}</span>
-                          <button className="iconbtn" title={`Remove this ${trace.name.toLowerCase()}`}
-                            onClick={() => void edit({ op: 'unlink', from: item.id, role: trace.key, to: l.to })}>
-                            <Icon name="close" size={13} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                <select className="rel-add" value="" disabled={open.length === 0}
-                  onChange={(e) => e.target.value && void edit({
-                    op: 'link', from: item.id, role: trace.key, to: e.target.value,
-                  })}>
-                  <option value="">
-                    {open.length === 0 ? 'Nothing left to add' : `Add ${trace.name.toLowerCase()}…`}
-                  </option>
-                  {open.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
-                </select>
-              </div>
-            );
-          })}
+          {traceLinks.filter((t) => !storyLinks.has(t.key)).map((t) => traceField(t))}
 
           {/* Relations are read here, not made here: a relation is a line
               between two boxes, and you draw it on the diagram.
@@ -751,12 +747,18 @@ function Drawer({ item, project, edit, onOpenRelation, onClose }: {
             </div>
           ))}
 
-          <div className="field">
-            <label>Description</label>
-            <textarea value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              onBlur={() => description !== item.description && save({ description })} />
-          </div>
+          {artifactDef?.sections?.length ? (
+            <Story item={item} project={project} artifactDef={artifactDef} save={save}
+              renderLink={(key) => project.schema.traceLinks[key] && traceField(project.schema.traceLinks[key], true)}
+              onOpenTradeoff={onOpenTradeoff} />
+          ) : (
+            <div className="field">
+              <label>Description</label>
+              <textarea value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                onBlur={() => description !== item.description && save({ description })} />
+            </div>
+          )}
 
         </div>
       </div>

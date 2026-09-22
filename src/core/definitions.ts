@@ -106,6 +106,22 @@ export const SCHEMA: Schema = {
       attributes: {
         status: { type: 'enum', values: ['proposed', 'accepted', 'superseded'], default: 'proposed' },
       },
+      // A decision story, read as one sentence: "In the context, facing the
+      // concerns, we decided this and not that, to achieve these qualities,
+      // accepting these drawbacks."
+      sections: [
+        { title: 'Context', lead: 'In the', placeholder: 'booking back-end for hotels and flights,' },
+        { title: 'Concerns', kind: 'link', link: 'addresses', lead: 'facing' },
+        { title: 'Decision', lead: 'we decided', placeholder: 'to use events to communicate between the services,' },
+        { title: 'Alternatives', lead: 'and not', placeholder: 'to use a shared database,',
+          description: 'The options considered and not chosen.' },
+        { title: 'Criteria', lead: 'to achieve', placeholder: 'independence between the teams,',
+          description: 'The qualities the decision is meant to bring.' },
+        { title: 'Drawbacks', lead: 'accepting', placeholder: 'the extra complexity of events.',
+          description: 'What the decision costs, and what it rules out.' },
+        { title: 'Trade-off analysis', kind: 'tradeoff',
+          description: 'Optional. Scores the decision and its alternatives against weighted criteria.' },
+      ],
     },
   },
 
