@@ -902,3 +902,6 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .tradeoff .to-sum.bad svg { vertical-align: -2px; margin-right: 3px; }
 .tradeoff .to-total { font: 600 13px var(--mono); }
 .tradeoff td.to-total.best { color: var(--accent-ink); }
+/* A standalone section fits its text rather than filling the drawer. */
+.drawer .body > .section-field:last-child { flex: none; min-height: 0; display: block; }
+.field.section-field textarea { min-height: 4.8em; field-sizing: content; resize: none; }
