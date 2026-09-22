@@ -67,6 +67,8 @@ export const SCHEMA: Schema = {
       attributes: {
         status: { type: 'enum', values: ['draft', 'reviewed', 'approved', 'deprecated'], default: 'draft' },
         priority: { type: 'enum', values: ['must', 'should', 'could', 'wont'], default: 'should' },
+        registered: { type: 'date' },
+        expires: { type: 'date' },
       },
     },
     test: {

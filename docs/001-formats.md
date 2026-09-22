@@ -113,9 +113,11 @@ Concepts are declared `diagram: true`, which is what gives them a List/Diagram
 switch. The diagram draws each concept as a UML-style class box — a ruled name
 compartment over a description compartment — on a snapped grid.
 
-**Requirement** — `id`, title, `status`, `priority`, `needs`, description.
+**Requirement** — `id`, title, `status`, `priority`, `registered`, `expires`,
+`needs`, description.
 
-What the system shall do. `status` and `priority` are as for a need. `needs` is
+What the system shall do. `status`, `priority`, `registered` and `expires` are as
+for a need. `needs` is
 the trace link to the needs it meets — one or more, and required: a requirement
 that meets no need is a defect worth reporting.
 
