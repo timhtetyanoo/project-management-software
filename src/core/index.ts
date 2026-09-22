@@ -5,7 +5,7 @@ export { PROJECT_FILE, ProjectError, readProjectFile, writeProjectFile } from '.
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule } from './serialize.ts';
-export { changeKind, updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, setMultiplicity } from './edit.ts';
+export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, setMultiplicity } from './edit.ts';
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, setNodes, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';

@@ -23,7 +23,6 @@ type Payload =
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
   | { op: 'create'; artifact: string; kind?: string; afterId?: string; x?: number; y?: number }
-  | { op: 'kind'; id: string; kind: string }
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
@@ -356,7 +355,7 @@ export function App() {
           onClose={() => { setTradeoffOpen(false); setOpenId(null); }} />
       ) : open ? (
         <Drawer key={open.id} item={open} project={project} edit={edit}
-          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)} onOpenItem={setOpenId}
+          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)}
           onClose={() => setOpenId(null)} />
       ) : null}
 
@@ -557,11 +556,10 @@ function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   );
 }
 
-function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, onClose }: {
+function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
   onOpenRelation: (rel: OpenRelation) => void;
   onOpenTradeoff: () => void;
-  onOpenItem: (id: string) => void;
   onClose: () => void;
 }) {
   const artifactDef = project.schema.artifacts[item.artifact];
@@ -569,8 +567,6 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   const [title, setTitle] = useState(item.title);
   const [tag, setTag] = useState(item.tag);
   const [tagIssue, setTagIssue] = useState<string | null>(null);
-  /** A kind the item is about to move to, awaiting a yes. */
-  const [rekind, setRekind] = useState<string | null>(null);
   const kindDef = artifactDef?.kinds?.find((k) => k.key === item.kind);
   /** The attribute whose guide is open, if any. */
   const [guideFor, setGuideFor] = useState<string | null>(null);
@@ -755,14 +751,6 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title !== item.title && save({ title })} />
 
-          {artifactDef?.kinds?.length ? (
-            <div className="field">
-              <label>Kind</label>
-              <select value={item.kind ?? ''} onChange={(e) => setRekind(e.target.value)}>
-                {artifactDef.kinds.map((k) => <option key={k.key} value={k.key}>{k.name}</option>)}
-              </select>
-            </div>
-          ) : null}
 
           <div className="field">
             <label>Tag</label>
@@ -901,29 +889,6 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           onClose={() => setGuideFor(null)} />
       )}
 
-      {rekind && artifactDef?.kinds && (() => {
-        const to = artifactDef.kinds.find((k) => k.key === rekind)!;
-        // Say what goes with it: fields the new kind lacks, and, for one that
-        // stands alone, the links this item holds.
-        const dropped = [
-          ...Object.entries(artifactDef.attributes)
-            .filter(([name, def]) => !applies(def, to.key) && item.attributes[name] != null && item.attributes[name] !== '')
-            .map(([name]) => name),
-          ...(to.standalone ? [...new Set(item.links.filter((l) => l.where === 'yaml' && project.schema.traceLinks[l.role])
-            .map((l) => project.schema.traceLinks[l.role].name.toLowerCase()))] : []),
-        ];
-        const list = dropped.length > 1 ? `${dropped.slice(0, -1).join(', ')} and ${dropped.at(-1)}` : dropped[0];
-        return (
-          <Confirm verb="Change"
-            question={`Make ${item.id} a ${to.name.toLowerCase()}? It is renumbered as the next ${to.label}, and every link to it follows.${list ? ` Its ${list} will be removed.` : ''}`}
-            onCancel={() => setRekind(null)}
-            onConfirm={async () => {
-              setRekind(null);
-              const body = await edit({ op: 'kind', id: item.id, kind: to.key }) as { id?: string } | undefined;
-              if (body?.id) onOpenItem(body.id);
-            }} />
-        );
-      })()}
 
       {confirming && (
         <Confirm verb="Delete"

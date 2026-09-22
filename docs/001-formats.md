@@ -127,10 +127,8 @@ its own and listed in its own table:
 
 The id's label is the kind, so nothing else records it. To everything else —
 trace links, checks, the traceability view — all three are requirements: a test
-verifies a `QR-1` as it does an `FR-1`. Changing a requirement's kind is the one
-time an id changes: it takes the next number of its new label, and every link
-to it, in any file, follows. Fields the new kind does not have are dropped with
-it. The page asks before doing it, and says what will go.
+verifies a `QR-1` as it does an `FR-1`. A requirement is made in its kind's table
+and stays that kind: there is no changing it, so its id never changes.
 
 A **constraint** stands alone. It notes something that limits the solution space
 — "operated from the existing control cabin" — so it is derived from no need and

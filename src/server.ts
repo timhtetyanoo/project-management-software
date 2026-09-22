@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
   APP_NAME, PROJECT_FILE,
-  addLink, browse, changeKind, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
+  addLink, browse, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
   readLayout,
   moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, ProjectError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
@@ -94,7 +94,6 @@ function artifactOf(id: string): string | undefined {
 function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown } {
   switch (body.op) {
     case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
-    case 'kind': return { id: changeKind(projectPath, body.id, String(body.kind)) };
     case 'create': {
       const id = createItem(projectPath, body.artifact, body.afterId, body.kind);
       if (typeof body.x === 'number' && typeof body.y === 'number') {
