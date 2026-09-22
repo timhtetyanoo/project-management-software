@@ -14,6 +14,10 @@
   --accent-bg: #efefed;
   --accent-ink: #1b1b1d;
   --focus: rgba(23, 23, 25, 0.42);
+  /* What scored best, in a trade-off analysis — the same green as "accepted". */
+  --good: oklch(0.55 0.12 150);
+  --good-bg: oklch(0.94 0.045 150);
+  --good-ink: oklch(0.42 0.09 150);
   --warn: oklch(0.55 0.14 60);
   --warn-bg: oklch(0.96 0.03 75);
   --warn-ink: oklch(0.42 0.1 55);
@@ -867,7 +871,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .to-bar > span { display: block; height: 100%; background: var(--faint); border-radius: 3px; }
 .to-bar-num { font: 400 11.5px var(--mono); text-align: right; }
 .to-bar-row.best { color: var(--ink); font-weight: 500; }
-.to-bar-row.best .to-bar > span { background: var(--accent); }
+.to-bar-row.best .to-bar > span { background: var(--good); }
+.to-bar-row.best .to-bar-num { color: var(--good-ink); }
 
 .drawer.wide { width: 820px; }
 .drawer { transition: width 0.2s ease; }
@@ -897,15 +902,15 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .to-option .iconbtn:hover { color: var(--bad); }
 .tradeoff td.to-add .iconbtn { width: 22px; height: 22px; color: var(--faint); }
 .tradeoff .iconbtn:disabled { visibility: hidden; }
-.tradeoff th.best, .tradeoff td.to-total.best { background: var(--accent-bg); }
+.tradeoff th.best, .tradeoff td.to-total.best { background: var(--good-bg); }
 /* The option that scores highest on a criterion, on that criterion's row. */
-.tradeoff td.top select { background: var(--accent-bg); font-weight: 600; }
+.tradeoff td.top select { background: var(--good-bg); color: var(--good-ink); font-weight: 600; }
 .tradeoff tfoot td { border-bottom: 0; padding-top: 10px; }
 .tradeoff .to-sum { font: 400 12px var(--mono); color: var(--sub); white-space: nowrap; }
 .tradeoff .to-sum.bad { color: var(--bad); }
 .tradeoff .to-sum.bad svg { vertical-align: -2px; margin-right: 3px; }
 .tradeoff .to-total { font: 600 13px var(--mono); }
-.tradeoff td.to-total.best { color: var(--accent-ink); }
+.tradeoff td.to-total.best, .tradeoff th.best input { color: var(--good-ink); }
 /* A standalone section fits its text rather than filling the drawer. */
 .drawer .body > .section-field:last-child { flex: none; min-height: 0; display: block; }
 .field.section-field textarea { min-height: 4.8em; field-sizing: content; resize: none; }
