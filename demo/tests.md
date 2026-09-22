@@ -2,12 +2,18 @@
 
 ```yaml
 id: T-1
-result: pass
+result: unknown
 verifies:
   - FR-1
 ```
 
-With 100 mm between the chamber and the reach, command the gate open; it must refuse.
+```gherkin
+Scenario: Gate stays shut across a level difference
+  Given 100 mm between the chamber and the upper reach
+  When the operator commands the upper gate open
+  Then the gate stays shut
+  And the panel shows the level difference
+```
 
 ## Opening one gate locks the other
 
@@ -18,7 +24,13 @@ verifies:
   - FR-2
 ```
 
-Open the upper gate, then command the lower gate open; it must refuse until the upper gate is shut.
+```gherkin
+Scenario: Opening one gate locks the other
+  Given the upper gate is open
+  When the operator commands the lower gate open
+  Then the lower gate stays shut
+  And it can open only once the upper gate is shut
+```
 
 ## Water over the sill at low level
 
@@ -29,7 +41,12 @@ verifies:
   - FR-3
 ```
 
-Survey the depth over each sill with the pound at its lowest working level.
+```gherkin
+Scenario: Water over the sill at low level
+  Given the pound at its lowest working level
+  When the depth over each sill is surveyed
+  Then every sill has at least 2.5 m of water over it
+```
 
 ## Emergency stop during filling
 
@@ -40,7 +57,13 @@ verifies:
   - FR-5
 ```
 
-Press the emergency stop halfway through filling; the paddles must close within 5 seconds.
+```gherkin
+Scenario: Emergency stop during filling
+  Given the chamber is half filled
+  When the operator presses the emergency stop
+  Then all paddles close within 5 seconds
+  And the gates hold their position
+```
 
 ## Full cycle timing
 
@@ -51,4 +74,9 @@ verifies:
   - QR-1
 ```
 
-Time ten up and ten down cycles with the reference vessel.
+```gherkin
+Scenario: Full cycle timing
+  Given the reference vessel
+  When ten up and ten down cycles are run
+  Then every cycle completes within 12 minutes
+```

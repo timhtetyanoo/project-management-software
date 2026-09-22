@@ -971,3 +971,14 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 
 /* A table with errors in it, marked where it is listed. */
 .nav-warn { display: flex; color: var(--warn); margin-left: -4px; }
+
+/* A Gherkin scenario: read as its steps, keywords set apart; edited as a box
+   per keyword. */
+.scenario-read .gherkin { display: flex; flex-direction: column; gap: 2px; font: 400 13px/1.55 var(--sans); }
+.gherkin-line { display: block; }
+.gherkin-kw { font-weight: 600; color: var(--ink); }
+.gherkin-line .gherkin-kw { display: inline-block; min-width: 44px; }
+.scenario-edit { display: flex; flex-direction: column; gap: 10px; }
+.scenario-step { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: start; }
+.scenario-kw { padding-top: 8px; font: 600 13px var(--sans); color: var(--ink); }
+.field .scenario-step textarea { min-height: 3.4em; }

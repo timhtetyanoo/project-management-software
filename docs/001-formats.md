@@ -151,11 +151,29 @@ Every artifact with a `registered` date requires it — needs, requirements,
 concerns and decisions. A new item is registered the day it is made, and one
 without a date is flagged.
 
-**Test** — `id`, title, `result`, `verifies`, description.
+**Test** — `id`, title, `result`, `verifies`, scenario, notes.
 
-How a requirement is shown to hold. `result` is `unknown` · `pass` · `fail`, the
-latest known outcome, recorded by hand or from CI — the tool never runs a test.
-`verifies` is the trace link to the requirements it covers; one or more, required.
+How a requirement is shown to hold, written as a Gherkin scenario. `result` is
+`unknown` · `pass` · `fail`, the latest known outcome, recorded by hand or from
+CI — the tool never runs a test. `verifies` is the trace link to the
+requirements it covers; one or more, required.
+
+The scenario is a fenced `gherkin` block in the test's body, so it can be copied
+into a `.feature` file as it is. Its name is the test's title, rewritten on every
+save so the two never disagree; anything after the block is notes.
+
+````markdown
+```gherkin
+Scenario: Gate stays shut across a level difference
+  Given 100 mm between the chamber and the upper reach
+  When the operator commands the upper gate open
+  Then the gate stays shut
+  And the panel shows the level difference
+```
+````
+
+The page reads the scenario back as its steps and opens it into a box each for
+Given, When and Then, one step per line: a second line in a box is an And.
 
 **Concern** (`AC-n`) — `id`, title, `cost`, `risk`, `priority`, `registered`,
 `requirements`, description. `registered` is the date it was raised.

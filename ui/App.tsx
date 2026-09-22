@@ -6,6 +6,7 @@ import { Confirm } from './confirm.tsx';
 import { Guide } from './guide.tsx';
 import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
+import { NotesField, ScenarioField } from './Scenario.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
@@ -872,12 +873,17 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
             </div>
           ))}
 
-          <div className="field">
-            <label>Description</label>
-            <textarea value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              onBlur={() => description !== item.description && save({ description })} />
-          </div>
+          {artifactDef?.scenario ? (<>
+            <ScenarioField item={current} save={save} onEditing={setWide} />
+            <NotesField item={current} save={save} />
+          </>) : (
+            <div className="field">
+              <label>Description</label>
+              <textarea value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                onBlur={() => description !== item.description && save({ description })} />
+            </div>
+          )}
           </>)}
 
         </div>

@@ -1,6 +1,7 @@
 import { stringify } from 'yaml';
 import { membersOf, membersValue, type Item, type Schema } from './types.ts';
 import { relationsSection } from './relations.ts';
+import { withScenarioName } from './gherkin.ts';
 
 /** Write a module back out: its items, and nothing to say which artifact it
  *  holds — the file is named for that. Deterministic: `id` first, then
@@ -55,7 +56,8 @@ function serializeItem(item: Item, schema: Schema): string {
 
   // A member with no type reads as `mitre:`, not `mitre: null`.
   const yaml = stringify(block, { lineWidth: 0, nullStr: '' }).trimEnd();
-  const body = item.description.trim();
+  // A scenario always carries the item's current title as its name.
+  const body = (artifactDef?.scenario ? withScenarioName(item.description, item.title) : item.description).trim();
   return `## ${item.title}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n${body ? `\n${body}\n` : ''}`;
 }
 

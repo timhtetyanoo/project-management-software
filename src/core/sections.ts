@@ -1,4 +1,5 @@
 import type { ArtifactDef } from './types.ts';
+import { readScenario, scenarioLine } from './gherkin.ts';
 
 /** An artifact with sections keeps them as `###` headings in the item's
  *  description, in the order the definitions give:
@@ -61,6 +62,10 @@ export function storyOf(description: string, artifactDef: ArtifactDef, part: str
 /** A line or two to show where an item is summarised — a card, a table cell:
  *  its first part read as a sentence, or the description as it is. */
 export function summaryOf(description: string, artifactDef: ArtifactDef | undefined): string {
+  if (artifactDef?.scenario) {
+    const { scenario, notes } = readScenario(description);
+    return scenario ? scenarioLine(scenario) : notes;
+  }
   const part = artifactDef?.sections?.[0]?.part;
   if (!artifactDef || !part) return description;
   return storyOf(description, artifactDef, part);

@@ -153,6 +153,9 @@ export interface ArtifactDef {
   /** Kinds of item within it, each with its own label. Without any, every
    *  item takes the artifact's own label. */
   kinds?: KindDef[];
+  /** Whether its description holds a Gherkin scenario named for the item,
+   *  with free notes after it: see gherkin.ts. */
+  scenario?: boolean;
   /** Headed parts the description is edited in. None: one free description. */
   sections?: SectionDef[];
   /** The order of the item's page after its title: attribute names, trace link

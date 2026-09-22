@@ -138,6 +138,8 @@ export const SCHEMA: Schema = {
       module: 'tests.md',
       label: 'T',
       icon: 'test',
+      // A test is a Gherkin scenario: Given, When, Then.
+      scenario: true,
       attributes: {
         result: {
           type: 'enum',
