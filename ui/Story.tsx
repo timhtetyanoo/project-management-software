@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ArtifactDef, Item } from '../src/core/types.ts';
 import { setSection, splitSections, storyOf } from '../src/core/sections.ts';
 import { readTradeoff, writeTradeoff } from '../src/core/tradeoff.ts';
+import { readLog, writeLog, type LogEntry } from '../src/core/log.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { TradeoffSummary } from './Tradeoff.tsx';
@@ -81,6 +82,14 @@ export function SectionField({ item, artifactDef, index, save, onOpenTradeoff }:
   item: Item; artifactDef: ArtifactDef; index: number; save: Save; onOpenTradeoff: () => void;
 }) {
   const section = artifactDef.sections![index];
+  if (section.log) {
+    return (
+      <div className="field section-field">
+        <label>{section.title}</label>
+        <LogEditor item={item} artifactDef={artifactDef} index={index} save={save} />
+      </div>
+    );
+  }
   const tradeoff = section.tradeoff
     ? readTradeoff(splitSections(item.description, artifactDef)[index]).tradeoff
     : null;
@@ -96,6 +105,55 @@ export function SectionField({ item, artifactDef, index, save, onOpenTradeoff }:
             <Icon name="plus" size={13} /> Trade-off analysis
           </button>
         ))}
+    </div>
+  );
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** A log, one row per entry: its date, then what happened. Written when a
+ *  field is left; an entry left without text is dropped. New entries go at the
+ *  end, dated today. */
+function LogEditor({ item, artifactDef, index, save }: {
+  item: Item; artifactDef: ArtifactDef; index: number; save: Save;
+}) {
+  const stored = readLog(splitSections(item.description, artifactDef)[index]);
+  const storedJson = JSON.stringify(stored);
+  const [rows, setRows] = useState<LogEntry[]>(stored);
+  const [focusLast, setFocusLast] = useState(false);
+  useEffect(() => { setRows(JSON.parse(storedJson)); }, [storedJson]);
+
+  const commit = (next: LogEntry[]) => {
+    const current = splitSections(item.description, artifactDef)[index];
+    const text = writeLog(next);
+    if (text !== current) save({ description: setSection(item.description, artifactDef, index, text) });
+  };
+  const set = (i: number, patch: Partial<LogEntry>) =>
+    setRows((prev) => prev.map((e, n) => (n === i ? { ...e, ...patch } : e)));
+
+  return (
+    <div className="log">
+      {rows.map((e, i) => (
+        <div className="log-row" key={i}>
+          <input type="date" className="log-date" value={e.date}
+            onChange={(ev) => { const next = rows.map((x, n) => (n === i ? { ...x, date: ev.target.value } : x)); setRows(next); commit(next); }} />
+          {/* Wraps rather than scrolls, but stays one line to the file: Enter
+              finishes the entry. */}
+          <textarea className="log-text" value={e.text} placeholder="What happened" rows={1}
+            autoFocus={focusLast && i === rows.length - 1}
+            onChange={(ev) => set(i, { text: ev.target.value.replace(/\n/g, ' ') })}
+            onBlur={() => commit(rows)}
+            onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); (ev.target as HTMLTextAreaElement).blur(); } }} />
+          <button className="iconbtn" title="Remove this entry"
+            onClick={() => { const next = rows.filter((_, n) => n !== i); setRows(next); commit(next); }}>
+            <Icon name="close" size={13} />
+          </button>
+        </div>
+      ))}
+      <button className="member-add"
+        onClick={() => { setFocusLast(true); setRows((prev) => [...prev, { date: today(), text: '' }]); }}>
+        <Icon name="plus" size={13} /> Add entry
+      </button>
     </div>
   );
 }

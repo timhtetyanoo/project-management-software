@@ -80,6 +80,12 @@ A duplex pair can tell that the sensors disagree but not which is right, so it h
 | Availability | 0.3 | 5 | 2 | 3 |
 | Cost | 0.2 | 2 | 4 | 5 |
 
+### Log
+
+- 2026-02-20: Sensor supplier asked for quotes on single, duplex and triple setups.
+- 2026-03-06: Trade-off reviewed with the waterway authority.
+- 2026-03-09: Accepted.
+
 ## The cycle as a state machine the interface follows
 
 ```yaml

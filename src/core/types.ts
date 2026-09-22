@@ -57,6 +57,8 @@ export interface SectionDef {
   description?: string;
   /** Whether it can also hold a trade-off analysis: see tradeoff.ts. */
   tradeoff?: boolean;
+  /** Whether it is a log of dated entries rather than prose: see log.ts. */
+  log?: boolean;
 }
 
 export interface ArtifactDef {

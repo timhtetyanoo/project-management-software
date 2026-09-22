@@ -914,3 +914,12 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 /* A standalone section fits its text rather than filling the drawer. */
 .drawer .body > .section-field:last-child { flex: none; min-height: 0; display: block; }
 .field.section-field textarea { min-height: 4.8em; field-sizing: content; resize: none; }
+
+/* A log: a date, then what happened, one row per entry. */
+.log { display: flex; flex-direction: column; gap: 6px; }
+.log-row { display: flex; align-items: flex-start; gap: 6px; }
+.field .log-row input, .field .log-row textarea { padding: 6px 9px; font-size: 12.5px; line-height: 1.45; }
+.field .log-row textarea { min-height: 0; field-sizing: content; resize: none; }
+.log-row .iconbtn { margin-top: 2px; }
+.field .log-row .log-date { flex: none; width: 140px; font-family: var(--mono); }
+.field .log-row .log-text { flex: 1; min-width: 0; }

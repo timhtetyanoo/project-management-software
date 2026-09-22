@@ -132,7 +132,7 @@ more requirements (`requirements`, required) — "how do we keep the lock log
 consistent across two control rooms?".
 
 **Decision** (`AD-n`) — title, `registered`, description, `source`, `status`,
-rationale — in that order on its page, as the definitions' `page` lists it.
+rationale, log — in that order on its page, as the definitions' `page` lists it.
 
 A decision taken on one or more concerns: `source` is the trace link to them,
 one or more, required. `status` is `proposed` · `accepted` · `rejected` · `superseded`;
@@ -168,6 +168,16 @@ The page shows the description as the sentence the parts make; editing it opens
 the parts out into a box each, two by two in reading order, each under the
 words that lead into it. A `###` heading that is not one of the parts stays
 in the part it falls in, so nothing is lost.
+
+The **log** records what happened and when, one dated line each, as a plain
+list under `### Log`:
+
+```markdown
+### Log
+
+- 2026-03-06: Trade-off reviewed with the waterway authority.
+- 2026-03-09: Accepted.
+```
 
 The **trade-off analysis** is the table after the rationale's prose, known by
 its `Criterion` and `Weight` headers: criteria as rows, options as columns.

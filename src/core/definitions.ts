@@ -119,8 +119,9 @@ export const SCHEMA: Schema = {
         { title: 'Criteria', part: 'Description', lead: 'to achieve', placeholder: 'criteria' },
         { title: 'Drawbacks', part: 'Description', lead: 'accepting', placeholder: 'drawbacks of the decision' },
         { title: 'Rationale', tradeoff: true },
+        { title: 'Log', log: true },
       ],
-      page: ['registered', 'Description', 'source', 'status', 'Rationale'],
+      page: ['registered', 'Description', 'source', 'status', 'Rationale', 'Log'],
     },
   },
 
