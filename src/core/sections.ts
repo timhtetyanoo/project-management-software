@@ -47,15 +47,21 @@ export function setSection(description: string, artifactDef: ArtifactDef, index:
   return joinSections(texts, artifactDef);
 }
 
-/** A line or two to show where an item is summarised — a card, a table cell:
- *  the sections of its first part run together, each after its lead, or the
- *  description as it is. */
-export function summaryOf(description: string, artifactDef: ArtifactDef | undefined): string {
-  if (!artifactDef?.sections?.length) return description;
+/** A part's sections read as one sentence, each after the words that lead
+ *  into it; an empty section is skipped. */
+export function storyOf(description: string, artifactDef: ArtifactDef, part: string): string {
   const texts = splitSections(description, artifactDef);
-  const first = artifactDef.sections[0].part;
   return (artifactDef.sections ?? [])
-    .map((s, i) => (s.part === first && texts[i] ? `${s.lead ? `${s.lead} ` : ''}${texts[i]}` : ''))
+    .map((s, i) => (s.part === part && texts[i] ? `${s.lead ? `${s.lead} ` : ''}${texts[i]}` : ''))
     .filter(Boolean)
-    .join(' ');
+    .join(' ')
+    .replace(/\s+/g, ' ');
+}
+
+/** A line or two to show where an item is summarised — a card, a table cell:
+ *  its first part read as a sentence, or the description as it is. */
+export function summaryOf(description: string, artifactDef: ArtifactDef | undefined): string {
+  const part = artifactDef?.sections?.[0]?.part;
+  if (!artifactDef || !part) return description;
+  return storyOf(description, artifactDef, part);
 }

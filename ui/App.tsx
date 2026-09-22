@@ -521,6 +521,8 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description);
   const [confirming, setConfirming] = useState(false);
+  /** Wider while a story is open for editing, so its boxes have room. */
+  const [wide, setWide] = useState(false);
 
   const save = (patch: Record<string, unknown>) => void edit({ op: 'update', id: item.id, patch });
 
@@ -575,7 +577,8 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
     if (trace && acceptsFrom(trace, item.artifact)) return traceField(trace);
     const sections = artifactDef?.sections ?? [];
     if (artifactDef && sections.some((x) => x.part === entry)) {
-      return <StoryPart key={entry} item={item} artifactDef={artifactDef} part={entry} save={save} />;
+      return <StoryPart key={entry} item={item} artifactDef={artifactDef} part={entry} save={save}
+        onEditing={setWide} />;
     }
     const index = sections.findIndex((x) => x.title === entry);
     if (artifactDef && index >= 0) {
@@ -650,7 +653,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div className="drawer">
+      <div className={`drawer${wide ? ' wide' : ''}`}>
         <div className="head">
           <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(project, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>

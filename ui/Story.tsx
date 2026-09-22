@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ArtifactDef, Item } from '../src/core/types.ts';
-import { setSection, splitSections } from '../src/core/sections.ts';
+import { setSection, splitSections, storyOf } from '../src/core/sections.ts';
 import { readTradeoff, writeTradeoff } from '../src/core/tradeoff.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
@@ -12,8 +12,9 @@ type Save = (patch: Record<string, unknown>) => void;
  *  on the way out, so an edit elsewhere in the description is kept. A section
  *  that holds a trade-off analysis edits only its prose; the table is kept as
  *  it is. */
-function SectionText({ item, artifactDef, index, save, rows, placeholder }: {
-  item: Item; artifactDef: ArtifactDef; index: number; save: Save; rows: number; placeholder?: string;
+function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFocus }: {
+  item: Item; artifactDef: ArtifactDef; index: number; save: Save; rows: number;
+  placeholder?: string; autoFocus?: boolean;
 }) {
   const section = artifactDef.sections![index];
   const read = (text: string) => (section.tradeoff ? readTradeoff(text).prose : text);
@@ -26,31 +27,49 @@ function SectionText({ item, artifactDef, index, save, rows, placeholder }: {
   };
 
   return (
-    <textarea value={text} rows={rows} placeholder={placeholder}
+    <textarea value={text} rows={rows} placeholder={placeholder} autoFocus={autoFocus}
       onChange={(e) => setText(e.target.value)} onBlur={commit} />
   );
 }
 
 /** Sections edited together under one name, as a story — a decision's
- *  "In the … facing … we decided … and not … to achieve … accepting …". Small
- *  boxes two by two in reading order, each under the words that lead into it,
- *  so filling them in is writing the sentence. */
-export function StoryPart({ item, artifactDef, part, save }: {
+ *  "In the … facing … we decided … and not … to achieve … accepting …".
+ *
+ *  Read, it is the sentence the sections make. Edited, it opens out into a box
+ *  per section, two by two in reading order, each under the words that lead
+ *  into it, so filling them in is writing the sentence. */
+export function StoryPart({ item, artifactDef, part, save, onEditing }: {
   item: Item; artifactDef: ArtifactDef; part: string; save: Save;
+  /** Told when it opens and closes, so the page can make room for it. */
+  onEditing?: (editing: boolean) => void;
 }) {
   const sections = (artifactDef.sections ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s.part === part);
+  const sentence = storyOf(item.description, artifactDef, part);
+  const [editing, setEditingState] = useState(false);
+  const setEditing = (on: boolean) => { setEditingState(on); onEditing?.(on); };
+
   return (
     <div className="field">
       <label>{part}</label>
-      <div className="story-grid">
-        {sections.map(({ s, i }) => (
-          <div className="story-cell" key={s.title}>
-            <span className="story-lead">{s.lead ?? s.title}</span>
-            <SectionText item={item} artifactDef={artifactDef} index={i} save={save} rows={2}
-              placeholder={s.placeholder ?? s.title.toLowerCase()} />
+      {editing ? (
+        <>
+          <div className="story-grid">
+            {sections.map(({ s, i }, n) => (
+              <div className="story-cell" key={s.title}>
+                <span className="story-lead">{s.lead ?? s.title}</span>
+                <SectionText item={item} artifactDef={artifactDef} index={i} save={save} rows={5}
+                  placeholder={s.placeholder ?? s.title.toLowerCase()} autoFocus={n === 0} />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+          <button className="story-done" onClick={() => setEditing(false)}>Done</button>
+        </>
+      ) : (
+        <button className={`story-text${sentence ? '' : ' empty'}`} onClick={() => setEditing(true)}>
+          <span>{sentence || `No ${part.toLowerCase()} yet`}</span>
+          <span className="story-edit"><Icon name="rename" size={14} /></span>
+        </button>
+      )}
     </div>
   );
 }

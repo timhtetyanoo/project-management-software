@@ -5,7 +5,6 @@ import {
   readTradeoff, round, SCORES, totals, weightTotal, writeTradeoff, type Tradeoff,
 } from '../src/core/tradeoff.ts';
 import { Icon } from './icons.tsx';
-import { Info } from './info.tsx';
 import { Confirm } from './confirm.tsx';
 
 type Save = (patch: Record<string, unknown>) => void;
@@ -120,7 +119,6 @@ export function TradeoffDrawer({ item, artifactDef, save, onBack, onClose }: {
           <span className="num">{item.id}</span>
           <span className="sep" />
           <span className="kind">Trade-off analysis</span>
-          <Info text="Weigh each criterion so the weights add up to 1, then score every option from 1 (poor) to 5 (good) on it. An option's total is its weighted score." />
           <span className="spacer" />
           <button className="iconbtn danger" title="Remove the trade-off analysis" disabled={!stored}
             onClick={() => setRemoving(true)}><Icon name="trash" size={15} /></button>

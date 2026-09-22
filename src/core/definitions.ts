@@ -118,11 +118,7 @@ export const SCHEMA: Schema = {
         { title: 'Alternatives', part: 'Description', lead: 'and not', placeholder: 'alternatives not chosen' },
         { title: 'Criteria', part: 'Description', lead: 'to achieve', placeholder: 'criteria' },
         { title: 'Drawbacks', part: 'Description', lead: 'accepting', placeholder: 'drawbacks of the decision' },
-        {
-          title: 'Rationale',
-          description: 'Why this option over the others. A trade-off analysis can score them against weighted criteria.',
-          tradeoff: true,
-        },
+        { title: 'Rationale', tradeoff: true },
       ],
       page: ['registered', 'Description', 'source', 'status', 'Rationale'],
     },

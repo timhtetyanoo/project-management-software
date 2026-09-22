@@ -825,12 +825,27 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 
 /* ── sections and trade-off analysis ─────────────────────── */
-/* A story part: small boxes two by two in reading order, each under the words
+/* A story part, read: the sentence its boxes make, which opens them to edit. */
+.story-text {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; cursor: text;
+  padding: 9px 11px; border: 1px solid rgba(var(--line), 0.12); border-radius: 8px; background: var(--surface);
+  font: 400 13px/1.55 var(--sans); color: var(--ink);
+}
+.story-text:hover { border-color: rgba(var(--line), 0.24); }
+.story-text.empty { color: var(--faint); }
+.story-edit { display: flex; margin-left: auto; padding-top: 2px; color: var(--faint); flex: none; }
+.story-text:hover .story-edit { color: var(--sub); }
+.story-done {
+  margin-top: 10px; align-self: flex-start; padding: 5px 12px; border-radius: 7px;
+  border: 1px solid rgba(var(--line), 0.14); font: 500 12.5px var(--sans); color: var(--ink); cursor: pointer;
+}
+.story-done:hover { background: rgba(var(--line), 0.05); }
+/* A story part, edited: boxes two by two in reading order, each under the words
    that lead into it. */
 .story-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .story-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .story-lead { font: 500 12.5px var(--sans); color: var(--sub); }
-.field .story-cell textarea { min-height: 3.6em; field-sizing: content; padding: 7px 10px; font-size: 12.5px; line-height: 1.45; resize: none; }
+.field .story-cell textarea { min-height: 7.5em; field-sizing: content; padding: 8px 11px; font-size: 13px; line-height: 1.5; resize: none; }
 .field .story-cell textarea::placeholder, .section-field textarea::placeholder { color: var(--faint); }
 .section-field .to-summary, .section-field .member-add { margin-top: 8px; }
 @media (max-width: 520px) { .story-grid { grid-template-columns: 1fr; } }
@@ -853,6 +868,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .to-bar-row.best .to-bar > span { background: var(--accent); }
 
 .drawer.wide { width: 820px; }
+.drawer { transition: width 0.2s ease; }
 .to-title { font: 600 17px var(--sans); letter-spacing: -0.01em; color: var(--ink); margin-bottom: 16px; }
 .to-scroll { overflow-x: auto; flex: none; }
 .to-note { margin-top: 10px; font: 400 12px var(--sans); color: var(--ter); }

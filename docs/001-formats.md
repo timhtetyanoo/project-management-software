@@ -164,8 +164,9 @@ A duplex pair can tell that the sensors disagree but not which is right …
 | Cost | 0.5 | 2 | 4 | 5 |
 ```
 
-The page shows the story as small boxes, two by two in reading order, each under
-the words that lead into it. A `###` heading that is not one of the parts stays
+The page shows the description as the sentence the parts make; editing it opens
+the parts out into a box each, two by two in reading order, each under the
+words that lead into it. A `###` heading that is not one of the parts stays
 in the part it falls in, so nothing is lost.
 
 The **trade-off analysis** is the table after the rationale's prose, known by
