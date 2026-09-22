@@ -194,7 +194,19 @@ export function App() {
     : all;
   const open = project.items.find((i) => i.id === openId) ?? null;
 
-  const errors = project.diagnostics.filter((d) => d.severity === 'error').length;
+  // Problems are counted where they are: the page shows its own, and the
+  // sidebar marks the tables that have any, so an error on a concern does not
+  // read as one on every page. Traceability, across all, shows them all.
+  const byItem = new Map(project.items.map((i) => [i.id, i]));
+  const errorsIn = (inTable: (i: Item) => boolean) =>
+    project.diagnostics.filter((d) => d.severity === 'error' && (!d.itemId || (byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!))));
+  const onPage = (i: Item) => i.artifact === type?.key && (!kind || i.kind === kind.key);
+  const pageDiagnostics = page === 'trace' ? project.diagnostics
+    : project.diagnostics.filter((d) => !d.itemId || (byItem.has(d.itemId) && onPage(byItem.get(d.itemId)!)));
+  const errors = (page === 'trace' ? project.diagnostics.filter((d) => d.severity === 'error') : errorsIn(onPage)).length;
+  const flagged = (inTable: (i: Item) => boolean) =>
+    project.diagnostics.some((d) => d.severity === 'error' && d.itemId && byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!));
+  const flag = <span className="nav-warn" title="Has errors"><Icon name="warn" size={12} /></span>;
 
   // Each kind is its own table, so remembers its own sort and columns.
   const viewKey = `${type?.key ?? ''}${kind ? `:${kind.key}` : ''}`;
@@ -225,6 +237,7 @@ export function App() {
                   <div className="nav-parent">
                     <Icon name={t.icon} size={16} />
                     {t.plural}
+                    {flagged((i) => i.artifact === t.key) && flag}
                     <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
                   </div>
                   {t.kinds.map((k) => (
@@ -233,6 +246,7 @@ export function App() {
                       onClick={() => { setTypeKey(t.key); setKindKey(k.key); setSearch(''); setPage('artifact'); }}>
                       <span className="nav-label">{k.label}</span>
                       {k.short}
+                      {flagged((i) => i.artifact === t.key && i.kind === k.key) && flag}
                       <span className="count">{project.items.filter((i) => i.artifact === t.key && i.kind === k.key).length}</span>
                     </button>
                   ))}
@@ -242,6 +256,7 @@ export function App() {
                   onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
                   <Icon name={t.icon} size={16} />
                   {t.plural}
+                  {flagged((i) => i.artifact === t.key) && flag}
                   <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
                 </button>
               ))}
@@ -324,7 +339,7 @@ export function App() {
         )}
         </>)}
 
-        {project.diagnostics.length > 0 && <Checks diagnostics={project.diagnostics} />}
+        {pageDiagnostics.length > 0 && <Checks diagnostics={pageDiagnostics} />}
       </main>
 
       {openRel ? (

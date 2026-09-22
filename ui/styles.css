@@ -971,3 +971,6 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 /* A badge never spills into the next column. */
 .row .badge { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .row > span { min-width: 0; }
+
+/* A table with errors in it, marked where it is listed. */
+.nav-warn { display: flex; color: var(--warn); margin-left: -4px; }
