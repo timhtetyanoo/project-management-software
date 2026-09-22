@@ -101,6 +101,7 @@ export const SCHEMA: Schema = {
         // The mean of cost and risk unless set by hand: low and high make
         // medium, medium and high make high.
         priority: { type: 'enum', values: ['low', 'medium', 'high'], derive: { mean: ['cost', 'risk'] } },
+        registered: { type: 'date' },
       },
     },
     decision: {

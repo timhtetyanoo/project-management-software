@@ -127,8 +127,8 @@ How a requirement is shown to hold. `result` is `unknown` · `pass` · `fail`, t
 latest known outcome, recorded by hand or from CI — the tool never runs a test.
 `verifies` is the trace link to the requirements it covers; one or more, required.
 
-**Concern** (`AC-n`) — `id`, title, `cost`, `risk`, `priority`, `requirements`,
-description.
+**Concern** (`AC-n`) — `id`, title, `cost`, `risk`, `priority`, `registered`,
+`requirements`, description. `registered` is the date it was raised.
 
 An architecture concern: something the design has to answer, raised by one or
 more requirements (`requirements`, required) — "how do we keep the lock log
