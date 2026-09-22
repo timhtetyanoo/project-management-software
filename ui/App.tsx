@@ -12,7 +12,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { derivedValue, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
@@ -49,6 +49,8 @@ export type OpenRelation = Relation & { viewpoint?: string };
 const sameRelation = (a: Relation, b: Relation) =>
   a.from === b.from && a.role === b.role && a.to === b.to;
 
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** An item's icon, from its artifact's definition. */
 const iconOf = (project: Project, artifact: string | undefined) =>
@@ -559,10 +561,15 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
       <div className="field" key={name}>
         <FieldLabel missing={def.type !== 'members' && missing} info={def.description}>{name}</FieldLabel>
         {def.type === 'enum' ? (
-          <select value={String(item.attributes[name] ?? def.default ?? '')} onChange={(e) => set(e.target.value)}>
-            {(def.values ?? []).map((v) => (
-              <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)}</option>
-            ))}
+          // A derived field offers "Auto", what it works out to, above the
+          // values that override it; choosing Auto clears the override.
+          <select value={String(item.attributes[name] ?? (def.derive ? '' : def.default) ?? '')}
+            onChange={(e) => set(e.target.value)}>
+            {def.derive && (() => {
+              const auto = artifactDef && derivedValue(item.attributes, def, artifactDef);
+              return <option value="">{auto ? `Auto (${cap(auto)})` : 'Auto'}</option>;
+            })()}
+            {(def.values ?? []).map((v) => <option key={v} value={v}>{cap(v)}</option>)}
           </select>
         ) : def.type === 'date' ? (
           <input type="date" value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
@@ -688,17 +695,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
           {artifactDef?.page ? artifactDef.page.map(pageEntry) : (<>
           {enums.length > 0 && (
             <div className="grid2">
-              {enums.map(([name, def]) => (
-                <div className="field" key={name}>
-                  <FieldLabel missing={def.required && !item.attributes[name] && !def.default} info={def.description}>{name}</FieldLabel>
-                  <select value={String(item.attributes[name] ?? def.default ?? '')}
-                    onChange={(e) => save({ attributes: { [name]: e.target.value } })}>
-                    {(def.values ?? []).map((v) => (
-                      <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)}</option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+              {enums.map(([name, def]) => attrField(name, def))}
             </div>
           )}
 

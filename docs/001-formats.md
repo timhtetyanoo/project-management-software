@@ -125,11 +125,16 @@ How a requirement is shown to hold. `result` is `unknown` · `pass` · `fail`, t
 latest known outcome, recorded by hand or from CI — the tool never runs a test.
 `verifies` is the trace link to the requirements it covers; one or more, required.
 
-**Concern** (`AC-n`) — `id`, title, `requirements`, description.
+**Concern** (`AC-n`) — `id`, title, `cost`, `risk`, `priority`, `requirements`,
+description.
 
 An architecture concern: something the design has to answer, raised by one or
 more requirements (`requirements`, required) — "how do we keep the lock log
 consistent across two control rooms?".
+
+`cost` and `risk` are `low` · `medium` · `high`. `priority` is too, and is worked
+out from them — their average, rounded up — unless it is written, which
+overrides it. It is only written when set by hand; choosing Auto clears it.
 
 **Decision** (`AD-n`) — title, `registered`, description, `source`, `status`,
 rationale, log — in that order on its page, as the definitions' `page` lists it.

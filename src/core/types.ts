@@ -39,6 +39,33 @@ export interface AttributeDef {
   /** One or two sentences on what the field means, shown behind an (i) beside
    *  it. Only worth writing where the name does not say enough. */
   description?: string;
+  /** Worked out from other enum attributes when none is written: `mean` takes
+   *  the average of their positions in their own value lists, rounded half
+   *  up, and picks the value at that position here. A written value
+   *  overrides it. */
+  derive?: { mean: string[] };
+}
+
+/** An attribute's value as shown: what is written, else what it works out
+ *  to, else its default. */
+export function attributeValue(attributes: Record<string, unknown>, name: string, artifactDef: ArtifactDef | undefined): unknown {
+  const written = attributes[name];
+  if (written !== undefined && written !== null && written !== '') return written;
+  const def = artifactDef?.attributes[name];
+  return (def && artifactDef ? derivedValue(attributes, def, artifactDef) : undefined) ?? def?.default;
+}
+
+/** What an attribute works out to from the ones it is derived from, if it is
+ *  derived and they are all set. */
+export function derivedValue(attributes: Record<string, unknown>, def: AttributeDef, artifactDef: ArtifactDef): string | undefined {
+  if (!def.derive || !def.values?.length) return undefined;
+  const positions = def.derive.mean.map((source) => {
+    const values = artifactDef.attributes[source]?.values ?? [];
+    return values.indexOf(String(attributes[source] ?? ''));
+  });
+  if (positions.length === 0 || positions.some((p) => p < 0)) return undefined;
+  const mean = positions.reduce((a, b) => a + b, 0) / positions.length;
+  return def.values[Math.min(def.values.length - 1, Math.floor(mean + 0.5))];
 }
 
 /** A part of an item's description with a heading of its own — a decision's

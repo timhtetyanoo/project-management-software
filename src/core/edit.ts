@@ -70,7 +70,11 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   if (patch.title !== undefined) item.title = patch.title.trim() || item.title;
 
   if (patch.description !== undefined) item.description = patch.description;
-  if (patch.attributes) item.attributes = { ...item.attributes, ...patch.attributes };
+  if (patch.attributes) {
+    item.attributes = { ...item.attributes, ...patch.attributes };
+    // An emptied field is no field: a derived one goes back to working itself out.
+    for (const [k, v] of Object.entries(patch.attributes)) if (v === '' || v === null) delete item.attributes[k];
+  }
   if (patch.links) {
     item.links = patch.links
       .filter((l) => l.to)

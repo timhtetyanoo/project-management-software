@@ -93,7 +93,13 @@ export const SCHEMA: Schema = {
       label: 'AC',
       icon: 'concern',
       diagram: false,
-      attributes: {},
+      attributes: {
+        cost: { type: 'enum', values: ['low', 'medium', 'high'] },
+        risk: { type: 'enum', values: ['low', 'medium', 'high'] },
+        // The mean of cost and risk unless set by hand: low and high make
+        // medium, medium and high make high.
+        priority: { type: 'enum', values: ['low', 'medium', 'high'], derive: { mean: ['cost', 'risk'] } },
+      },
     },
     decision: {
       key: 'decision',

@@ -1,6 +1,7 @@
 import type { AttributeDef, Item, ArtifactDef } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
 import { summaryOf } from '../src/core/sections.ts';
+import { attributeValue } from '../src/core/types.ts';
 
 export interface Column {
   key: string;
@@ -51,7 +52,7 @@ export function valueOf(item: Item, column: Column): string {
     case 'title': return item.title;
     case 'description': return summaryOf(item.description, SCHEMA.artifacts[item.artifact]).replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ').trim();
     default: {
-      const raw = item.attributes[column.key] ?? column.attr?.default;
+      const raw = attributeValue(item.attributes, column.key, SCHEMA.artifacts[item.artifact]);
       return raw == null ? '' : String(raw);
     }
   }

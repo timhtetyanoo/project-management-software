@@ -2,6 +2,8 @@
 
 ```yaml
 id: AC-1
+cost: medium
+risk: high
 requirements:
   - R-2
   - R-5
@@ -13,6 +15,8 @@ The gates must stay interlocked and a stop must hold even when a sensor, the con
 
 ```yaml
 id: AC-2
+cost: high
+risk: medium
 requirements:
   - R-1
   - R-3
@@ -24,6 +28,8 @@ Opening a gate and sizing the sill both rest on knowing the water levels. What i
 
 ```yaml
 id: AC-3
+cost: low
+risk: medium
 requirements:
   - R-4
 ```
@@ -34,6 +40,9 @@ The operator should only ever be offered the next valid step. Where does the cyc
 
 ```yaml
 id: AC-4
+cost: medium
+risk: low
+priority: low
 requirements:
   - R-6
 ```

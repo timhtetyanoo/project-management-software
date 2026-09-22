@@ -12,6 +12,10 @@ const SWATCH: Record<string, { bg: string; color: string }> = {
   rejected:  { bg: 'var(--bad-bg)',         color: 'var(--bad)' },
   superseded:{ bg: 'oklch(0.94 0.04 40)',   color: 'oklch(0.48 0.11 40)' },
 };
+// Levels, as for a concern's cost, risk and priority: more is warmer.
+SWATCH.low = { bg: 'oklch(0.94 0.045 150)', color: 'oklch(0.42 0.09 150)' };
+SWATCH.medium = { bg: 'var(--warn-bg)', color: 'var(--warn-ink)' };
+SWATCH.high = { bg: 'var(--bad-bg)', color: 'var(--bad)' };
 const NEUTRAL = { bg: 'rgba(var(--line),.06)', color: '#6b6c70' };
 
 /** Values shown as a coloured dot plus a word rather than a filled chip — the
