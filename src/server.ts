@@ -14,16 +14,45 @@ let projectPath = resolve(process.argv[2] ?? readConfig().current ?? './demo');
 const port = Number(process.env.PMA_PORT ?? 4321);
 const uiDist = resolve('dist/ui');
 
+/** Every change under the project root, counted, so a page can tell whether
+ *  it has seen the latest: a change made between its last load and its next
+ *  wait for one is not lost. Switching project counts as a change. */
+let version = 0;
+const waiting = new Set<() => void>();
+let watched: { path: string; close: () => void } | null = null;
+
+function bump(): void {
+  version++;
+  for (const notify of [...waiting]) notify();
+}
+
+function watchProject(): void {
+  if (watched?.path === projectPath) return;
+  watched?.close();
+  const path = projectPath;
+  try {
+    const watcher = watch(path, { recursive: true }, bump);
+    watched = { path, close: () => watcher.close() };
+  } catch {
+    watched = { path, close: () => {} };
+  }
+  if (version > 0) bump(); else version = 1;
+}
+
 /** The project is re-read on every request rather than cached. Loading is a
  *  handful of files and a parse; being correct under external edits is worth
  *  more than the microseconds. */
 function projectJson() {
+  watchProject();
   const { recent } = readConfig();
+  // Read before loading: a change during the load then counts as unseen.
+  const seen = version;
   try {
-    return { ok: true as const, project: loadProject(projectPath), path: projectPath, recent };
+    return { ok: true as const, version: seen, project: loadProject(projectPath), path: projectPath, recent };
   } catch (err) {
     return {
       ok: false as const,
+      version: seen,
       error: err instanceof ProjectError ? err.message : String(err),
       path: projectPath,
       recent,
@@ -185,33 +214,30 @@ const server = createServer((req, res) => {
   }
 
   // Long-poll for file changes, so an edit made in any editor reaches the UI
-  // without the user hunting for a refresh button. Held open until something
-  // under the project root changes, or until the timeout.
+  // without the user hunting for a refresh button. The page says which change
+  // it last loaded; one it has missed — made while it was reloading — is
+  // answered at once, and otherwise the reply waits for the next.
   if (url.pathname === '/api/changes') {
+    watchProject();
+    const since = Number(url.searchParams.get('since') ?? -1);
+    if (version > since) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ changed: true }));
+      return;
+    }
     let settled = false;
     const reply = (changed: boolean) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      stopPoll();
-      watcher.close();
+      waiting.delete(onChange);
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ changed }));
     };
-    const watching = projectPath;
-    const watcher = watch(watching, { recursive: true }, () => reply(true));
-    // Switching projects also counts as a change worth reloading for.
-    const poll = setInterval(() => { if (projectPath !== watching) reply(true); }, 500);
-    const stopPoll = () => clearInterval(poll);
-    res.on('close', stopPoll);
+    const onChange = () => reply(true);
+    waiting.add(onChange);
     const timer = setTimeout(() => reply(false), 25_000);
-    req.on('close', () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      stopPoll();
-      watcher.close();
-    });
+    req.on('close', () => { settled = true; clearTimeout(timer); waiting.delete(onChange); });
     return;
   }
 

@@ -106,8 +106,12 @@ export function App() {
   const [filter, setFilter] = useState<DiagramFilter>(NO_FILTER);
   const [views, setViews] = useState<Record<string, View>>(loadViews);
 
+  /** The change count of the project as last loaded, for the change poll. */
+  const seen = useRef(-1);
   const reload = useCallback(async () => {
-    setPayload(await (await fetch('/api/project')).json());
+    const body = await (await fetch('/api/project')).json();
+    if (typeof body.version === 'number') seen.current = body.version;
+    setPayload(body);
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
@@ -117,7 +121,7 @@ export function App() {
     void (async () => {
       while (live) {
         try {
-          const { changed } = await (await fetch('/api/changes')).json();
+          const { changed } = await (await fetch(`/api/changes?since=${seen.current}`)).json();
           if (!live) return;
           if (changed) await reload();
         } catch { await new Promise((r) => setTimeout(r, 2000)); }
@@ -132,6 +136,7 @@ export function App() {
     })).json();
     if (!body.project) { setError(body.error ?? 'Edit failed.'); return; }
     setError(null);
+    if (typeof body.version === 'number') seen.current = body.version;
     if (op.op === 'create' && body.id) {
       if (op.x === undefined) setOpenId(body.id); else setOnCanvas(body.id);
     }
@@ -746,7 +751,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
           <div className="field">
             <label>Tag</label>
-            <input className={`mono${tagIssue ? ' invalid' : ''}`} value={tag} placeholder="a name to refer to it by"
+            <input className={`mono${tagIssue ? ' invalid' : ''}`} value={tag}
               onChange={(e) => { setTag(e.target.value); setTagIssue(null); }}
               onBlur={() => {
                 const next = tag.trim();
