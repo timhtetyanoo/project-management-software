@@ -524,7 +524,16 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
   /** Wider while a story is open for editing, so its boxes have room. */
   const [wide, setWide] = useState(false);
 
-  const save = (patch: Record<string, unknown>) => void edit({ op: 'update', id: item.id, patch });
+  const save = (patch: Record<string, unknown>) => {
+    if (typeof patch.description === 'string') described.current = patch.description;
+    void edit({ op: 'update', id: item.id, patch });
+  };
+  /** The description as last written, ahead of the reload that brings it back,
+   *  so two sections left in quick succession do not each write over the
+   *  other from the same stale copy. */
+  const described = useRef(item.description);
+  useEffect(() => { described.current = item.description; }, [item.description]);
+  const current = { ...item, get description() { return described.current; } };
 
   const yamlLinks = item.links.filter((l) => l.where === 'yaml');
 
@@ -577,12 +586,12 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
     if (trace && acceptsFrom(trace, item.artifact)) return traceField(trace);
     const sections = artifactDef?.sections ?? [];
     if (artifactDef && sections.some((x) => x.part === entry)) {
-      return <StoryPart key={entry} item={item} artifactDef={artifactDef} part={entry} save={save}
+      return <StoryPart key={entry} item={current} artifactDef={artifactDef} part={entry} save={save}
         onEditing={setWide} />;
     }
     const index = sections.findIndex((x) => x.title === entry);
     if (artifactDef && index >= 0) {
-      return <SectionField key={entry} item={item} artifactDef={artifactDef} index={index} save={save}
+      return <SectionField key={entry} item={current} artifactDef={artifactDef} index={index} save={save}
         onOpenTradeoff={onOpenTradeoff} />;
     }
     return null;
