@@ -44,9 +44,9 @@ export interface AttributeDef {
    *  up, and picks the value at that position here. A written value
    *  overrides it. */
   derive?: { mean: string[] };
-  /** Only asked for when another attribute has a given value — a
-   *  requirement's quality only once it is non-functional. */
-  when?: { attribute: string; is: string };
+  /** Only asked for on items of one kind — a requirement's quality only on
+   *  quality requirements. */
+  when?: { kind: string };
   /** A guide to an enum's values, opened from beside the field: its title, and
    *  what each value means with the parts it covers. */
   guide?: { title: string; intro?: string; values: Record<string, { description: string; covers?: string[]; formerly?: string }> };
@@ -54,10 +54,25 @@ export interface AttributeDef {
   onCards?: boolean;
 }
 
-/** Whether an attribute applies to an item, given its `when`. */
-export function applies(def: AttributeDef, attributes: Record<string, unknown>, artifactDef: ArtifactDef): boolean {
-  if (!def.when) return true;
-  return String(attributeValue(attributes, def.when.attribute, artifactDef) ?? '') === def.when.is;
+/** Whether an attribute applies to items of a kind, given its `when`. */
+export function applies(def: AttributeDef, kind: string | undefined): boolean {
+  return !def.when || def.when.kind === kind;
+}
+
+/** The labels an artifact's ids may carry: one per kind, or its own. */
+export function labelsOf(artifactDef: ArtifactDef): string[] {
+  return artifactDef.kinds?.length ? artifactDef.kinds.map((k) => k.label) : [artifactDef.label];
+}
+
+/** The kind an id's label says, for an artifact with kinds. */
+export function kindOfLabel(artifactDef: ArtifactDef, label: string): string | undefined {
+  return artifactDef.kinds?.find((k) => k.label === label)?.key;
+}
+
+/** The label new items of a kind take — the first kind's when none is said. */
+export function labelFor(artifactDef: ArtifactDef, kind?: string): string {
+  if (!artifactDef.kinds?.length) return artifactDef.label;
+  return (artifactDef.kinds.find((k) => k.key === kind) ?? artifactDef.kinds[0]).label;
 }
 
 /** An attribute's value as shown: what is written, else what it works out
@@ -102,6 +117,19 @@ export interface SectionDef {
   log?: boolean;
 }
 
+/** One kind of item within an artifact — a functional requirement, a
+ *  quality requirement. Each has its own label, so its own numbering (`FR-3`,
+ *  `QR-1`) and its own table, while still being the one artifact to trace
+ *  links, checks and the traceability view. */
+export interface KindDef {
+  key: string;
+  name: string;
+  plural: string;
+  /** Its name in the sidebar, under the artifact's: "Functional". */
+  short: string;
+  label: string;
+}
+
 export interface ArtifactDef {
   key: string;
   name: string;
@@ -113,6 +141,9 @@ export interface ArtifactDef {
   /** Whether this artifact can be laid out on a canvas as well as listed. */
   diagram: boolean;
   attributes: Record<string, AttributeDef>;
+  /** Kinds of item within it, each with its own label. Without any, every
+   *  item takes the artifact's own label. */
+  kinds?: KindDef[];
   /** Headed parts the description is edited in. None: one free description. */
   sections?: SectionDef[];
   /** The order of the item's page after its title: attribute names, trace link
@@ -263,6 +294,9 @@ export interface Item {
   /** Which artifact this item belongs to — the key of one of the schema's
    *  artifacts, and so which module it is written in. */
   artifact: string;
+  /** Which of its artifact's kinds it is, read from its id's label; absent for
+   *  an artifact without kinds. */
+  kind?: string;
   /** A name of the author's choosing to refer to the item by — `lock-level`,
    *  `interlock` — unique within its artifact. Empty when not given. Unlike the
    *  id it can be changed, so links, layouts and views never use it. */

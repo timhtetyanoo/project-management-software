@@ -1,7 +1,7 @@
 import type { AttributeDef, Item, ArtifactDef } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
 import { summaryOf } from '../src/core/sections.ts';
-import { attributeValue } from '../src/core/types.ts';
+import { applies, attributeValue } from '../src/core/types.ts';
 
 export interface Column {
   key: string;
@@ -13,7 +13,7 @@ export interface Column {
 
 /** Columns come from the schema: id, title, one per attribute, description.
  *  Nothing is named here, so a new attribute shows up as a column for free. */
-export function columnsFor(type?: ArtifactDef): Column[] {
+export function columnsFor(type?: ArtifactDef, kind?: string): Column[] {
   if (!type) return [];
   return [
     { key: 'id', label: 'ID', kind: 'ref', width: '84px' },
@@ -23,12 +23,14 @@ export function columnsFor(type?: ArtifactDef): Column[] {
     { key: 'title', label: 'Title', kind: 'title', width: 'minmax(150px, 1.4fr)' },
     // A members list does not fit a cell; it lives on the item's page and in
     // its diagram box.
-    ...Object.entries(type.attributes).filter(([, attr]) => attr.type !== 'members').map(([name, attr]): Column => ({
+    ...Object.entries(type.attributes).filter(([, attr]) => attr.type !== 'members' && applies(attr, kind)).map(([name, attr]): Column => ({
       key: name,
       label: name.charAt(0).toUpperCase() + name.slice(1),
       kind: 'attribute',
       attr,
-      width: attr.type === 'date' ? '104px' : '100px',
+      // Wide enough for the longest value's badge, so none spills over.
+      width: attr.type === 'date' ? '104px'
+        : `${Math.max(100, Math.ceil(Math.max(0, ...(attr.values ?? []).map((v) => v.length)) * 6.6 + 28))}px`,
     })),
     { key: 'description', label: 'Description', kind: 'description', width: 'minmax(120px, 1fr)' },
   ];

@@ -37,11 +37,9 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
         }
         continue;
       }
-      if (!applies(def, item.attributes, artifactDef)) {
-        out.push({
-          severity: 'warning', ...where,
-          message: `"${name}" is set, but only applies when ${def.when!.attribute} is ${def.when!.is}.`,
-        });
+      if (!applies(def, item.kind)) {
+        const only = artifactDef.kinds?.find((k) => k.key === def.when!.kind)?.name.toLowerCase() ?? def.when!.kind;
+        out.push({ severity: 'warning', ...where, message: `"${name}" is set, but only applies to a ${only}.` });
       }
       if (def.type === 'enum' && def.values && !def.values.includes(String(value))) {
         out.push({

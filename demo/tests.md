@@ -4,7 +4,7 @@
 id: T-1
 result: pass
 verifies:
-  - R-1
+  - FR-1
 ```
 
 With 100 mm between the chamber and the reach, command the gate open; it must refuse.
@@ -15,7 +15,7 @@ With 100 mm between the chamber and the reach, command the gate open; it must re
 id: T-2
 result: pass
 verifies:
-  - R-2
+  - FR-2
 ```
 
 Open the upper gate, then command the lower gate open; it must refuse until the upper gate is shut.
@@ -26,7 +26,7 @@ Open the upper gate, then command the lower gate open; it must refuse until the 
 id: T-3
 result: unknown
 verifies:
-  - R-3
+  - FR-3
 ```
 
 Survey the depth over each sill with the pound at its lowest working level.
@@ -37,7 +37,7 @@ Survey the depth over each sill with the pound at its lowest working level.
 id: T-4
 result: fail
 verifies:
-  - R-5
+  - FR-5
 ```
 
 Press the emergency stop halfway through filling; the paddles must close within 5 seconds.
@@ -48,7 +48,7 @@ Press the emergency stop halfway through filling; the paddles must close within 
 id: T-5
 result: unknown
 verifies:
-  - R-6
+  - QR-1
 ```
 
 Time ten up and ten down cycles with the reference vessel.

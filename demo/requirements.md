@@ -1,7 +1,7 @@
 ## Level the chamber before a gate opens
 
 ```yaml
-id: R-1
+id: FR-1
 tag: level-before-open
 status: approved
 priority: must
@@ -15,7 +15,7 @@ A gate shall open only when the water on its two sides is within 20 mm.
 ## Interlock the two gates
 
 ```yaml
-id: R-2
+id: FR-2
 tag: gate-interlock
 status: approved
 priority: must
@@ -28,7 +28,7 @@ While either gate is open, the other gate shall not open.
 ## Enough water over the sill for laden barges
 
 ```yaml
-id: R-3
+id: FR-3
 tag: sill-depth
 status: reviewed
 priority: must
@@ -41,7 +41,7 @@ At low level, the water over each sill shall be at least 2.5 m deep.
 ## Guide the operator through a fixed sequence
 
 ```yaml
-id: R-4
+id: FR-4
 tag: fixed-sequence
 status: reviewed
 priority: should
@@ -55,7 +55,7 @@ The controls shall offer only the next step of the cycle, in the same order ever
 ## Stop safely on demand
 
 ```yaml
-id: R-5
+id: FR-5
 tag: safe-stop
 status: draft
 priority: must
@@ -68,9 +68,8 @@ On an emergency stop, the paddles shall close and the gates hold where they are.
 ## Complete a cycle within twelve minutes
 
 ```yaml
-id: R-6
+id: QR-1
 tag: cycle-time
-type: non-functional
 quality: performance efficiency
 status: draft
 priority: should
@@ -79,3 +78,16 @@ needs:
 ```
 
 A full up or down cycle, with an average vessel, shall take no more than 12 minutes.
+
+## Operate from the existing control cabin
+
+```yaml
+id: CR-1
+tag: one-cabin
+status: approved
+priority: must
+needs:
+  - N-6
+```
+
+The control system shall be operated from the existing control cabin on the upper gate; no second operating position is to be built.

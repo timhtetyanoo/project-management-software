@@ -957,3 +957,17 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 }
 .guide-pick:hover { color: var(--ink); background: rgba(var(--line), 0.05); }
 .guide-entry.on .guide-pick { color: var(--ink); border-color: rgba(var(--line), 0.3); }
+
+/* An artifact with kinds: its name as a heading, a table per kind under it. */
+.nav-parent {
+  display: flex; align-items: center; gap: 11px; padding: 8px 10px;
+  font: 400 13.5px var(--sans); color: var(--sub);
+}
+.nav-parent .count { margin-left: auto; font: 400 11.5px var(--mono); color: var(--faint); }
+.nav button.nav-child { padding: 6px 10px 6px 37px; gap: 8px; font-size: 13px; }
+.nav-child .nav-label { width: 22px; font: 500 10.5px var(--mono); color: var(--ter); }
+.nav-child[aria-current="true"] .nav-label { color: var(--sub); }
+
+/* A badge never spills into the next column. */
+.row .badge { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.row > span { min-width: 0; }

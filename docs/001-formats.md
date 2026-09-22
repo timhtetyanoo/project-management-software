@@ -113,20 +113,33 @@ Concepts are declared `diagram: true`, which is what gives them a List/Diagram
 switch. The diagram draws each concept as a UML-style class box — a ruled name
 compartment over a description compartment — on a snapped grid.
 
-**Requirement** — `id`, title, `type`, `quality`, `status`, `priority`,
-`registered`, `expires`, `needs`, description.
+**Requirement** — `id`, title, `quality`, `status`, `priority`, `registered`,
+`expires`, `needs`, description.
 
-What the system shall do. `type` is `functional` (the default: what it does) or
-`non-functional` (how well it does it). A non-functional requirement can name the
-`quality` it is about — one of the nine product quality characteristics of
-ISO/IEC 25010:2023: functional suitability, performance efficiency,
-compatibility, interaction capability, reliability, security, maintainability,
-flexibility, safety. It is optional, only offered once the type is
-non-functional, and a **Guide** beside the field explains each characteristic
-and what it covers. `status`, `priority`, `registered` and `expires` are as for a
-need. `needs` is
-the trace link to the needs it meets — one or more, and required: a requirement
-that meets no need is a defect worth reporting.
+One artifact in one file, `requirements.md`, in three **kinds**, each numbered on
+its own and listed in its own table:
+
+| Kind | Id | What it says |
+|---|---|---|
+| Functional | `FR-n` | what the system shall do |
+| Quality | `QR-n` | how well it shall do it |
+| Constraint | `CR-n` | what bounds the solution |
+
+The id's label is the kind, so nothing else records it. To everything else —
+trace links, checks, the traceability view — all three are requirements: a test
+verifies a `QR-1` as it does an `FR-1`. Changing a requirement's kind is the one
+time an id changes: it takes the next number of its new label, and every link
+to it, in any file, follows. The page asks before doing it.
+
+A quality requirement can name the `quality` it is about — one of the nine
+product quality characteristics of ISO/IEC 25010:2023: functional suitability,
+performance efficiency, compatibility, interaction capability, reliability,
+security, maintainability, flexibility, safety. It is optional, only offered on
+quality requirements, and a **Guide** beside the field explains each
+characteristic and what it covers. `status`, `priority`, `registered` and
+`expires` are as for a need. `needs` is the trace link to the needs it meets —
+one or more, and required: a requirement that meets no need is a defect worth
+reporting.
 
 **Test** — `id`, title, `result`, `verifies`, description.
 
@@ -207,7 +220,10 @@ All are kept deliberately small, to extend as they are used.
 
 The chain runs stakeholder → need → requirement, then branches: requirement →
 test, and requirement → concern → decision. Each link is stored on the downstream
-item (a requirement names its needs). The view derives its columns from the trace
+item (a requirement names its needs), and is edited there only: an item's page
+shows what it traces back to, never what traces to it — a requirement lists its
+needs, not its tests or concerns. What traces to an item is seen in the
+traceability view. The view derives its columns from the trace
 links — an artifact's column is its distance from the scope artifact
 (`traceability.scope`, the stakeholder) — so it names no artifact:
 
@@ -237,13 +253,13 @@ Any item can have a **tag**: a name of the author's choosing to refer to it by,
 written beside the id.
 
 ```yaml
-id: R-2
+id: FR-2
 tag: gate-interlock
 ```
 
 A tag is unique within its artifact — two requirements cannot share one — with
 case ignored, so `Gate-Interlock` clashes with `gate-interlock`. It holds letters,
-digits, dots, dashes and underscores, and cannot look like an id (`R-9`). The page
+digits, dots, dashes and underscores, and cannot look like an id (`FR-9`). The page
 refuses a clash beside the field, the save refuses it again, and the check
 reports one written by hand.
 

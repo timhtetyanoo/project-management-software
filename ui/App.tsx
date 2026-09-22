@@ -22,7 +22,8 @@ type Payload =
   | { ok: false; error: string; path: string; recent: string[] };
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
-  | { op: 'create'; artifact: string; afterId?: string; x?: number; y?: number }
+  | { op: 'create'; artifact: string; kind?: string; afterId?: string; x?: number; y?: number }
+  | { op: 'kind'; id: string; kind: string }
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
@@ -83,6 +84,8 @@ export function App() {
   /** An artifact's own page, or the traceability view across them. */
   const [page, setPage] = useState<'artifact' | 'trace'>('artifact');
   const [openId, setOpenId] = useState<string | null>(null);
+  /** Which kind's table, for an artifact with kinds. */
+  const [kindKey, setKindKey] = useState<string | null>(null);
   /** A single relation, opened for its own detail view. Identified by its two
    *  ends and its role, because that triple is what a relation *is* — there is
    *  no relation record to carry an id of its own. */
@@ -178,7 +181,8 @@ export function App() {
   const chain = chainArtifacts(project.schema);
   const artifactGroups = [types.filter((t) => chain.has(t.key)), types.filter((t) => !chain.has(t.key))]
     .filter((g) => g.length > 0);
-  const all = project.items.filter((i) => i.artifact === type?.key);
+  const kind = type?.kinds?.find((k) => k.key === kindKey) ?? type?.kinds?.[0];
+  const all = project.items.filter((i) => i.artifact === type?.key && (!kind || i.kind === kind.key));
   const needle = search.trim().toLowerCase();
   const items = needle
     ? all.filter((i) => `${i.id} ${i.tag} ${i.title} ${i.description}`.toLowerCase().includes(needle))
@@ -187,9 +191,11 @@ export function App() {
 
   const errors = project.diagnostics.filter((d) => d.severity === 'error').length;
 
-  const view = views[type?.key ?? ''] ?? DEFAULT_VIEW;
+  // Each kind is its own table, so remembers its own sort and columns.
+  const viewKey = `${type?.key ?? ''}${kind ? `:${kind.key}` : ''}`;
+  const view = views[viewKey] ?? DEFAULT_VIEW;
   const setView = (next: View) => {
-    const updated = { ...views, [type?.key ?? '']: next };
+    const updated = { ...views, [viewKey]: next };
     setViews(updated);
     saveViews(updated);
   };
@@ -208,7 +214,25 @@ export function App() {
         {artifactGroups.map((group, n) => (
           <Fragment key={n}>
             <nav className={`nav${n > 0 ? ' nav-section' : ''}`}>
-              {group.map((t) => (
+              {group.map((t) => t.kinds?.length ? (
+                // An artifact with kinds is a heading over a table per kind.
+                <Fragment key={t.key}>
+                  <div className="nav-parent">
+                    <Icon name={t.icon} size={16} />
+                    {t.plural}
+                    <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
+                  </div>
+                  {t.kinds.map((k) => (
+                    <button key={k.key} className="nav-child"
+                      aria-current={page === 'artifact' && t.key === type?.key && k.key === kind?.key}
+                      onClick={() => { setTypeKey(t.key); setKindKey(k.key); setSearch(''); setPage('artifact'); }}>
+                      <span className="nav-label">{k.label}</span>
+                      {k.short}
+                      <span className="count">{project.items.filter((i) => i.artifact === t.key && i.kind === k.key).length}</span>
+                    </button>
+                  ))}
+                </Fragment>
+              ) : (
                 <button key={t.key} aria-current={page === 'artifact' && t.key === type?.key}
                   onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
                   <Icon name={t.icon} size={16} />
@@ -251,7 +275,7 @@ export function App() {
           </>
         ) : (<>
         <header className="topbar">
-          <h1>{type?.plural ?? 'Items'}</h1>
+          <h1>{kind?.plural ?? type?.plural ?? 'Items'}</h1>
           <span className="total">{items.length}</span>
           <span className="spacer" />
           <label className="search">
@@ -268,7 +292,7 @@ export function App() {
               </button>
             </div>
           )}
-          {view.mode !== 'diagram' && <TableControls type={type} view={view} setView={setView} />}
+          {view.mode !== 'diagram' && <TableControls type={type} kind={kind?.key} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
           {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
           {/* A diagram makes items with the palette's own tool, so the topbar
@@ -279,8 +303,8 @@ export function App() {
               filter={filter} setFilter={setFilter} edit={edit} />
           ) : (
             <button className="primary"
-              onClick={() => type && void edit({ op: 'create', artifact: type.key })}>
-              <Icon name="plus" size={15} /> New {type?.name ?? 'item'}
+              onClick={() => type && void edit({ op: 'create', artifact: type.key, kind: kind?.key })}>
+              <Icon name="plus" size={15} /> New {kind?.name ?? type?.name ?? 'item'}
             </button>
           )}
         </header>
@@ -290,7 +314,7 @@ export function App() {
             selectedId={onCanvas} onSelect={setOnCanvas} onOpen={setOpenId}
             onOpenRelation={setOpenRel} filter={filter} setFilter={setFilter} edit={edit} />
         ) : (
-          <Table project={project} type={type} items={items}
+          <Table project={project} type={type} kind={kind?.key} items={items}
             view={view} setView={setView} onOpen={setOpenId} />
         )}
         </>)}
@@ -525,6 +549,9 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   const [title, setTitle] = useState(item.title);
   const [tag, setTag] = useState(item.tag);
   const [tagIssue, setTagIssue] = useState<string | null>(null);
+  /** A kind the item is about to move to, awaiting a yes. */
+  const [rekind, setRekind] = useState<string | null>(null);
+  const kindDef = artifactDef?.kinds?.find((k) => k.key === item.kind);
   /** The attribute whose guide is open, if any. */
   const [guideFor, setGuideFor] = useState<string | null>(null);
   const [description, setDescription] = useState(item.description);
@@ -561,7 +588,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
   /** One attribute's field, by its type. */
   const attrField = (name: string, def: AttributeDef) => {
-    if (artifactDef && !applies(def, item.attributes, artifactDef)) return null;
+    if (!applies(def, item.kind)) return null;
     const missing = def.required && !item.attributes[name] && def.default === undefined;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (
@@ -618,37 +645,6 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
     }
     return null;
   };
-
-  /** The trace links that point at this item, read the other way — a need's
-   *  requirements, a requirement's tests. They are edited on the item they are
-   *  stored on, so here each is a way to it. */
-  const tracedBy = Object.values(project.schema.traceLinks)
-    .filter((trace) => acceptsTo(trace, item.artifact))
-    .map((trace) => {
-      const from = incoming.filter((l) => l.role === trace.key)
-        .map((l) => project.items.find((i) => i.id === l.from))
-        .filter((i): i is Item => !!i);
-      if (from.length === 0) return null;
-      return (
-        <div className="field" key={`by:${trace.key}`}>
-          <label>
-            {trace.inverse ?? trace.name}
-            {from.length > 1 && <span className="hint"> · {from.length}</span>}
-          </label>
-          <div className="rel-list">
-            {from.map((source) => (
-              <button className="rel-row" key={source.id} onClick={() => onOpenItem(source.id)}
-                title={`Open ${source.id}`}>
-                <span className="rel-mark"><Icon name={iconOf(project, source.artifact)} size={16} /></span>
-                <span className="rel-num">{source.id}</span>
-                <span className="rel-title">{source.title}</span>
-                <span className="rel-go"><Icon name="right" size={15} /></span>
-              </button>
-            ))}
-          </div>
-        </div>
-      );
-    });
 
   /** One trace link's editor. */
   const traceField = (trace: TraceLinkDef) => {
@@ -720,7 +716,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(project, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>
           <span className="sep" />
-          <span className="kind">{artifactDef?.name ?? item.artifact}</span>
+          <span className="kind">{kindDef?.name ?? artifactDef?.name ?? item.artifact}</span>
           {problems.length > 0 && (
             <span className="warnpill" title={problems.map((d) => d.message).join('\n')}>
               <Icon name="warn" size={12} />
@@ -738,6 +734,15 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title !== item.title && save({ title })} />
 
+          {artifactDef?.kinds?.length ? (
+            <div className="field">
+              <label>Kind</label>
+              <select value={item.kind ?? ''} onChange={(e) => setRekind(e.target.value)}>
+                {artifactDef.kinds.map((k) => <option key={k.key} value={k.key}>{k.name}</option>)}
+              </select>
+            </div>
+          ) : null}
+
           <div className="field">
             <label>Tag</label>
             <input className={`mono${tagIssue ? ' invalid' : ''}`} value={tag} placeholder="a name to refer to it by"
@@ -754,7 +759,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
             {tagIssue && <div className="field-error">{tagIssue}</div>}
           </div>
 
-          {artifactDef?.page ? <>{artifactDef.page.map(pageEntry)}{tracedBy}</> : (<>
+          {artifactDef?.page ? artifactDef.page.map(pageEntry) : (<>
           {enums.length > 0 && (
             <div className="grid2">
               {enums.map(([name, def]) => attrField(name, def))}
@@ -762,7 +767,6 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           )}
 
           {traceLinks.map((t) => traceField(t))}
-          {tracedBy}
 
           {/* Relations are read here, not made here: a relation is a line
               between two boxes, and you draw it on the diagram.
@@ -875,6 +879,20 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           onPick={(value) => save({ attributes: { [guideFor]: value } })}
           onClose={() => setGuideFor(null)} />
       )}
+
+      {rekind && artifactDef?.kinds && (() => {
+        const to = artifactDef.kinds.find((k) => k.key === rekind)!;
+        return (
+          <Confirm verb="Change"
+            question={`Make ${item.id} a ${to.name.toLowerCase()}? It is renumbered as the next ${to.label}, and every link to it follows.`}
+            onCancel={() => setRekind(null)}
+            onConfirm={async () => {
+              setRekind(null);
+              const body = await edit({ op: 'kind', id: item.id, kind: to.key }) as { id?: string } | undefined;
+              if (body?.id) onOpenItem(body.id);
+            }} />
+        );
+      })()}
 
       {confirming && (
         <Confirm verb="Delete"

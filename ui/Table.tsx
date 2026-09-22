@@ -6,11 +6,11 @@ import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 
 
-export function TableControls({ type, view, setView }: {
-  type?: ArtifactDef; view: View; setView: (v: View) => void;
+export function TableControls({ type, kind, view, setView }: {
+  type?: ArtifactDef; kind?: string; view: View; setView: (v: View) => void;
 }) {
   const [open, setOpen] = useState<'columns' | 'filter' | null>(null);
-  const columns = columnsFor(type);
+  const columns = columnsFor(type, kind);
   const enums = columns.filter((c) => c.attr?.type === 'enum');
   const activeFilters = Object.values(view.filters).reduce((n, v) => n + v.length, 0);
 
@@ -112,15 +112,15 @@ export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnosti
   return out;
 }
 
-export function Table({ project, type, items, view, setView, onOpen }: {
-  project: Project; type?: ArtifactDef; items: Item[];
+export function Table({ project, type, kind, items, view, setView, onOpen }: {
+  project: Project; type?: ArtifactDef; kind?: string; items: Item[];
   view: View; setView: (v: View) => void;
   onOpen: (id: string) => void;
 }) {
   const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
-  const allColumns = columnsFor(type);
+  const allColumns = columnsFor(type, kind);
   // A tag column with no tags in it only squeezes the titles.
-  const tagged = project.items.some((i) => i.artifact === type?.key && i.tag);
+  const tagged = project.items.some((i) => i.artifact === type?.key && i.kind === kind && i.tag);
   const columns = allColumns.filter((c) => !view.hidden.includes(c.key) && (c.kind !== 'tag' || tagged));
   const grid = columns.map((c) => c.width).join(' ');
 

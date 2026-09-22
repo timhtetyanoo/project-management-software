@@ -5,7 +5,7 @@ export { PROJECT_FILE, ProjectError, readProjectFile, writeProjectFile } from '.
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule } from './serialize.ts';
-export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, setMultiplicity } from './edit.ts';
+export { changeKind, updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, setMultiplicity } from './edit.ts';
 export { readConfig, writeConfig, rememberProject } from './config.ts';
 export { browse, isProject } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, setNodes, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';
@@ -17,7 +17,7 @@ export type { AppConfig } from './config.ts';
 export type { DirEntry, Listing } from './browse.ts';
 export type { Layout, NodeBox } from './layout.ts';
 export type { DiagramView } from './views.ts';
-export { applies, TAG_PATTERN, tagProblem, attributeValue, derivedValue, hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from './types.ts';
+export { applies, kindOfLabel, labelFor, labelsOf, TAG_PATTERN, tagProblem, attributeValue, derivedValue, hasMultiplicity, inverseName, isMultiplicity, MULTIPLICITIES } from './types.ts';
 export type * from './types.ts';
 export { autoLayout } from './autolayout.ts';
 export { traceGraph, upstream, downstream, chainOf, traceEdges, traceLayout, chainArtifacts, coverageGaps } from './trace.ts';

@@ -1,6 +1,7 @@
 import { marked, type Token, type Tokens } from 'marked';
 import { parse as parseYaml } from 'yaml';
 import type { Diagnostic, Item, ArtifactDef, Link } from './types.ts';
+import { kindOfLabel, labelFor, labelsOf } from './types.ts';
 import { RELATIONS_TITLE, readRelationsSection } from './relations.ts';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
@@ -163,19 +164,21 @@ function readItem(
   // first save, so a hand-written section needs nothing but a heading.
   const raw = fields.id == null ? '' : String(fields.id).trim();
   let ref = 0; // 0 means unallocated; assignRefs gives it one.
+  let kind: string | undefined;
   if (raw) {
     const m = ID_PATTERN.exec(raw);
-    const label = artifactDef?.label;
-    if (!m || (label && m[1] !== label)) {
+    const labels = artifactDef ? labelsOf(artifactDef) : [];
+    if (!m || (labels.length > 0 && !labels.includes(m[1]))) {
       diagnostics.push({
         severity: 'error', module: moduleFile, line: section.line,
-        message: label
-          ? `"${section.title}" has id "${raw}"; ids in this module look like ${label}-1.`
+        message: labels.length > 0
+          ? `"${section.title}" has id "${raw}"; ids in this module look like ${labels.map((l) => `${l}-1`).join(' or ')}.`
           : `"${section.title}" has id "${raw}", which is not a label and a number.`,
       });
       return null;
     }
     ref = Number(m[2]);
+    kind = artifactDef ? kindOfLabel(artifactDef, m[1]) : undefined;
   }
 
   const description = section.description;
@@ -218,6 +221,7 @@ function readItem(
 
   return {
     id: raw,
+    ...(kind ? { kind } : {}),
     tag: fields.tag == null ? '' : String(fields.tag).trim(),
     artifact,
     title: section.title,
@@ -234,11 +238,16 @@ function readItem(
  *  module so an existing number is never reused. Hand-written items keep the
  *  number from their first save, since the serializer always writes `id`. */
 function assignRefs(items: Item[], artifactDef: ArtifactDef | undefined): void {
-  let next = items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
+  // Each label counts on its own: FR-3 and QR-3 are different items. One with
+  // no id takes the first kind.
+  const label = artifactDef ? labelFor(artifactDef) : '';
+  const kind = artifactDef?.kinds?.[0]?.key;
+  let next = items.filter((i) => i.id.startsWith(`${label}-`)).reduce((max, i) => Math.max(max, i.ref), 0) + 1;
   for (const item of items) {
     if (item.ref === 0) {
       item.ref = next++;
-      item.id = artifactDef ? `${artifactDef.label}-${item.ref}` : String(item.ref);
+      item.id = artifactDef ? `${label}-${item.ref}` : String(item.ref);
+      if (kind) item.kind = kind;
     }
   }
 }

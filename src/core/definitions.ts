@@ -107,16 +107,22 @@ export const SCHEMA: Schema = {
       label: 'R',
       icon: 'requirement',
       diagram: false,
+      // What the system shall do, how well it shall do it, and what bounds the
+      // solution — each numbered and listed on its own.
+      kinds: [
+        { key: 'functional', name: 'Functional requirement', plural: 'Functional requirements', short: 'Functional', label: 'FR' },
+        { key: 'quality', name: 'Quality requirement', plural: 'Quality requirements', short: 'Quality', label: 'QR' },
+        { key: 'constraint', name: 'Constraint', plural: 'Constraints', short: 'Constraints', label: 'CR' },
+      ],
       attributes: {
-        type: { type: 'enum', values: ['functional', 'non-functional'], default: 'functional', onCards: false },
         quality: {
           type: 'enum',
           values: Object.keys(ISO_25010),
-          when: { attribute: 'type', is: 'non-functional' },
+          when: { kind: 'quality' },
           onCards: false,
           guide: {
             title: 'ISO/IEC 25010 quality characteristics',
-            intro: 'The product quality model of ISO/IEC 25010:2023. A non-functional requirement says how well the system does something rather than what it does; each characteristic is one kind of "how well".',
+            intro: 'The product quality model of ISO/IEC 25010:2023. A quality requirement says how well the system does something rather than what it does; each characteristic is one kind of "how well".',
             values: ISO_25010,
           },
         },

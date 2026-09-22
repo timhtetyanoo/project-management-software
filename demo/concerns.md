@@ -5,8 +5,8 @@ id: AC-1
 cost: medium
 risk: high
 requirements:
-  - R-2
-  - R-5
+  - FR-2
+  - FR-5
 ```
 
 The gates must stay interlocked and a stop must hold even when a sensor, the controller or its power fails. How is safety kept independent of the parts that can fail?
@@ -18,8 +18,8 @@ id: AC-2
 cost: high
 risk: medium
 requirements:
-  - R-1
-  - R-3
+  - FR-1
+  - FR-3
 ```
 
 Opening a gate and sizing the sill both rest on knowing the water levels. What if a level reading is wrong or stale?
@@ -31,7 +31,7 @@ id: AC-3
 cost: low
 risk: medium
 requirements:
-  - R-4
+  - FR-4
 ```
 
 The operator should only ever be offered the next valid step. Where does the cycle's sequence live, and how is it enforced?
@@ -44,7 +44,7 @@ cost: medium
 risk: low
 priority: low
 requirements:
-  - R-6
+  - QR-1
 ```
 
 Faster filling shortens the cycle but churns the chamber. How fast can the paddles safely let water in?

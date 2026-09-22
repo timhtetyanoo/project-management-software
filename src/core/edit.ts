@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { SCHEMA } from './definitions.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
-import { hasMultiplicity, tagProblem } from './types.ts';
+import { hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
@@ -176,20 +176,28 @@ export function moveRelation(
   if (dst.artifactKey !== src.artifactKey) write(root, loaded, dst.artifactKey);
 }
 
-export function createItem(rootPath: string, artifactKey: string, afterId?: string): string {
+/** The next number for a label: above the highest any item with it holds. */
+function nextRef(items: Item[], label: string): number {
+  return items.filter((i) => i.id.startsWith(`${label}-`)).reduce((max, i) => Math.max(max, i.ref), 0) + 1;
+}
+
+export function createItem(rootPath: string, artifactKey: string, afterId?: string, kind?: string): string {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
   const entry = loaded.modules.get(artifactKey);
   if (!entry) throw new Error(`Unknown artifact "${artifactKey}".`);
+  const artifactDef = loaded.schema.artifacts[artifactKey];
+  const kindDef = artifactDef.kinds?.find((k) => k.key === kind) ?? artifactDef.kinds?.[0];
 
-  // The next number above the highest in the module, never one a deleted
+  // The next number above the highest of its label, never one a deleted
   // item once had. It is the item's id from the start: there is no
   // placeholder to replace once it has a title.
-  const ref = entry.parsed.items.reduce((max, i) => Math.max(max, i.ref), 0) + 1;
-  const id = `${loaded.schema.artifacts[artifactKey].label}-${ref}`;
+  const label = labelFor(artifactDef, kindDef?.key);
+  const ref = nextRef(entry.parsed.items, label);
+  const id = `${label}-${ref}`;
 
   const item: Item = {
-    id, artifact: artifactKey, title: 'New item', description: '',
+    id, artifact: artifactKey, ...(kindDef ? { kind: kindDef.key } : {}), title: 'New item', description: '',
     tag: '', attributes: {}, links: [], ref, position: 0, line: 0,
   };
   const at = afterId ? entry.parsed.items.findIndex((i) => i.id === afterId) + 1 : entry.parsed.items.length;
@@ -269,4 +277,40 @@ export function restoreItem(rootPath: string, snapshot: DeletedItem): void {
   }
 
   for (const key of touched) write(root, loaded, key);
+}
+
+/** Move an item to another kind of its artifact. The kind is in the id's
+ *  label, so this is the one time an id changes: the item takes the next
+ *  number of its new label, and every link to it — in any module, in the
+ *  yaml or inline in prose — follows. Only for an artifact with kinds, which
+ *  is never drawn on a diagram, so no layout or view holds the id. */
+export function changeKind(rootPath: string, id: string, kind: string): string {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { artifactKey, index } = find(loaded, id);
+  const artifactDef = loaded.schema.artifacts[artifactKey];
+  const kindDef = artifactDef.kinds?.find((k) => k.key === kind);
+  if (!kindDef) throw new Error(`${artifactDef.name} has no kind "${kind}".`);
+  const entry = loaded.modules.get(artifactKey)!;
+  const item = entry.parsed.items[index];
+  if (item.kind === kind) return id;
+
+  const ref = nextRef(entry.parsed.items, kindDef.label);
+  const next = `${kindDef.label}-${ref}`;
+  item.id = next; item.ref = ref; item.kind = kind;
+
+  const inline = new RegExp(`\\[\\[([A-Za-z][\\w-]*):${id}\\]\\]`, 'g');
+  for (const [key, { parsed }] of loaded.modules) {
+    let touched = key === artifactKey;
+    for (const other of parsed.items) {
+      for (const link of other.links) if (link.to === id) { link.to = next; touched = true; }
+      if (inline.test(other.description)) {
+        other.description = other.description.replace(inline, `[[$1:${next}]]`);
+        touched = true;
+      }
+      inline.lastIndex = 0;
+    }
+    if (touched) write(root, loaded, key);
+  }
+  return next;
 }
