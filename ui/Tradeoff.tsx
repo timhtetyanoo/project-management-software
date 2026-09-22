@@ -175,7 +175,8 @@ export function TradeoffDrawer({ item, artifactDef, save, onBack, onClose }: {
                         }} />
                     </td>
                     {c.scores.map((s, k) => (
-                      <td key={k} className={k === best ? 'best' : ''}>
+                      <td key={k} className={s != null && s === Math.max(...c.scores.map((x) => x ?? 0)) ? 'top' : ''}
+                        title={s != null && s === Math.max(...c.scores.map((x) => x ?? 0)) ? `Best on ${c.name}` : undefined}>
                         <select value={s ?? ''}
                           onChange={(e) => setCriterion(r, {
                             scores: c.scores.map((x, n) => (n === k ? (e.target.value ? Number(e.target.value) : null) : x)),

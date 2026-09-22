@@ -9,9 +9,11 @@
   --ter: #a6a7ab;
   --faint: #c2c3c7;
   --line: 23, 23, 25;
-  --accent: oklch(0.52 0.13 258);
-  --accent-bg: oklch(0.965 0.018 258);
-  --accent-ink: oklch(0.48 0.12 258);
+  /* Highlights are neutral: selection, what is on, what scored best. */
+  --accent: #3b3c40;
+  --accent-bg: #efefed;
+  --accent-ink: #1b1b1d;
+  --focus: rgba(23, 23, 25, 0.42);
   --warn: oklch(0.55 0.14 60);
   --warn-bg: oklch(0.96 0.03 75);
   --warn-ink: oklch(0.42 0.1 55);
@@ -85,7 +87,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   flex: 0 1 260px; min-width: 148px;
   border: 1px solid rgba(var(--line), 0.12); border-radius: 9px; background: var(--surface);
 }
-.search:focus-within { border-color: oklch(0.6 0.12 258); }
+.search:focus-within { border-color: var(--focus); }
 .search input { border: 0; outline: 0; background: none; width: 100%; font: 400 13px var(--sans); }
 .search svg { color: var(--ter); flex: none; }
 
@@ -211,7 +213,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 400 13px var(--sans); color: var(--ink);
 }
 .field input.mono { font-family: var(--mono); }
-.field input:focus, .field select:focus, .field textarea:focus { border-color: oklch(0.6 0.12 258); }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--focus); }
 .field textarea { min-height: 148px; line-height: 1.55; resize: none; }
 
 /* ── checks ──────────────────────────────────────────────── */
@@ -290,7 +292,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   flex: 1; padding: 8px 11px; border: 1px solid rgba(var(--line), 0.12);
   border-radius: 8px; outline: none; background: var(--surface); font: 400 13px var(--sans);
 }
-.newproj input:focus { border-color: oklch(0.6 0.12 258); }
+.newproj input:focus { border-color: var(--focus); }
 .primary:disabled { opacity: 0.35; cursor: default; }
 .modal-hint { margin-top: 8px; font: 400 11.5px var(--sans); color: var(--ter); }
 .modal-hint code { font: 400 11px var(--mono); }
@@ -665,7 +667,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--surface); outline: none;
   font: 400 12.5px var(--sans); color: var(--ink);
 }
-.palette .viewpick:focus { border-color: oklch(0.6 0.12 258); }
+.palette .viewpick:focus { border-color: var(--focus); }
 .palette-note {
   padding: 2px 9px 6px; font: 400 11.5px var(--sans); color: var(--ter);
 }
@@ -678,7 +680,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--surface); outline: none;
   font: 400 12.5px var(--sans); color: var(--ink);
 }
-.views select:focus { border-color: oklch(0.6 0.12 258); }
+.views select:focus { border-color: var(--focus); }
 
 /* In-page confirmation, above whatever asked for it. */
 .scrim.over { z-index: 50; }
@@ -698,7 +700,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .views .viewname {
   padding: 7px 10px; width: 190px;
-  border: 1px solid oklch(0.6 0.12 258); border-radius: 8px;
+  border: 1px solid var(--focus); border-radius: 8px;
   background: var(--surface); outline: none;
   font: 400 12.5px var(--sans); color: var(--ink);
 }
@@ -886,7 +888,7 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
   background: none; font: inherit; color: var(--ink); outline: none;
 }
 .tradeoff input:hover, .tradeoff select:hover { border-color: rgba(var(--line), 0.12); }
-.tradeoff input:focus, .tradeoff select:focus { border-color: oklch(0.6 0.12 258); background: var(--surface); }
+.tradeoff input:focus, .tradeoff select:focus { border-color: var(--focus); background: var(--surface); }
 .tradeoff .to-weight input, .tradeoff select { text-align: center; font-family: var(--mono); }
 .tradeoff select { min-width: 56px; cursor: pointer; }
 .to-option { display: flex; align-items: center; gap: 2px; min-width: 110px; }
@@ -895,7 +897,9 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .to-option .iconbtn:hover { color: var(--bad); }
 .tradeoff td.to-add .iconbtn { width: 22px; height: 22px; color: var(--faint); }
 .tradeoff .iconbtn:disabled { visibility: hidden; }
-.tradeoff th.best, .tradeoff td.best { background: var(--accent-bg); }
+.tradeoff th.best, .tradeoff td.to-total.best { background: var(--accent-bg); }
+/* The option that scores highest on a criterion, on that criterion's row. */
+.tradeoff td.top select { background: var(--accent-bg); font-weight: 600; }
 .tradeoff tfoot td { border-bottom: 0; padding-top: 10px; }
 .tradeoff .to-sum { font: 400 12px var(--mono); color: var(--sub); white-space: nowrap; }
 .tradeoff .to-sum.bad { color: var(--bad); }
