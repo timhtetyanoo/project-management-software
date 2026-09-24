@@ -268,12 +268,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .badge.firm { background: var(--firm-bg); color: var(--firm-ink); }
 .badge.flat { background: var(--flat-bg); color: var(--flat-ink); }
 
-.dotted { display: inline-flex; align-items: center; gap: 7px; font: 400 12.5px var(--sans); }
-.dotted .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
-.dot.must { background: var(--dot-must); }
-.dot.should { background: var(--dot-should); }
-.dot.could { background: var(--dot-could); }
-.dot.wont { background: var(--dot-wont); }
+.level { font: 500 12.5px var(--sans); white-space: nowrap; }
+.level.must { color: var(--dot-must); }
+.level.should { color: var(--dot-should); }
+.level.could { color: var(--dot-could); }
+.level.wont { color: var(--dot-wont); }
 
 .emptystate { padding: 40px 14px; font: 400 13px var(--sans); color: var(--ter); }
 

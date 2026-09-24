@@ -11,9 +11,9 @@ const TONE: Record<string, string> = {
   fail: 'bad', rejected: 'bad', high: 'bad',
 };
 
-/** Values shown as a coloured dot plus a word rather than a filled chip — the
- *  MoSCoW scale, where the ordering matters more than the label. */
-const DOTTED = new Set(['must', 'should', 'could', 'wont']);
+/** Values shown as a plain coloured word rather than a filled chip — the
+ *  MoSCoW scale, where the word says it and the colour only ranks it. */
+const LEVELS = new Set(['must', 'should', 'could', 'wont']);
 
 const LABEL: Record<string, string> = { wont: "Won't" };
 
@@ -22,13 +22,6 @@ function label(value: string) {
 }
 
 export function Badge({ value }: { value: string }) {
-  if (DOTTED.has(value)) {
-    return (
-      <span className="dotted">
-        <span className={`dot ${value}`} />
-        {label(value)}
-      </span>
-    );
-  }
+  if (LEVELS.has(value)) return <span className={`level ${value}`}>{label(value)}</span>;
   return <span className={`badge ${TONE[value] ?? 'flat'}`}>{label(value)}</span>;
 }
