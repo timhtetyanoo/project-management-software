@@ -11,6 +11,7 @@ import { RichText } from './RichText.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
+import { Help } from './Help.tsx';
 import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
@@ -102,7 +103,7 @@ export function App() {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [artifactKey, setTypeKey] = useState<string | null>(null);
   /** An artifact's own page, or the traceability view across them. */
-  const [page, setPage] = useState<'artifact' | 'trace'>('artifact');
+  const [page, setPage] = useState<'artifact' | 'trace' | 'help'>('artifact');
   /** Which kind's table, for an artifact with kinds. */
   const [kindKey, setKindKey] = useState<string | null>(null);
   /** Where the drawer has been, oldest first: the way back is the way it came,
@@ -309,6 +310,12 @@ export function App() {
             )}
           </Fragment>
         ))}
+        <nav className="nav nav-section">
+          <button aria-current={page === 'help'} onClick={() => setPage('help')}>
+            <Icon name="book" size={16} />
+            Help
+          </button>
+        </nav>
         <span className="nav-fill" />
         <button className="projcard" onClick={() => setPicker('menu')} title={payload.path}>
           <span className="swatch" />
@@ -321,7 +328,14 @@ export function App() {
       </aside>
 
       <main className="main">
-        {page === 'trace' ? (
+        {page === 'help' ? (
+          <>
+            <header className="topbar">
+              <h1>Help</h1>
+            </header>
+            <Help project={project} onGo={(artifact) => { setTypeKey(artifact); setPage('artifact'); }} />
+          </>
+        ) : page === 'trace' ? (
           <>
             <header className="topbar">
               <h1>Traceability</h1>

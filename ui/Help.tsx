@@ -1,0 +1,215 @@
+import { useState } from 'react';
+import type { Project } from '../src/core/types.ts';
+import { Icon } from './icons.tsx';
+
+/** The help page: a short walk through the chain for someone new, then how-tos
+ *  for the jobs people actually come with, then what the pieces are.
+ *
+ *  It follows what the documentation people agree on: a tutorial and a how-to
+ *  are different things and are kept apart (Diátaxis), and help is searchable,
+ *  written from the reader's goal, concrete in its steps and short (Nielsen's
+ *  tenth heuristic). Everything here is in the app's own words — Stakeholders,
+ *  Needs, Requirements — so the page and the sidebar say the same things. */
+
+interface How {
+  /** The reader's goal, in their words. */
+  title: string;
+  /** What to do, a step a line. */
+  steps: string[];
+  /** One line on why it works that way, where it is not obvious. */
+  note?: string;
+}
+
+interface Part { name: string; what: string }
+
+const START: How = {
+  title: 'Start here: from a stakeholder to a test',
+  steps: [
+    'Open **Stakeholders** and press **New Stakeholder**. Give it a title — who they are, such as "Skipper".',
+    'Open **Needs**, press **New Need**, and set **Stakeholder** to the one you just made. A need is what they want, in their words.',
+    'Open **Requirements › Functional** and press **New Functional requirement**. Under **Needs**, add the need it meets. This is what the system shall do about it.',
+    'Open **Tests**, press **New Test**, and under **Verifies** add that requirement. Write the scenario: **Given** the situation, **When** something is done, **Then** what must follow.',
+    'Open **Traceability**. Your stakeholder, need, requirement and test now read across the page as one chain.',
+  ],
+  note: 'Everything is written to markdown files in the project folder as you go; there is nothing to save.',
+};
+
+const HOWTOS: How[] = [
+  {
+    title: 'Write down what limits the solution',
+    steps: [
+      'Open **Requirements › Constraints** and press **New Constraint**.',
+      'Say what is fixed: "operated from the existing control cabin".',
+    ],
+    note: 'A constraint stands alone: it comes from no need, has no status or priority, and is never flagged as uncovered.',
+  },
+  {
+    title: 'Say how well the system must do something',
+    steps: [
+      'Open **Requirements › Quality** and press **New Quality requirement**.',
+      'Write it so it can be checked: "a full cycle takes no more than 12 minutes".',
+      'Set **Quality** to the characteristic it is about, and press **Guide** beside the field to see what each one covers.',
+    ],
+    note: 'The nine characteristics are the product quality model of ISO/IEC 25010:2023.',
+  },
+  {
+    title: 'Record an architecture decision',
+    steps: [
+      'Open **Concerns** and press **New Concern** for the question the design has to answer. Set its **Cost** and **Risk**; **Priority** follows from them unless you set it yourself.',
+      'Open **Decisions**, press **New Decision**, and add the concern under **Source**.',
+      'Click the **Description** to open the story boxes, and fill in the sentence: in the *context*, facing *concerns*, we decided *this* and not *that*, to achieve *these*, accepting *those*.',
+      'Write why in **Rationale**, and keep what happened in **Log**.',
+    ],
+  },
+  {
+    title: 'Compare the options behind a decision',
+    steps: [
+      'On the decision, press **+ Trade-off analysis** under the rationale.',
+      'Name the options across the top and the criteria down the side.',
+      'Give each criterion a weight — they should add up to 1 — and score every option from 1 to 5.',
+      'The best score on each criterion goes green, and the winning option is marked with its weighted total.',
+    ],
+  },
+  {
+    title: 'Name another item inside a sentence',
+    steps: [
+      'Give the item you want to name a **Tag** on its page: a short word such as `skp`.',
+      'In any prose — a description, a story box, a rationale, a log entry, a scenario step — type **@** and then part of its name.',
+      'Pick it from the list. It reads back as the item, and clicking it opens that item.',
+    ],
+    note: 'Renaming a tag rewrites every reference to it. Removing the tag or the item leaves the references flagged as naming nothing.',
+  },
+  {
+    title: 'Draw the domain model',
+    steps: [
+      'Open **Concepts** and switch to **Diagram**.',
+      'Under **Draw**, pick **Concept** and click the canvas to place one.',
+      'Under **Relations**, pick a relation, then drag from one box to another to draw it.',
+      'Press **Auto layout** to arrange everything, or drag the boxes yourself.',
+    ],
+  },
+  {
+    title: 'Look at part of the model only',
+    steps: [
+      'On the diagram, select a box and press **Scope** to keep it and everything related to it.',
+      'Press **Remove** to take a box out of the view, or **Clear filter** to bring everything back.',
+      'Press **Save view** in the topbar to keep the result under a name; the picker beside it switches between views.',
+    ],
+    note: 'A view holds which concepts are shown, nothing else. Default always shows them all.',
+  },
+  {
+    title: 'Find what is missing',
+    steps: [
+      'Open **Traceability**. A card is flagged when something is missing: a need no requirement meets, a requirement no test verifies, a concern no decision addresses.',
+      'Hover a card to light its chain, or click it to narrow the view to that chain; **Full view** goes back.',
+      'Use **Show** to hide the columns you are not interested in; lines bridge a hidden column.',
+      'Anything wrong in a file — a missing date, a link pointing nowhere — appears in **Checks** at the bottom of that artifact\'s page, and the sidebar marks where it is.',
+    ],
+  },
+  {
+    title: 'Follow the links between items',
+    steps: [
+      'On an item, click a row under a link — **Needs**, **Verifies**, **Source** — to open the item it names.',
+      'A single link such as **Stakeholder** has an arrow beside it that opens it.',
+      'The **Back** arrow at the top of the panel retraces your steps, as in a browser. Escape does the same.',
+    ],
+    note: 'Links are edited on the item that holds them, which is always the later one: a requirement names its needs, not the other way round.',
+  },
+  {
+    title: 'Work on the files directly',
+    steps: [
+      'Everything lives in the project folder: one markdown file per artifact, such as `requirements.md`, plus `.pma/` for the project file, diagram layouts and saved views.',
+      'Edit a file in any editor and the app follows it as you save.',
+      'Run `npm run check ./your-project` to see the same problems from a terminal.',
+    ],
+  },
+];
+
+const PARTS: Part[] = [
+  { name: 'Artifact', what: 'One kind of thing, one file, one page: Stakeholders, Needs, Requirements, Concerns, Decisions, Tests, Concepts.' },
+  { name: 'Item', what: 'One entry in an artifact, with an id such as N-3 that never changes, even when you rename or reorder it.' },
+  { name: 'Kind', what: 'Requirements come in three: functional (FR), quality (QR) and constraint (CR). The id says which, and it is fixed when you make it.' },
+  { name: 'Tag', what: 'Your own name for an item — letters, digits and underscores. Unique within its artifact, and how prose names it: @stakeholder.skp.' },
+  { name: 'Trace link', what: 'A link between artifacts — a requirement to the needs it meets. It is what the traceability view draws, and what coverage is counted from.' },
+  { name: 'Relation', what: 'A link between two concepts — is a kind of, consists of. It describes the domain and is drawn on the diagram; it is not traceability.' },
+  { name: 'View', what: 'A saved subset of a diagram. Sorting, hidden columns and the theme are remembered in your browser, never in the project.' },
+];
+
+const bold = (text: string, key: string) => {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return parts.map((part, i) => (i % 2 ? <strong key={`${key}${i}`}>{part}</strong> : <span key={`${key}${i}`}>{part}</span>));
+};
+
+const matches = (how: How, needle: string) =>
+  !needle || `${how.title} ${how.steps.join(' ')} ${how.note ?? ''}`.toLowerCase().includes(needle);
+
+export function Help({ project, onGo }: { project: Project; onGo: (artifact: string) => void }) {
+  const [search, setSearch] = useState('');
+  const needle = search.trim().toLowerCase();
+  const hows = HOWTOS.filter((h) => matches(h, needle));
+  const startShown = matches(START, needle);
+
+  return (
+    <div className="help">
+      <div className="help-head">
+        <h2>How to use {project.name ? 'this' : 'the tool'}</h2>
+        <p>
+          A project is a folder of markdown files. This page walks through the chain once,
+          then answers the questions that come up along the way.
+        </p>
+        <label className="search help-search">
+          <Icon name="search" size={15} />
+          <input placeholder="Search the help…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+      </div>
+
+      {startShown && (
+        <section className="help-start">
+          <h3>{START.title}</h3>
+          <ol>
+            {START.steps.map((step, i) => <li key={i}>{bold(step, `s${i}`)}</li>)}
+          </ol>
+          {START.note && <p className="help-note">{START.note}</p>}
+          <button className="primary" onClick={() => onGo('stakeholder')}>
+            <Icon name="right" size={15} /> Start with a stakeholder
+          </button>
+        </section>
+      )}
+
+      {hows.length > 0 && (
+        <section>
+          <h3 className="help-section">How to…</h3>
+          <div className="help-grid">
+            {hows.map((how) => (
+              <article className="help-card" key={how.title}>
+                <h4>{how.title}</h4>
+                <ol>
+                  {how.steps.map((step, i) => <li key={i}>{bold(step, `${how.title}${i}`)}</li>)}
+                </ol>
+                {how.note && <p className="help-note">{how.note}</p>}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!startShown && hows.length === 0 && (
+        <p className="help-none">Nothing in the help matches “{search.trim()}”.</p>
+      )}
+
+      {!needle && (
+        <section>
+          <h3 className="help-section">What the pieces are</h3>
+          <dl className="help-parts">
+            {PARTS.map((part) => (
+              <div key={part.name}>
+                <dt>{part.name}</dt>
+                <dd>{part.what}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+    </div>
+  );
+}
