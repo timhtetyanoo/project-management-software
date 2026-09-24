@@ -131,23 +131,6 @@ export const SCHEMA: Schema = {
         expires: { type: 'date' },
       },
     },
-    test: {
-      key: 'test',
-      name: 'Test',
-      plural: 'Tests',
-      module: 'tests.md',
-      label: 'T',
-      icon: 'test',
-      // A test is a Gherkin scenario: Given, When, Then.
-      scenario: true,
-      attributes: {
-        result: {
-          type: 'enum',
-          values: ['unknown', 'pass', 'fail'],
-          default: 'unknown',
-        },
-      },
-    },
     concern: {
       key: 'concern',
       name: 'Concern',
@@ -190,6 +173,23 @@ export const SCHEMA: Schema = {
         { title: 'Log', log: true },
       ],
       page: ['registered', 'Description', 'source', 'status', 'Rationale', 'Log'],
+    },
+    test: {
+      key: 'test',
+      name: 'Test',
+      plural: 'Tests',
+      module: 'tests.md',
+      label: 'T',
+      icon: 'test',
+      // A test is a Gherkin scenario: Given, When, Then.
+      scenario: true,
+      attributes: {
+        result: {
+          type: 'enum',
+          values: ['unknown', 'pass', 'fail'],
+          default: 'unknown',
+        },
+      },
     },
   },
 
