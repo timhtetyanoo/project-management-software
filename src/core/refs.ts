@@ -38,6 +38,15 @@ export function splitRefs(text: string): Piece[] {
   return out;
 }
 
+/** Prose with each reference read as the title of the item it names, for a
+ *  place that prints plain text — a table cell, a card, a box on the canvas.
+ *  One that names nothing is left as it was written, so it still shows. */
+export function plainRefs(text: string, items: Item[]): string {
+  return splitRefs(text)
+    .map((piece) => ('text' in piece ? piece.text : resolveRef(items, piece.ref)?.title ?? piece.raw))
+    .join('');
+}
+
 /** Every reference in some prose, in order, without the text around them. */
 export function refsIn(text: string): Ref[] {
   return splitRefs(text).flatMap((p) => ('ref' in p ? [p.ref] : []));

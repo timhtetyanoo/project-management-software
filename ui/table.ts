@@ -2,6 +2,7 @@ import type { AttributeDef, Item, ArtifactDef } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
 import { summaryOf } from '../src/core/sections.ts';
 import { applies, attributeValue } from '../src/core/types.ts';
+import { plainRefs } from '../src/core/refs.ts';
 
 export interface Column {
   key: string;
@@ -49,12 +50,13 @@ export interface View {
 
 export const DEFAULT_VIEW: View = { mode: 'list', sort: null, hidden: [], filters: {}, grouped: true };
 
-export function valueOf(item: Item, column: Column): string {
+export function valueOf(item: Item, column: Column, items: Item[] = []): string {
   switch (column.kind) {
     case 'ref': return String(item.ref);
     case 'tag': return item.tag;
     case 'title': return item.title;
-    case 'description': return summaryOf(item.description, SCHEMA.artifacts[item.artifact]).replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ').trim();
+    case 'description': return plainRefs(summaryOf(item.description, SCHEMA.artifacts[item.artifact]), items)
+      .replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ').trim();
     default: {
       const raw = attributeValue(item.attributes, column.key, SCHEMA.artifacts[item.artifact]);
       return raw == null ? '' : String(raw);

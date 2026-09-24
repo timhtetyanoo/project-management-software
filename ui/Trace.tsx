@@ -6,6 +6,7 @@ import { Icon } from './icons.tsx';
 import { Badge } from './badges.tsx';
 import { problemsByItem } from './Table.tsx';
 import { summaryOf } from '../src/core/sections.ts';
+import { plainRefs } from '../src/core/refs.ts';
 import { applies, attributeValue } from '../src/core/types.ts';
 
 /** What is shown is a per-viewer convenience, like a table's sort: kept in the
@@ -39,7 +40,8 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
   const inChain = layout.flat();
   const graph = useMemo(() => traceGraph(project), [project]);
   const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
-  const summary = (item: Item) => summaryOf(item.description, artifacts[item.artifact]);
+  // A card prints plain text, so a reference reads as the title it names.
+  const summary = (item: Item) => plainRefs(summaryOf(item.description, artifacts[item.artifact]), project.items);
 
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const setPrefs = (next: Prefs) => { setPrefsState(next); savePrefs(next); };

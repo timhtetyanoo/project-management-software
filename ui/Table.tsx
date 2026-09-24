@@ -200,7 +200,8 @@ export function Table({ project, type, kind, items, view, setView, onOpen }: {
               <button key={item.id} className="row" style={{ gridTemplateColumns: grid }}
                 onClick={() => onOpen(item.id)}>
                 {columns.map((column) => (
-                  <Cell key={column.key} item={item} column={column} problems={problems.get(item.id)} />
+                  <Cell key={column.key} item={item} column={column} all={project.items}
+                    problems={problems.get(item.id)} />
                 ))}
               </button>
             ))}
@@ -212,8 +213,11 @@ export function Table({ project, type, kind, items, view, setView, onOpen }: {
   );
 }
 
-function Cell({ item, column, problems }: { item: Item; column: Column; problems?: Diagnostic[] }) {
-  const value = valueOf(item, column);
+function Cell({ item, column, all, problems }: {
+  item: Item; column: Column; all: Item[]; problems?: Diagnostic[];
+}) {
+  // The whole project, so a reference in the text reads as the title it names.
+  const value = valueOf(item, column, all);
   if (column.kind === 'ref') {
     return (
       <span className="id">

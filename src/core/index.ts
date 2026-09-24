@@ -29,5 +29,5 @@ export { readLog, writeLog } from './log.ts';
 export { readScenario, writeScenario, scenarioBlock, scenarioLine, withScenarioName } from './gherkin.ts';
 export type { Scenario } from './gherkin.ts';
 export type { LogEntry } from './log.ts';
-export { REF_PATTERN, refOf, resolveRef, splitRefs, refsIn } from './refs.ts';
+export { REF_PATTERN, refOf, resolveRef, splitRefs, refsIn, plainRefs } from './refs.ts';
 export type { Ref, Piece } from './refs.ts';

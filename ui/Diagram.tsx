@@ -6,6 +6,7 @@ import { route, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
 import { resolveFilter, type DiagramFilter } from './view.ts';
 import { autoLayout } from '../src/core/autolayout.ts';
+import { plainRefs } from '../src/core/refs.ts';
 
 export interface NodeBox { x: number; y: number; w?: number; h?: number }
 
@@ -765,7 +766,7 @@ export function Diagram({
                       ))}
                     </div>
                   ))}
-                {item.description && <div className="node-body">{item.description}</div>}
+                {item.description && <div className="node-body">{plainRefs(item.description, project.items)}</div>}
 
                 {selected && tool.kind === 'select' && HANDLES.map(([name, dx, dy]) => (
                   <span key={name} className={`handle ${name}`}

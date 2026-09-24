@@ -315,8 +315,10 @@ a click writes it. A reference that names nothing is shown as written and
 marked. Unlike a trace link it is only a mention: it says nothing about
 coverage, and the traceability graph never sees it.
 
-This is **prototyped on the item description** — the plain one, without a story
-or a scenario — to see how it reads before it goes everywhere prose is written.
+References can be written wherever prose can: the item description, a decision's
+story and rationale, its log, and a test's scenario steps and notes. Where only
+plain text is printed — a table cell, a traceability card, a box on the canvas —
+a reference reads as the title it names, without a link.
 
 ## Numbers are fixed; order is presentational
 
