@@ -2,7 +2,7 @@
 
 ```yaml
 id: FR-1
-tag: level-before-open
+tag: level_before_open
 status: approved
 priority: must
 registered: 2024-10-07
@@ -17,7 +17,7 @@ A gate shall open only when the water on its two sides is within 20 mm.
 
 ```yaml
 id: FR-2
-tag: gate-interlock
+tag: gate_interlock
 status: approved
 priority: must
 registered: 2024-10-07
@@ -31,7 +31,7 @@ While either gate is open, the other gate shall not open.
 
 ```yaml
 id: FR-3
-tag: sill-depth
+tag: sill_depth
 status: reviewed
 priority: must
 registered: 2024-10-14
@@ -45,7 +45,7 @@ At low level, the water over each sill shall be at least 2.5 m deep.
 
 ```yaml
 id: FR-4
-tag: fixed-sequence
+tag: fixed_sequence
 status: reviewed
 priority: should
 registered: 2024-11-04
@@ -60,7 +60,7 @@ The controls shall offer only the next step of the cycle, in the same order ever
 
 ```yaml
 id: FR-5
-tag: safe-stop
+tag: safe_stop
 status: draft
 priority: must
 registered: 2024-11-04
@@ -74,7 +74,7 @@ On an emergency stop, the paddles shall close and the gates hold where they are.
 
 ```yaml
 id: QR-1
-tag: cycle-time
+tag: cycle_time
 quality: performance efficiency
 status: draft
 priority: should
@@ -89,7 +89,7 @@ A full up or down cycle, with an average vessel, shall take no more than 12 minu
 
 ```yaml
 id: CR-1
-tag: one-cabin
+tag: one_cabin
 registered: 2024-10-01
 ```
 
