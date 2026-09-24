@@ -942,7 +942,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           </>) : (
             <div className="field">
               <label>Description</label>
-              <RichText value={description} project={project} placeholder="Nothing yet"
+              <RichText value={description} project={project}
                 onSave={(text) => { setDescription(text); save({ description: text }); }}
                 onOpenItem={onOpenItem} />
             </div>

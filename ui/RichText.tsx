@@ -39,9 +39,7 @@ export function RichText({ value, project, onSave, onOpenItem, placeholder, comp
     return (
       <div className={`richtext${compact ? ' compact' : ''}`} onClick={open} onFocus={open}
         role="textbox" tabIndex={0} title="Click to edit">
-        {value.trim()
-          ? <RefText text={value} project={project} onOpenItem={onOpenItem} />
-          : <span className="richtext-empty">{placeholder ?? 'Nothing yet'}</span>}
+        {value.trim() && <RefText text={value} project={project} onOpenItem={onOpenItem} />}
       </div>
     );
   }
@@ -66,7 +64,6 @@ export function RichText({ value, project, onSave, onOpenItem, placeholder, comp
           }, 120);
         }} />
       {at.list}
-      {!compact && <div className="hint richtext-hint">Type @ to name another item</div>}
     </div>
   );
 }

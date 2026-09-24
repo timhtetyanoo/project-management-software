@@ -1139,7 +1139,6 @@ select:disabled { opacity: 0.6; }
   font: 400 13px/1.55 var(--sans); color: var(--ink);
 }
 .richtext:hover { border-color: rgba(var(--line), 0.24); }
-.richtext-empty { color: var(--faint); }
 .ref {
   display: inline-flex; align-items: center; gap: 4px; vertical-align: baseline;
   padding: 1px 6px; margin: 0 1px; border-radius: 6px; cursor: pointer;
@@ -1148,7 +1147,6 @@ select:disabled { opacity: 0.6; }
 .ref:hover { background: var(--firm-bg); }
 .ref.gone { background: var(--bad-bg); color: var(--bad-ink); cursor: default; font-family: var(--mono); font-size: 12px; }
 .richtext-edit { position: relative; }
-.richtext-hint { margin-top: 5px; font: 400 11.5px var(--sans); color: var(--ter); }
 .atlist {
   position: absolute; left: 8px; right: 8px; top: calc(100% - 26px); z-index: 5;
   background: var(--surface); border: 1px solid rgba(var(--line), 0.12); border-radius: 9px;
