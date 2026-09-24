@@ -285,12 +285,13 @@ written beside the id.
 
 ```yaml
 id: FR-2
-tag: gate-interlock
+tag: gate_interlock
 ```
 
 A tag is unique within its artifact — two requirements cannot share one — with
-case ignored, so `Gate-Interlock` clashes with `gate-interlock`. It holds letters,
-digits, dots, dashes and underscores, and cannot look like an id (`FR-9`). The page
+case ignored, so `Gate_Interlock` clashes with `gate_interlock`. It holds letters,
+digits and underscores, starts with a letter or digit, and cannot look like an id
+(`FR-9`). The page
 refuses a clash beside the field, the save refuses it again, and the check
 reports one written by hand.
 

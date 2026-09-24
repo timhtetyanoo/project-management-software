@@ -329,16 +329,17 @@ export interface Item {
   line: number;
 }
 
-/** What a tag may look like: a letter or digit, then letters, digits, dots,
- *  dashes and underscores — something that can be typed and quoted anywhere. */
-export const TAG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+/** What a tag may look like: a letter or digit, then letters, digits and
+ *  underscores — one word, however long, that can be typed and quoted
+ *  anywhere. */
+export const TAG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_]*$/;
 
 /** What is wrong with giving an item this tag, if anything: its shape, a clash
  *  with an id, or another item of the same artifact already using it. Case is
  *  ignored when comparing, so `Level` and `level` count as the same. */
 export function tagProblem(tag: string, item: Item, items: Item[]): string | null {
   if (!tag) return null;
-  if (!TAG_PATTERN.test(tag)) return `Tag "${tag}" can hold letters, digits, dots, dashes and underscores, and no spaces.`;
+  if (!TAG_PATTERN.test(tag)) return `Tag "${tag}" can hold letters, digits and underscores, and must start with a letter or digit.`;
   if (/^[A-Za-z]+-[1-9]\d*$/.test(tag)) return `Tag "${tag}" looks like an id; pick a name instead.`;
   const other = items.find((i) => i !== item && i.id !== item.id && i.artifact === item.artifact
     && i.tag.toLowerCase() === tag.toLowerCase());
