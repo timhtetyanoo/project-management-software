@@ -49,6 +49,10 @@ export interface Relation { from: string; role: string; to: string }
  *  reads. Opened from the canvas, there is no viewpoint and it reads as stored. */
 export type OpenRelation = Relation & { viewpoint?: string };
 
+/** Somewhere the drawer can be: an item, one relation, or an item's trade-off
+ *  analysis. */
+type Spot = { item: string } | { rel: OpenRelation } | { tradeoff: string };
+
 const sameRelation = (a: Relation, b: Relation) =>
   a.from === b.from && a.role === b.role && a.to === b.to;
 
@@ -99,19 +103,24 @@ export function App() {
   const [artifactKey, setTypeKey] = useState<string | null>(null);
   /** An artifact's own page, or the traceability view across them. */
   const [page, setPage] = useState<'artifact' | 'trace'>('artifact');
-  const [openId, setOpenId] = useState<string | null>(null);
   /** Which kind's table, for an artifact with kinds. */
   const [kindKey, setKindKey] = useState<string | null>(null);
-  /** A single relation, opened for its own detail view. Identified by its two
-   *  ends and its role, because that triple is what a relation *is* — there is
-   *  no relation record to carry an id of its own. */
-  const [openRel, setOpenRel] = useState<OpenRelation | null>(null);
-  /** The open item's trade-off analysis, on a page of its own over it. */
-  const [tradeoffOpen, setTradeoffOpen] = useState(false);
-  const tradeoffRef = useRef(false);
-  tradeoffRef.current = tradeoffOpen;
-  // It belongs to the item it was opened on.
-  useEffect(() => { setTradeoffOpen(false); }, [openId]);
+  /** Where the drawer has been, oldest first: the way back is the way it came,
+   *  as in a browser. Opening something from a list starts a new trail, and
+   *  closing the drawer forgets it, so Back never leads out of the drawer. */
+  const [trail, setTrail] = useState<Spot[]>([]);
+  const here = trail[trail.length - 1] ?? null;
+  const openId = here ? ('item' in here ? here.item : 'tradeoff' in here ? here.tradeoff : null) : null;
+  const openRel = here && 'rel' in here ? here.rel : null;
+  const tradeoffOpen = !!(here && 'tradeoff' in here);
+  const canGoBack = trail.length > 1;
+  /** Follow something from where the drawer is: the trail keeps the way back. */
+  const goTo = (spot: Spot) => setTrail((was) => [...was, spot]);
+  /** Open something from a list or a diagram: a trail of its own. */
+  const goFresh = (spot: Spot | null) => setTrail(spot ? [spot] : []);
+  const goBack = () => setTrail((was) => was.slice(0, -1));
+  const trailRef = useRef(trail);
+  trailRef.current = trail;
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
@@ -163,10 +172,10 @@ export function App() {
     setError(null);
     if (typeof body.version === 'number') seen.current = body.version;
     if (op.op === 'create' && body.id) {
-      if (op.x === undefined) setOpenId(body.id); else setOnCanvas(body.id);
+      if (op.x === undefined) setTrail([{ item: body.id }]); else setOnCanvas(body.id);
     }
-    if (op.op === 'delete') setOpenId(null);
-    if (op.op === 'open' || op.op === 'init') { setOpenId(null); setTypeKey(null); setPicker(null); }
+    if (op.op === 'delete') setTrail([]);
+    if (op.op === 'open' || op.op === 'init') { setTrail([]); setTypeKey(null); setPicker(null); }
     setPayload(body);
     return body as { id?: string; removed?: unknown; box?: { x: number; y: number; w?: number; h?: number } };
   }, []);
@@ -179,8 +188,8 @@ export function App() {
       if (e.key !== 'Escape') return;
       // Escape unstacks one level: out of a relation back to the item it came
       // from, and only then out of the item.
-      if (tradeoffRef.current) { setTradeoffOpen(false); return; }
-      setOpenRel((rel) => { if (!rel) setOpenId(null); return null; });
+      // One step back, as Back would go, and out of the drawer at the end.
+      setTrail((was) => was.slice(0, -1));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -320,7 +329,7 @@ export function App() {
               {error && <span className="pill bad">{error}</span>}
               {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
             </header>
-            <Traceability project={project} onOpen={setOpenId} />
+            <Traceability project={project} onOpen={(id) => goFresh({ item: id })} />
           </>
         ) : (<>
         <header className="topbar">
@@ -360,11 +369,11 @@ export function App() {
 
         {view.mode === 'diagram' && type?.diagram ? (
           <Diagram project={project} type={type} items={items}
-            selectedId={onCanvas} onSelect={setOnCanvas} onOpen={setOpenId}
-            onOpenRelation={setOpenRel} filter={filter} setFilter={setFilter} edit={edit} />
+            selectedId={onCanvas} onSelect={setOnCanvas} onOpen={(id) => goFresh({ item: id })}
+            onOpenRelation={(rel) => goFresh({ rel })} filter={filter} setFilter={setFilter} edit={edit} />
         ) : (
           <Table project={project} type={type} kind={kind?.key} items={items}
-            view={view} setView={setView} onOpen={setOpenId} />
+            view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />
         )}
         </>)}
 
@@ -374,19 +383,21 @@ export function App() {
       {openRel ? (
         <RelationDrawer key={`${openRel.from}/${openRel.role}/${openRel.to}`}
           relation={openRel} project={project} edit={edit}
-          onRetarget={setOpenRel}
-          onOpenItem={(id) => { setOpenRel(null); setOpenId(id); }}
-          onBack={open ? () => setOpenRel(null) : undefined}
-          onClose={() => { setOpenRel(null); setOpenId(null); }} />
+          onRetarget={(rel) => setTrail((was) => [...was.slice(0, -1), { rel }])}
+          onOpenItem={(id) => goTo({ item: id })}
+          onBack={canGoBack ? goBack : undefined}
+          onClose={() => setTrail([])} />
       ) : open && tradeoffOpen && project.schema.artifacts[open.artifact] ? (
         <TradeoffDrawer key={`${open.id}/tradeoff`} item={open} artifactDef={project.schema.artifacts[open.artifact]}
           save={(patch) => void edit({ op: 'update', id: open.id, patch })}
-          onBack={() => setTradeoffOpen(false)}
-          onClose={() => { setTradeoffOpen(false); setOpenId(null); }} />
+          onBack={goBack}
+          onClose={() => setTrail([])} />
       ) : open ? (
         <Drawer key={open.id} item={open} project={project} edit={edit}
-          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)} onOpenItem={setOpenId}
-          onClose={() => setOpenId(null)} />
+          onOpenRelation={(rel) => goTo({ rel })} onOpenTradeoff={() => goTo({ tradeoff: open.id })}
+          onOpenItem={(id) => goTo({ item: id })}
+          onBack={canGoBack ? goBack : undefined}
+          onClose={() => setTrail([])} />
       ) : null}
 
       {picker === 'menu' && (
@@ -586,12 +597,14 @@ function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   );
 }
 
-function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, onClose }: {
+function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, onBack, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
   onOpenRelation: (rel: OpenRelation) => void;
   onOpenTradeoff: () => void;
   /** Open another item, followed from a link on this one. */
   onOpenItem: (id: string) => void;
+  /** Back to wherever the drawer came from, when it came from somewhere. */
+  onBack?: () => void;
   onClose: () => void;
 }) {
   const artifactDef = project.schema.artifacts[item.artifact];
@@ -775,6 +788,9 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
       <div className="scrim" onClick={onClose} />
       <div className={`drawer${wide ? ' wide' : ''}`}>
         <div className="head">
+          {onBack && (
+            <button className="iconbtn" title="Back" onClick={onBack}><Icon name="left" size={15} /></button>
+          )}
           <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(project, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>
           <span className="sep" />
@@ -1072,7 +1088,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
         <div className="head">
           {/* Always here: it leaves this relation, whether that means back to
               the item it was opened from or back to the diagram. */}
-          <button className="iconbtn" title={onBack ? 'Back to the item' : 'Back'}
+          <button className="iconbtn" title={onBack ? 'Back' : 'Close'}
             onClick={() => (onBack ? onBack() : onClose())}>
             <Icon name="left" size={15} />
           </button>

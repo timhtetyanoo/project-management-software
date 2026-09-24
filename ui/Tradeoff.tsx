@@ -113,7 +113,7 @@ export function TradeoffDrawer({ item, artifactDef, save, onBack, onClose }: {
       <div className="scrim" onClick={onClose} />
       <div className="drawer wide">
         <div className="head">
-          <button className="iconbtn" title="Back to the decision" onClick={onBack}>
+          <button className="iconbtn" title="Back" onClick={onBack}>
             <Icon name="left" size={15} />
           </button>
           <span className="num">{item.id}</span>
