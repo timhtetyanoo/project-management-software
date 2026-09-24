@@ -70,10 +70,25 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
   if (patch.title !== undefined) item.title = patch.title.trim() || item.title;
+  /** Modules this edit changes: this item's, and any whose prose named it. */
+  const touched = new Set<string>([artifactKey]);
+
   if (patch.tag !== undefined) {
     const tag = patch.tag.trim();
     const problem = tagProblem(tag, item, [...loaded.modules.values()].flatMap((m) => m.parsed.items));
     if (problem) throw new Error(problem);
+    // Prose names an item by its tag, so a rename carries the references with
+    // it. Clearing the tag leaves them to be flagged: there is nothing to
+    // point them at any more.
+    if (item.tag && tag && tag.toLowerCase() !== item.tag.toLowerCase()) {
+      const was = new RegExp(`@${item.artifact}\\.${item.tag}(?![A-Za-z0-9_])`, 'gi');
+      for (const [key, { parsed }] of loaded.modules) {
+        for (const other of parsed.items) {
+          const next = other.description.replace(was, `@${item.artifact}.${tag}`);
+          if (next !== other.description) { other.description = next; touched.add(key); }
+        }
+      }
+    }
     item.tag = tag;
   }
 
@@ -92,7 +107,7 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   }
   item.links.push(...inlineLinks(item.description));
 
-  write(root, loaded, artifactKey);
+  for (const key of touched) write(root, loaded, key);
 }
 
 /** Add one trace link. Appending rather than replacing the whole set, because

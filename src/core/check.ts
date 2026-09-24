@@ -1,4 +1,5 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
+import { refsIn, resolveRef } from './refs.ts';
 import { applies, isStandalone, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
@@ -19,6 +20,14 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       continue;
     }
     seen.set(item.id, item);
+
+    // Prose that names an item by a tag nothing holds any more — the item
+    // deleted, or its tag cleared or rewritten by hand.
+    for (const ref of refsIn(item.description)) {
+      if (!resolveRef(items, ref)) {
+        out.push({ severity: 'warning', ...where, message: `"@${ref.artifact}.${ref.tag}" names nothing.` });
+      }
+    }
 
     const tagIssue = tagProblem(item.tag, item, items);
     if (tagIssue) out.push({ severity: 'error', ...where, message: tagIssue });
