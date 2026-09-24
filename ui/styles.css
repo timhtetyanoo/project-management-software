@@ -1131,3 +1131,34 @@ select, .field select, .views select, .palette select, .tradeoff select, .story-
 select:disabled { opacity: 0.6; }
 /* A score cell is narrow, so its arrow sits closer in. */
 .tradeoff select { padding-right: 18px; background-position: right 5px center; background-size: 9px 9px; }
+
+/* Prose that can name other items: read as links, written with an @ picker. */
+.richtext {
+  min-height: 4.8em; padding: 8px 11px; white-space: pre-wrap; cursor: text;
+  border: 1px solid rgba(var(--line), 0.12); border-radius: 8px; background: var(--surface);
+  font: 400 13px/1.55 var(--sans); color: var(--ink);
+}
+.richtext:hover { border-color: rgba(var(--line), 0.24); }
+.richtext-empty { color: var(--faint); }
+.ref {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: baseline;
+  padding: 1px 6px; margin: 0 1px; border-radius: 6px; cursor: pointer;
+  background: var(--flat-bg); color: var(--ink); font: 500 12.5px var(--sans);
+}
+.ref:hover { background: var(--firm-bg); }
+.ref.gone { background: var(--bad-bg); color: var(--bad-ink); cursor: default; font-family: var(--mono); font-size: 12px; }
+.richtext-edit { position: relative; }
+.richtext-hint { margin-top: 5px; font: 400 11.5px var(--sans); color: var(--ter); }
+.atlist {
+  position: absolute; left: 8px; right: 8px; top: calc(100% - 26px); z-index: 5;
+  background: var(--surface); border: 1px solid rgba(var(--line), 0.12); border-radius: 9px;
+  box-shadow: 0 10px 30px rgba(var(--shade), 0.16); padding: 4px; max-height: 232px; overflow-y: auto;
+}
+.atrow {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+  border-radius: 7px; cursor: pointer; text-align: left; color: var(--sub);
+}
+.atrow.on { background: var(--accent-bg); color: var(--ink); }
+.atref { font: 400 11.5px var(--mono); color: var(--ter); flex: none; }
+.atrow.on .atref { color: var(--sub); }
+.attitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

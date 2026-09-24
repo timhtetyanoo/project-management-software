@@ -299,6 +299,25 @@ The id stays the item's identity: links, relations, layouts and views all use
 the id, never the tag, so a tag can be changed without touching anything else.
 Tags show in the tables and are found by search.
 
+## Naming another item in prose
+
+A tag is also how one item's prose names another: `@` then the artifact and the
+tag, as `@stakeholder.skp`. The artifact in front says where to look, since tags
+are unique within an artifact and not across them.
+
+```markdown
+A @stakeholder.skp should not need a second pair of hands.
+```
+
+The page reads a reference as a link into the item it names, and typing `@`
+offers the tagged items to choose from, narrowing as the word is typed; Enter or
+a click writes it. A reference that names nothing is shown as written and
+marked. Unlike a trace link it is only a mention: it says nothing about
+coverage, and the traceability graph never sees it.
+
+This is **prototyped on the item description** — the plain one, without a story
+or a scenario — to see how it reads before it goes everywhere prose is written.
+
 ## Numbers are fixed; order is presentational
 
 An id is allocated once and never changes — not on retitle, not on reorder, not
