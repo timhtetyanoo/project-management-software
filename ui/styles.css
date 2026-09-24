@@ -764,9 +764,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* A trace link the item merely holds: shown, removable, but not a page of its
    own the way a relation is. */
-.rel-row.static { cursor: default; }
-.rel-row.static:hover { background: none; }
-.rel-row.static .iconbtn { width: 22px; height: 22px; margin-left: auto; }
+.rel-row.linked { padding: 0 10px 0 0; }
+.rel-row.linked:hover { background: none; }
+.rel-row.linked .iconbtn { width: 22px; height: 22px; flex: none; }
+/* The row is the way to the item it names; the × beside it is not. */
+.rel-open {
+  display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0;
+  padding: 9px 4px 9px 11px; text-align: left; cursor: pointer; border-radius: 8px;
+}
+.rel-open:hover { background: rgba(var(--line), 0.04); }
+.rel-open:disabled { cursor: default; }
+.rel-open:disabled:hover { background: none; }
+/* A field with a way through beside it. */
+.withgo { display: flex; align-items: center; gap: 6px; }
+.withgo select { flex: 1; min-width: 0; }
 
 /* A required field that is empty. The label says what the field is; only the
    flag says something is wrong, and only when something is. */

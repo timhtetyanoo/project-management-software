@@ -384,7 +384,7 @@ export function App() {
           onClose={() => { setTradeoffOpen(false); setOpenId(null); }} />
       ) : open ? (
         <Drawer key={open.id} item={open} project={project} edit={edit}
-          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)}
+          onOpenRelation={setOpenRel} onOpenTradeoff={() => setTradeoffOpen(true)} onOpenItem={setOpenId}
           onClose={() => setOpenId(null)} />
       ) : null}
 
@@ -585,10 +585,12 @@ function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   );
 }
 
-function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }: {
+function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
   onOpenRelation: (rel: OpenRelation) => void;
   onOpenTradeoff: () => void;
+  /** Open another item, followed from a link on this one. */
+  onOpenItem: (id: string) => void;
   onClose: () => void;
 }) {
   const artifactDef = project.schema.artifacts[item.artifact];
@@ -697,19 +699,27 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
     const mine = yamlLinks.filter((l) => l.role === trace.key);
     const candidates = project.items.filter((c) => acceptsTo(trace, c.artifact));
     if (trace.cardinality === 'one') {
-      // One target: a plain field, the same as any other field on the
-      // item. Nothing to list, nothing to open.
+      // One target: a plain field, the same as any other field on the item,
+      // with a way through to the item it names.
+      const to = mine[0] && project.items.find((c) => c.id === mine[0].to);
       return (
         <div className="field" key={trace.key}>
           <FieldLabel missing={trace.required && !mine[0]}>{trace.name}</FieldLabel>
-          <select value={mine[0]?.to ?? ''}
-            onChange={(e) => {
-              if (mine[0]) void edit({ op: 'unlink', from: item.id, role: trace.key, to: mine[0].to });
-              if (e.target.value) void edit({ op: 'link', from: item.id, role: trace.key, to: e.target.value });
-            }}>
-            <option value="">— none —</option>
-            {candidates.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
+          <div className="withgo">
+            <select value={mine[0]?.to ?? ''}
+              onChange={(e) => {
+                if (mine[0]) void edit({ op: 'unlink', from: item.id, role: trace.key, to: mine[0].to });
+                if (e.target.value) void edit({ op: 'link', from: item.id, role: trace.key, to: e.target.value });
+              }}>
+              <option value="">— none —</option>
+              {candidates.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+            {to && (
+              <button className="iconbtn" title={`Open ${to.id}`} onClick={() => onOpenItem(to.id)}>
+                <Icon name="right" size={15} />
+              </button>
+            )}
+          </div>
         </div>
       );
     }
@@ -726,12 +736,17 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onClose }
             {mine.map((l) => {
               const target = project.items.find((c) => c.id === l.to);
               return (
-                <div className="rel-row static" key={l.to}>
-                  <span className="rel-mark">
-                    <Icon name={iconOf(project, target?.artifact)} size={16} />
-                  </span>
-                  <span className="rel-num">{target?.id ?? '—'}</span>
-                  <span className="rel-title">{target?.title ?? l.to}</span>
+                <div className="rel-row linked" key={l.to}>
+                  <button className="rel-open" disabled={!target}
+                    title={target ? `Open ${target.id}` : undefined}
+                    onClick={() => target && onOpenItem(target.id)}>
+                    <span className="rel-mark">
+                      <Icon name={iconOf(project, target?.artifact)} size={16} />
+                    </span>
+                    <span className="rel-num">{target?.id ?? '—'}</span>
+                    <span className="rel-title">{target?.title ?? l.to}</span>
+                    {target && <span className="rel-go"><Icon name="right" size={15} /></span>}
+                  </button>
                   <button className="iconbtn" title={`Remove this ${trace.name.toLowerCase()}`}
                     onClick={() => void edit({ op: 'unlink', from: item.id, role: trace.key, to: l.to })}>
                     <Icon name="close" size={13} />
