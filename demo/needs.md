@@ -69,7 +69,7 @@ registered: 2023-06-04
 stakeholder: SH-1
 ```
 
-Most leisure craft arrive with one person aboard who cannot both hold the vessel and work a control panel ashore. Passage should not require a second pair of hands.
+Most leisure craft arrive with one person aboard who cannot both hold the vessel and work a control panel ashore. A @stakeholder.skp should not need a second pair of hands, and none of it should fall to the @stakeholder.op.
 
 ## Throughput during peak season
 

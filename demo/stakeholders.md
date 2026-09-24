@@ -2,6 +2,7 @@
 
 ```yaml
 id: SH-1
+tag: skp
 type: primary
 ```
 
@@ -11,6 +12,7 @@ Operates a vessel on the Tuevaart canal and needs to get through the lock. Range
 
 ```yaml
 id: SH-2
+tag: op
 type: primary
 ```
 
