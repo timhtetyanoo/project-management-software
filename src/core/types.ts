@@ -372,7 +372,6 @@ export interface Project {
   root: string;
   /** From `.pma/project.yaml` — all a project says about itself. */
   name: string;
-  description?: string;
   /** The tool's format, sent along so the screens read their rules from it. */
   schema: Schema;
   items: Item[];

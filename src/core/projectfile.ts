@@ -13,7 +13,6 @@ export const FORMAT = 1;
 
 export interface ProjectInfo {
   name: string;
-  description?: string;
 }
 
 export class ProjectError extends Error {}
@@ -33,12 +32,10 @@ export function readProjectFile(root: string): ProjectInfo {
   }
   return {
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Untitled project',
-    description: typeof raw.description === 'string' ? raw.description : undefined,
   };
 }
 
 export function writeProjectFile(root: string, info: ProjectInfo): void {
   const out: Record<string, unknown> = { format: FORMAT, name: info.name };
-  if (info.description) out.description = info.description;
   writeFileSync(join(root, PROJECT_FILE), stringify(out, { lineWidth: 0 }), 'utf8');
 }

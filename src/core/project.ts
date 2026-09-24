@@ -34,7 +34,7 @@ export function loadProject(path: string): Project {
   diagnostics.push(...check(SCHEMA, items, moduleOf));
 
   return {
-    root, name: info.name, description: info.description,
+    root, name: info.name,
     schema: SCHEMA, items, layouts: readLayouts(root, SCHEMA),
     views: readAllViews(root, SCHEMA),
     incoming: computeIncoming(items), diagnostics,

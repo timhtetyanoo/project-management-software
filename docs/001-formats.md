@@ -430,7 +430,6 @@ All a project says about itself:
 ```yaml
 format: 1
 name: Tuevaart Pound Lock
-description: Control system for a two-gate canal lock between two reaches.
 ```
 
 Its presence is what makes a folder a project. `format` is the version of the
