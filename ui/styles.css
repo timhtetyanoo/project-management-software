@@ -1195,3 +1195,17 @@ select:disabled { opacity: 0.6; }
 .help-parts dt { font: 600 13px var(--sans); color: var(--ink); margin-bottom: 3px; }
 .help-parts dd { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--sub); }
 .help-none { font: 400 13px var(--sans); color: var(--ter); }
+.help-card.about h4 { display: flex; align-items: center; gap: 7px; }
+.about-icon { display: flex; color: var(--sub); }
+.about-label { margin-left: auto; font: 500 10.5px var(--mono); color: var(--ter); }
+.help-card.about p { margin: 0 0 12px; font: 400 13px/1.55 var(--sans); color: var(--sub); }
+.help-card.about dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; }
+.help-card.about dt { font: 500 10.5px var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ter); padding-top: 2px; white-space: nowrap; }
+.help-card.about dd { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--sub); }
+.help-go {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; padding: 5px 10px;
+  border-radius: 7px; border: 1px solid rgba(var(--line), 0.14);
+  font: 500 12px var(--sans); color: var(--sub); cursor: pointer;
+}
+.help-go:hover { color: var(--ink); background: rgba(var(--line), 0.05); }
+.help code { font: 400 12px var(--mono); background: var(--flat-bg); padding: 1px 5px; border-radius: 5px; }

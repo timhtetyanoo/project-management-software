@@ -22,6 +22,64 @@ interface How {
 
 interface Part { name: string; what: string }
 
+/** One artifact, in the reader's terms: what it is for, what an item of it
+ *  holds, and where it sits in the chain. Keyed by the definitions' own key,
+ *  so the page takes its name, icon and id label from the schema and only the
+ *  words are written here. */
+interface About { key: string; what: string; holds: string; chain: string; example: string }
+
+const ABOUT: About[] = [
+  {
+    key: 'stakeholder',
+    what: 'Someone with an interest in the system — who uses it, runs it, owns it or certifies it.',
+    holds: 'A title, a type (primary uses it, secondary is affected by it) and a description.',
+    chain: 'Nothing traces from a stakeholder. Needs point back at them.',
+    example: 'Skipper · Lock operator · Waterway authority',
+  },
+  {
+    key: 'need',
+    what: 'What a stakeholder wants, in their words — the problem, not the solution.',
+    holds: 'Status, priority (MoSCoW), the date it was registered, an expiry date, and the stakeholder who raised it.',
+    chain: 'Every need names one stakeholder, and should be met by at least one requirement.',
+    example: '"Passage for laden barges"',
+  },
+  {
+    key: 'requirement',
+    what: 'What the system shall do, how well it shall do it, or what limits the solution. Three kinds, each numbered and listed on its own: functional (FR), quality (QR) and constraint (CR).',
+    holds: 'Status, priority, dates, and the needs it meets. A quality requirement also names its ISO 25010 characteristic; a constraint has neither status nor priority.',
+    chain: 'A functional or quality requirement meets one or more needs and should be verified by a test. A constraint stands alone.',
+    example: '"A gate shall open only when the water on its two sides is within 20 mm"',
+  },
+  {
+    key: 'concern',
+    what: 'A question the architecture has to answer, raised by the requirements — where the design could go wrong.',
+    holds: 'Cost and risk (low, medium, high), a priority worked out from them unless you set it, the date, and the requirements that raise it.',
+    chain: 'A concern comes from one or more requirements and should be addressed by a decision.',
+    example: '"Interlock integrity when a component fails"',
+  },
+  {
+    key: 'decision',
+    what: 'What was decided about a concern, and why — an architecture decision record.',
+    holds: 'A decision story, a rationale with an optional trade-off analysis, a log of what happened, a status and the concerns it addresses.',
+    chain: 'Every decision names the concerns it addresses. Nothing traces on from it.',
+    example: '"Hard-wired safety interlock, independent of the controller"',
+  },
+  {
+    key: 'test',
+    what: 'How a requirement is shown to hold, written as a Gherkin scenario. The tool records the result; it never runs anything.',
+    holds: 'A scenario (Given, When, Then), notes, a result of unknown, pass or fail, and the requirements it verifies.',
+    chain: 'Every test verifies one or more requirements.',
+    example: '"Opening one gate locks the other"',
+  },
+  {
+    key: 'concept',
+    what: 'A thing the domain talks about, and what it is called. Together they are the vocabulary the other artifacts are written in.',
+    holds: 'A description, UML-style attributes, and relations to other concepts: is a kind of, is related, consists of, synonym.',
+    chain: 'Concepts sit outside the chain: they describe the domain rather than trace through it. They have a diagram as well as a list.',
+    example: 'Chamber · Gate · Pound lock',
+  },
+];
+
 const START: How = {
   title: 'Start here: from a stakeholder to a test',
   steps: [
@@ -135,10 +193,13 @@ const PARTS: Part[] = [
   { name: 'View', what: 'A saved subset of a diagram. Sorting, hidden columns and the theme are remembered in your browser, never in the project.' },
 ];
 
-const bold = (text: string, key: string) => {
-  const parts = text.split(/\*\*(.+?)\*\*/g);
-  return parts.map((part, i) => (i % 2 ? <strong key={`${key}${i}`}>{part}</strong> : <span key={`${key}${i}`}>{part}</span>));
-};
+/** The little markup the help text uses: **what to press** and `what to type`. */
+const marked = (text: string, key: string) =>
+  text.split(/(\*\*.+?\*\*|`.+?`)/g).map((part, i) => {
+    if (part.startsWith('**')) return <strong key={`${key}${i}`}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith('`')) return <code key={`${key}${i}`}>{part.slice(1, -1)}</code>;
+    return <span key={`${key}${i}`}>{part}</span>;
+  });
 
 const matches = (how: How, needle: string) =>
   !needle || `${how.title} ${how.steps.join(' ')} ${how.note ?? ''}`.toLowerCase().includes(needle);
@@ -167,7 +228,7 @@ export function Help({ project, onGo }: { project: Project; onGo: (artifact: str
         <section className="help-start">
           <h3>{START.title}</h3>
           <ol>
-            {START.steps.map((step, i) => <li key={i}>{bold(step, `s${i}`)}</li>)}
+            {START.steps.map((step, i) => <li key={i}>{marked(step, `s${i}`)}</li>)}
           </ol>
           {START.note && <p className="help-note">{START.note}</p>}
           <button className="primary" onClick={() => onGo('stakeholder')}>
@@ -184,7 +245,7 @@ export function Help({ project, onGo }: { project: Project; onGo: (artifact: str
               <article className="help-card" key={how.title}>
                 <h4>{how.title}</h4>
                 <ol>
-                  {how.steps.map((step, i) => <li key={i}>{bold(step, `${how.title}${i}`)}</li>)}
+                  {how.steps.map((step, i) => <li key={i}>{marked(step, `${how.title}${i}`)}</li>)}
                 </ol>
                 {how.note && <p className="help-note">{how.note}</p>}
               </article>
@@ -195,6 +256,37 @@ export function Help({ project, onGo }: { project: Project; onGo: (artifact: str
 
       {!startShown && hows.length === 0 && (
         <p className="help-none">Nothing in the help matches “{search.trim()}”.</p>
+      )}
+
+      {!needle && (
+        <section>
+          <h3 className="help-section">The artifacts</h3>
+          <div className="help-grid">
+            {ABOUT.map((about) => {
+              const def = project.schema.artifacts[about.key];
+              if (!def) return null;
+              const kinds = def.kinds?.map((k) => k.label).join(' · ') ?? def.label;
+              return (
+                <article className="help-card about" key={about.key}>
+                  <h4>
+                    <span className="about-icon"><Icon name={def.icon} size={15} /></span>
+                    {def.plural}
+                    <span className="about-label">{kinds}</span>
+                  </h4>
+                  <p>{about.what}</p>
+                  <dl>
+                    <dt>Holds</dt><dd>{about.holds}</dd>
+                    <dt>In the chain</dt><dd>{about.chain}</dd>
+                    <dt>For example</dt><dd>{about.example}</dd>
+                  </dl>
+                  <button className="help-go" onClick={() => onGo(about.key)}>
+                    Open {def.plural} <Icon name="right" size={14} />
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {!needle && (
