@@ -648,6 +648,9 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   /** Computed on load: every link that points *at* this item. */
   const incoming = project.incoming[item.id] ?? [];
 
+  /** What every part of the page needs to name other items in its prose. */
+  const prose = { project, onOpenItem };
+
   /** One attribute's field, by its type. */
   const attrField = (name: string, def: AttributeDef) => {
     if (!applies(def, item.kind)) return null;
@@ -698,12 +701,12 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
     const sections = artifactDef?.sections ?? [];
     if (artifactDef && sections.some((x) => x.part === entry)) {
       return <StoryPart key={entry} item={current} artifactDef={artifactDef} part={entry} save={save}
-        onEditing={setWide} />;
+        onEditing={setWide} prose={prose} />;
     }
     const index = sections.findIndex((x) => x.title === entry);
     if (artifactDef && index >= 0) {
       return <SectionField key={entry} item={current} artifactDef={artifactDef} index={index} save={save}
-        onOpenTradeoff={onOpenTradeoff} />;
+        onOpenTradeoff={onOpenTradeoff} prose={prose} />;
     }
     return null;
   };
@@ -934,8 +937,8 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           ))}
 
           {artifactDef?.scenario ? (<>
-            <ScenarioField item={current} save={save} onEditing={setWide} />
-            <NotesField item={current} save={save} />
+            <ScenarioField item={current} save={save} onEditing={setWide} prose={prose} />
+            <NotesField item={current} save={save} prose={prose} />
           </>) : (
             <div className="field">
               <label>Description</label>

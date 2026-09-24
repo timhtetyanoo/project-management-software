@@ -1,25 +1,35 @@
-import { useEffect, useState } from 'react';
-import type { ArtifactDef, Item } from '../src/core/types.ts';
+import { useEffect, useRef, useState } from 'react';
+import type { ArtifactDef, Item, Project } from '../src/core/types.ts';
 import { setSection, splitSections, storyOf } from '../src/core/sections.ts';
 import { readTradeoff, writeTradeoff } from '../src/core/tradeoff.ts';
 import { readLog, writeLog, type LogEntry } from '../src/core/log.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { TradeoffSummary } from './Tradeoff.tsx';
+import { RefText, useAtPicker } from './atpicker.tsx';
+import { RichText } from './RichText.tsx';
 
 type Save = (patch: Record<string, unknown>) => void;
+
+/** What every part of an item's page needs to name other items. */
+export interface Prose {
+  project: Project;
+  onOpenItem: (id: string) => void;
+}
 
 /** One section's text, written when it is left. Always re-read from the item
  *  on the way out, so an edit elsewhere in the description is kept. A section
  *  that holds a trade-off analysis edits only its prose; the table is kept as
  *  it is. */
-function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFocus }: {
+function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFocus, prose }: {
   item: Item; artifactDef: ArtifactDef; index: number; save: Save; rows: number;
-  placeholder?: string; autoFocus?: boolean;
+  placeholder?: string; autoFocus?: boolean; prose: Prose;
 }) {
   const section = artifactDef.sections![index];
   const read = (text: string) => (section.tradeoff ? readTradeoff(text).prose : text);
   const [text, setText] = useState(() => read(splitSections(item.description, artifactDef)[index]));
+  const area = useRef<HTMLTextAreaElement>(null);
+  const at = useAtPicker({ project: prose.project, area, value: text, setValue: setText });
 
   const commit = () => {
     const current = splitSections(item.description, artifactDef)[index];
@@ -28,8 +38,17 @@ function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFo
   };
 
   return (
-    <textarea value={text} rows={rows} placeholder={placeholder} autoFocus={autoFocus}
-      onChange={(e) => setText(e.target.value)} onBlur={commit} />
+    <div className="withat">
+      <textarea ref={area} value={text} rows={rows} placeholder={placeholder} autoFocus={autoFocus}
+        onChange={(e) => { setText(e.target.value); at.seek(e.target); }}
+        onKeyDown={(e) => { at.onKeyDown(e); }}
+        onBlur={() => setTimeout(() => {
+          if (area.current && document.activeElement === area.current) return;
+          at.forget();
+          commit();
+        }, 120)} />
+      {at.list}
+    </div>
   );
 }
 
@@ -39,8 +58,8 @@ function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFo
  *  Read, it is the sentence the sections make. Edited, it opens out into a box
  *  per section, two by two in reading order, each under the words that lead
  *  into it, so filling them in is writing the sentence. */
-export function StoryPart({ item, artifactDef, part, save, onEditing }: {
-  item: Item; artifactDef: ArtifactDef; part: string; save: Save;
+export function StoryPart({ item, artifactDef, part, save, onEditing, prose }: {
+  item: Item; artifactDef: ArtifactDef; part: string; save: Save; prose: Prose;
   /** Told when it opens and closes, so the page can make room for it. */
   onEditing?: (editing: boolean) => void;
 }) {
@@ -59,7 +78,7 @@ export function StoryPart({ item, artifactDef, part, save, onEditing }: {
               <div className="story-cell" key={s.title}>
                 <span className="story-lead">{s.lead ?? s.title}</span>
                 <SectionText item={item} artifactDef={artifactDef} index={i} save={save} rows={5}
-                  placeholder={s.placeholder ?? s.title.toLowerCase()} autoFocus={n === 0} />
+                  placeholder={s.placeholder ?? s.title.toLowerCase()} autoFocus={n === 0} prose={prose} />
               </div>
             ))}
           </div>
@@ -67,7 +86,11 @@ export function StoryPart({ item, artifactDef, part, save, onEditing }: {
         </>
       ) : (
         <button className={`story-text${sentence ? '' : ' empty'}`} onClick={() => setEditing(true)}>
-          <span>{sentence || `No ${part.toLowerCase()} yet`}</span>
+          <span>
+            {sentence
+              ? <RefText text={sentence} project={prose.project} onOpenItem={prose.onOpenItem} />
+              : `No ${part.toLowerCase()} yet`}
+          </span>
           <span className="story-edit"><Icon name="rename" size={14} /></span>
         </button>
       )}
@@ -78,15 +101,16 @@ export function StoryPart({ item, artifactDef, part, save, onEditing }: {
 /** A section standing alone: a text field under its title, and, where the
  *  section can hold one, its trade-off analysis — added, or summed up and
  *  opened on a page of its own. */
-export function SectionField({ item, artifactDef, index, save, onOpenTradeoff }: {
-  item: Item; artifactDef: ArtifactDef; index: number; save: Save; onOpenTradeoff: () => void;
+export function SectionField({ item, artifactDef, index, save, onOpenTradeoff, prose }: {
+  item: Item; artifactDef: ArtifactDef; index: number; save: Save;
+  onOpenTradeoff: () => void; prose: Prose;
 }) {
   const section = artifactDef.sections![index];
   if (section.log) {
     return (
       <div className="field section-field">
         <label>{section.title}</label>
-        <LogEditor item={item} artifactDef={artifactDef} index={index} save={save} />
+        <LogEditor item={item} artifactDef={artifactDef} index={index} save={save} prose={prose} />
       </div>
     );
   }
@@ -96,8 +120,13 @@ export function SectionField({ item, artifactDef, index, save, onOpenTradeoff }:
   return (
     <div className="field section-field">
       <label>{section.title}{section.description && <Info text={section.description} />}</label>
-      <SectionText item={item} artifactDef={artifactDef} index={index} save={save} rows={4}
-        placeholder={section.placeholder} />
+      <RichText value={readTradeoff(splitSections(item.description, artifactDef)[index]).prose}
+        project={prose.project} onOpenItem={prose.onOpenItem} placeholder={section.placeholder}
+        onSave={(text) => {
+          const current = splitSections(item.description, artifactDef)[index];
+          const next = writeTradeoff(text, readTradeoff(current).tradeoff);
+          if (next !== current) save({ description: setSection(item.description, artifactDef, index, next) });
+        }} />
       {section.tradeoff && (tradeoff
         ? <TradeoffSummary tradeoff={tradeoff} onOpen={onOpenTradeoff} />
         : (
@@ -114,8 +143,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 /** A log, one row per entry: its date, then what happened. Written when a
  *  field is left; an entry left without text is dropped. New entries go at the
  *  end, dated today. */
-function LogEditor({ item, artifactDef, index, save }: {
-  item: Item; artifactDef: ArtifactDef; index: number; save: Save;
+function LogEditor({ item, artifactDef, index, save, prose }: {
+  item: Item; artifactDef: ArtifactDef; index: number; save: Save; prose: Prose;
 }) {
   const stored = readLog(splitSections(item.description, artifactDef)[index]);
   const storedJson = JSON.stringify(stored);
@@ -128,22 +157,20 @@ function LogEditor({ item, artifactDef, index, save }: {
     const text = writeLog(next);
     if (text !== current) save({ description: setSection(item.description, artifactDef, index, text) });
   };
-  const set = (i: number, patch: Partial<LogEntry>) =>
-    setRows((prev) => prev.map((e, n) => (n === i ? { ...e, ...patch } : e)));
-
   return (
     <div className="log">
       {rows.map((e, i) => (
         <div className="log-row" key={i}>
           <input type="date" className="log-date" value={e.date}
             onChange={(ev) => { const next = rows.map((x, n) => (n === i ? { ...x, date: ev.target.value } : x)); setRows(next); commit(next); }} />
-          {/* Wraps rather than scrolls, but stays one line to the file: Enter
-              finishes the entry. */}
-          <textarea className="log-text" value={e.text} placeholder="What happened" rows={1}
-            autoFocus={focusLast && i === rows.length - 1}
-            onChange={(ev) => set(i, { text: ev.target.value.replace(/\n/g, ' ') })}
-            onBlur={() => commit(rows)}
-            onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); (ev.target as HTMLTextAreaElement).blur(); } }} />
+          {/* One line to the file, and read back with its references as
+              links: Enter finishes the entry. */}
+          <RichText value={e.text} project={prose.project} onOpenItem={prose.onOpenItem}
+            placeholder="What happened" compact autoFocus={focusLast && i === rows.length - 1}
+            onSave={(text) => {
+              const next = rows.map((x, n) => (n === i ? { ...x, text: text.replace(/\n/g, ' ') } : x));
+              setRows(next); commit(next);
+            }} />
           <button className="iconbtn" title="Remove this entry"
             onClick={() => { const next = rows.filter((_, n) => n !== i); setRows(next); commit(next); }}>
             <Icon name="close" size={13} />

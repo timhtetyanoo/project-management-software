@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Item } from '../src/core/types.ts';
 import { readScenario, STEP_KEYWORDS, writeScenario, type Scenario } from '../src/core/gherkin.ts';
 import { Icon } from './icons.tsx';
+import { RefText, useAtPicker } from './atpicker.tsx';
+import { RichText } from './RichText.tsx';
+import type { Prose } from './Story.tsx';
 
 type Save = (patch: Record<string, unknown>) => void;
 type Step = keyof Scenario;
@@ -15,8 +18,8 @@ const HINT: Record<Step, string> = {
 /** An item's Gherkin scenario. Read, it is the scenario as Gherkin; edited, a
  *  box each for Given, When and Then, a step per line — a second line becomes
  *  an And. Written when a box is left. */
-export function ScenarioField({ item, save, onEditing }: {
-  item: Item; save: Save; onEditing?: (editing: boolean) => void;
+export function ScenarioField({ item, save, onEditing, prose }: {
+  item: Item; save: Save; onEditing?: (editing: boolean) => void; prose: Prose;
 }) {
   const stored = readScenario(item.description).scenario;
   const [editing, setEditingState] = useState(false);
@@ -43,9 +46,9 @@ export function ScenarioField({ item, save, onEditing }: {
             {STEPS.map((step, n) => (
               <div className="scenario-step" key={step}>
                 <span className="scenario-kw">{STEP_KEYWORDS[step]}</span>
-                <textarea value={text[step]} placeholder={HINT[step]} autoFocus={n === 0}
-                  onChange={(e) => setText((prev) => ({ ...prev, [step]: e.target.value }))}
-                  onBlur={commit} />
+                <StepBox value={text[step]} placeholder={HINT[step]} autoFocus={n === 0} prose={prose}
+                  onChange={(next) => setText((prev) => ({ ...prev, [step]: next }))}
+                  onLeave={commit} />
               </div>
             ))}
           </div>
@@ -57,7 +60,8 @@ export function ScenarioField({ item, save, onEditing }: {
             <span className="gherkin">
               {STEPS.flatMap((step) => stored[step].map((line, i) => (
                 <span className="gherkin-line" key={`${step}${i}`}>
-                  <span className="gherkin-kw">{i === 0 ? STEP_KEYWORDS[step] : 'And'}</span> {line}
+                  <span className="gherkin-kw">{i === 0 ? STEP_KEYWORDS[step] : 'And'}</span>{' '}
+                  <RefText text={line} project={prose.project} onOpenItem={prose.onOpenItem} />
                 </span>
               )))}
             </span>
@@ -70,18 +74,39 @@ export function ScenarioField({ item, save, onEditing }: {
 }
 
 /** The notes kept after an item's scenario. */
-export function NotesField({ item, save }: { item: Item; save: Save }) {
-  const [notes, setNotes] = useState(() => readScenario(item.description).notes);
+export function NotesField({ item, save, prose }: { item: Item; save: Save; prose: Prose }) {
   return (
     <div className="field">
       <label>Notes</label>
-      <textarea value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        onBlur={() => {
+      <RichText value={readScenario(item.description).notes}
+        project={prose.project} onOpenItem={prose.onOpenItem}
+        onSave={(notes) => {
           const { scenario } = readScenario(item.description);
           const next = writeScenario(item.title, scenario, notes);
           if (next !== item.description.trim()) save({ description: next });
         }} />
+    </div>
+  );
+}
+
+/** One keyword's steps, a line each, with the @ picker over them. */
+function StepBox({ value, placeholder, autoFocus, prose, onChange, onLeave }: {
+  value: string; placeholder?: string; autoFocus?: boolean; prose: Prose;
+  onChange: (text: string) => void; onLeave: () => void;
+}) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const at = useAtPicker({ project: prose.project, area, value, setValue: onChange });
+  return (
+    <div className="withat">
+      <textarea ref={area} value={value} placeholder={placeholder} autoFocus={autoFocus}
+        onChange={(e) => { onChange(e.target.value); at.seek(e.target); }}
+        onKeyDown={(e) => { at.onKeyDown(e); }}
+        onBlur={() => setTimeout(() => {
+          if (area.current && document.activeElement === area.current) return;
+          at.forget();
+          onLeave();
+        }, 120)} />
+      {at.list}
     </div>
   );
 }

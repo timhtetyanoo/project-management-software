@@ -1049,7 +1049,7 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .field .log-row textarea { min-height: 0; field-sizing: content; resize: none; }
 .log-row .iconbtn { margin-top: 2px; }
 .field .log-row .log-date { flex: none; width: 140px; font-family: var(--mono); }
-.field .log-row .log-text { flex: 1; min-width: 0; }
+.field .log-row .richtext, .field .log-row .richtext-edit { flex: 1; min-width: 0; }
 
 /* An item's tag: its own name for it, in the table and on its page. */
 .cell .tag, span.tag { font: 400 12px var(--mono); color: var(--sub); }
@@ -1162,3 +1162,10 @@ select:disabled { opacity: 0.6; }
 .atref { font: 400 11.5px var(--mono); color: var(--ter); flex: none; }
 .atrow.on .atref { color: var(--sub); }
 .attitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A text box with the @ picker over it. */
+.withat { position: relative; display: flex; flex-direction: column; }
+.richtext.compact { min-height: 0; padding: 6px 9px; font-size: 12.5px; flex: 1; }
+.richtext-edit.compact { flex: 1; }
+.field .richtext-edit.compact textarea { min-height: 0; field-sizing: content; padding: 6px 9px; font-size: 12.5px; }
+.log-row .richtext, .log-row .richtext-edit { min-width: 0; }
