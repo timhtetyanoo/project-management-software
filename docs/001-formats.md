@@ -275,6 +275,9 @@ links — an artifact's column is its distance from the scope artifact
 What is shown is remembered in the browser, like a table's sort; nothing about it
 is written to the project.
 
+The same goes for the theme: the sidebar's header cycles light, dark and the
+system's own, and the choice is kept in the browser.
+
 ## Tags
 
 Any item can have a **tag**: a name of the author's choosing to refer to it by,

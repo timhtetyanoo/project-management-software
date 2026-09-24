@@ -8,11 +8,16 @@
   --sub: #5b5c60;
   --ter: #a6a7ab;
   --faint: #c2c3c7;
+  /* Ink, as parts, for the hairlines and washes drawn over a surface. */
   --line: 23, 23, 25;
+  /* Shadows stay dark in both themes, while --line flips. */
+  --shade: 23, 23, 25;
   /* Highlights are neutral: selection, what is on, what scored best. */
   --accent: #3b3c40;
   --accent-bg: #efefed;
   --accent-ink: #1b1b1d;
+  /* Text on a filled accent. */
+  --on-accent: #ffffff;
   --focus: rgba(23, 23, 25, 0.42);
   /* What scored best, in a trade-off analysis — the same green as "accepted". */
   --good: oklch(0.55 0.12 150);
@@ -23,8 +28,109 @@
   --warn-ink: oklch(0.42 0.1 55);
   --bad: oklch(0.5 0.18 25);
   --bad-bg: oklch(0.93 0.06 25);
+  --bad-ink: oklch(0.5 0.18 25);
+  /* Badges, by what a value means rather than by the value. */
+  --stale-bg: oklch(0.94 0.04 40);
+  --stale-ink: oklch(0.48 0.11 40);
+  --cool-bg: oklch(0.95 0.03 258);
+  --cool-ink: oklch(0.48 0.12 258);
+  --flat-bg: rgba(23, 23, 25, 0.06);
+  --flat-ink: #6b6c70;
+  --firm-bg: rgba(23, 23, 25, 0.13);
+  --firm-ink: #1b1b1d;
+  /* MoSCoW dots, in priority order. */
+  --dot-must: oklch(0.55 0.17 25);
+  --dot-should: oklch(0.58 0.13 65);
+  --dot-could: oklch(0.55 0.12 245);
+  --dot-wont: oklch(0.58 0.015 280);
   --sans: "IBM Plex Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Dark: the same design, lit the other way round. Set by the theme switch in
+   the sidebar; with none set, the system's own setting decides. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+  --bg: #121214;
+  --surface: #1a1a1d;
+  --surface2: #202024;
+  --panel: #27272c;
+  --ink: #edeef0;
+  --ink-hover: #ffffff;
+  --sub: #a8a9b0;
+  --ter: #74757c;
+  --faint: #54555c;
+  --line: 236, 237, 240;
+  --shade: 0, 0, 0;
+  --accent: #d8d9de;
+  --accent-bg: #303036;
+  --accent-ink: #f1f2f5;
+  --on-accent: #17171a;
+  --focus: rgba(236, 237, 240, 0.5);
+  --good: oklch(0.72 0.14 150);
+  --good-bg: oklch(0.33 0.06 152);
+  --good-ink: oklch(0.86 0.13 150);
+  --warn: oklch(0.78 0.13 70);
+  --warn-bg: oklch(0.34 0.06 62);
+  --warn-ink: oklch(0.87 0.11 78);
+  --bad: oklch(0.72 0.16 25);
+  --bad-bg: oklch(0.33 0.09 25);
+  --bad-ink: oklch(0.83 0.12 25);
+  --stale-bg: oklch(0.33 0.07 45);
+  --stale-ink: oklch(0.85 0.1 55);
+  --cool-bg: oklch(0.33 0.06 258);
+  --cool-ink: oklch(0.85 0.09 258);
+  --flat-bg: rgba(236, 237, 240, 0.08);
+  --flat-ink: #a8a9b0;
+  --firm-bg: rgba(236, 237, 240, 0.16);
+  --firm-ink: #edeef0;
+  --dot-must: oklch(0.68 0.17 25);
+  --dot-should: oklch(0.75 0.13 70);
+  --dot-could: oklch(0.7 0.12 245);
+  --dot-wont: oklch(0.65 0.015 280);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121214;
+  --surface: #1a1a1d;
+  --surface2: #202024;
+  --panel: #27272c;
+  --ink: #edeef0;
+  --ink-hover: #ffffff;
+  --sub: #a8a9b0;
+  --ter: #74757c;
+  --faint: #54555c;
+  --line: 236, 237, 240;
+  --shade: 0, 0, 0;
+  --accent: #d8d9de;
+  --accent-bg: #303036;
+  --accent-ink: #f1f2f5;
+  --on-accent: #17171a;
+  --focus: rgba(236, 237, 240, 0.5);
+  --good: oklch(0.72 0.14 150);
+  --good-bg: oklch(0.33 0.06 152);
+  --good-ink: oklch(0.86 0.13 150);
+  --warn: oklch(0.78 0.13 70);
+  --warn-bg: oklch(0.34 0.06 62);
+  --warn-ink: oklch(0.87 0.11 78);
+  --bad: oklch(0.72 0.16 25);
+  --bad-bg: oklch(0.33 0.09 25);
+  --bad-ink: oklch(0.83 0.12 25);
+  --stale-bg: oklch(0.33 0.07 45);
+  --stale-ink: oklch(0.85 0.1 55);
+  --cool-bg: oklch(0.33 0.06 258);
+  --cool-ink: oklch(0.85 0.09 258);
+  --flat-bg: rgba(236, 237, 240, 0.08);
+  --flat-ink: #a8a9b0;
+  --firm-bg: rgba(236, 237, 240, 0.16);
+  --firm-ink: #edeef0;
+  --dot-must: oklch(0.68 0.17 25);
+  --dot-should: oklch(0.75 0.13 70);
+  --dot-could: oklch(0.7 0.12 245);
+  --dot-wont: oklch(0.65 0.015 280);
 }
 
 * { box-sizing: border-box; }
@@ -107,8 +213,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 500 10.5px var(--mono); letter-spacing: 0.02em;
   padding: 4px 9px; border-radius: 6px;
 }
-.pill.ok  { color: oklch(0.42 0.09 150); background: oklch(0.94 0.045 150); }
-.pill.bad { color: var(--bad); background: var(--bad-bg); }
+.pill.ok  { color: var(--good-ink); background: var(--good-bg); }
+.pill.bad { color: var(--bad-ink); background: var(--bad-bg); }
 .pill.meh { color: var(--warn-ink); background: var(--warn-bg); }
 
 /* ── table ───────────────────────────────────────────────── */
@@ -154,8 +260,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 500 10.5px var(--mono); letter-spacing: 0.02em;
   padding: 3px 8px; border-radius: 6px; white-space: nowrap;
 }
+.badge.good { background: var(--good-bg); color: var(--good-ink); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.badge.bad { background: var(--bad-bg); color: var(--bad-ink); }
+.badge.stale { background: var(--stale-bg); color: var(--stale-ink); }
+.badge.cool { background: var(--cool-bg); color: var(--cool-ink); }
+.badge.firm { background: var(--firm-bg); color: var(--firm-ink); }
+.badge.flat { background: var(--flat-bg); color: var(--flat-ink); }
+
 .dotted { display: inline-flex; align-items: center; gap: 7px; font: 400 12.5px var(--sans); }
 .dotted .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.dot.must { background: var(--dot-must); }
+.dot.should { background: var(--dot-should); }
+.dot.could { background: var(--dot-could); }
+.dot.wont { background: var(--dot-wont); }
 
 .emptystate { padding: 40px 14px; font: 400 13px var(--sans); color: var(--ter); }
 
@@ -166,7 +284,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   width: 496px; max-width: 93vw;
   background: var(--surface);
   border-left: 1px solid rgba(var(--line), 0.1);
-  box-shadow: -10px 0 34px rgba(var(--line), 0.11);
+  box-shadow: -10px 0 34px rgba(var(--shade), 0.11);
   z-index: 41; display: flex; flex-direction: column;
   animation: slide 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -251,7 +369,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   width: 560px; max-width: 92vw; max-height: 84vh;
   background: var(--surface); border-radius: 14px;
   border: 1px solid rgba(var(--line), 0.1);
-  box-shadow: 0 18px 50px rgba(var(--line), 0.18);
+  box-shadow: 0 18px 50px rgba(var(--shade), 0.18);
   z-index: 41; display: flex; flex-direction: column;
   animation: fade 0.18s ease;
 }
@@ -289,7 +407,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%;
 }
 .badge.project { background: var(--accent-bg); color: var(--accent-ink); margin-left: auto; }
-.badge.current { background: oklch(0.94 0.045 150); color: oklch(0.42 0.09 150); }
+.badge.current { background: var(--good-bg); color: var(--good-ink); }
 
 .newproj { display: flex; gap: 9px; }
 .newproj input {
@@ -312,7 +430,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
      root so the scrim can sit above the whole window. */
   position: fixed; bottom: 68px; left: 10px; width: 215px;
   background: var(--surface); border: 1px solid rgba(var(--line), 0.1);
-  border-radius: 12px; box-shadow: 0 10px 30px rgba(var(--line), 0.14);
+  border-radius: 12px; box-shadow: 0 10px 30px rgba(var(--shade), 0.14);
   padding: 6px; z-index: 31; animation: fade 0.12s ease;
 }
 .projmenu .path {
@@ -348,14 +466,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .chip:hover { color: var(--ink); border-color: rgba(var(--line), 0.2); }
 .chip.on { color: var(--accent-ink); background: var(--accent-bg); border-color: transparent; }
 .chip .n {
-  font: 500 10.5px var(--mono); background: var(--accent); color: #fff;
+  font: 500 10.5px var(--mono); background: var(--accent); color: var(--on-accent);
   border-radius: 999px; padding: 0 5px; min-width: 16px; text-align: center;
 }
 
 .popover {
   position: absolute; top: calc(100% + 6px); right: 0; min-width: 190px;
   background: var(--surface); border: 1px solid rgba(var(--line), 0.1);
-  border-radius: 11px; box-shadow: 0 10px 30px rgba(var(--line), 0.14);
+  border-radius: 11px; box-shadow: 0 10px 30px rgba(var(--shade), 0.14);
   padding: 6px; z-index: 31; animation: fade 0.12s ease;
   max-height: 60vh; overflow-y: auto;
 }
@@ -374,7 +492,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .pop-row:disabled:hover { background: none; }
 .tick {
   display: grid; place-items: center; width: 15px; height: 15px; flex: none;
-  border: 1px solid rgba(var(--line), 0.2); border-radius: 4px; color: #fff;
+  border: 1px solid rgba(var(--line), 0.2); border-radius: 4px; color: var(--on-accent);
 }
 .tick.on { background: var(--accent); border-color: var(--accent); }
 .pop-action {
@@ -444,14 +562,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--surface);
   border: 1px solid rgba(var(--line), 0.28);
   border-radius: 3px;
-  box-shadow: 0 1px 2px rgba(var(--line), 0.06);
+  box-shadow: 0 1px 2px rgba(var(--shade), 0.06);
   cursor: default;
   user-select: none;
 }
 .node:hover { border-color: rgba(var(--line), 0.45); }
 .node { touch-action: none; }
 .node.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.node.moving { box-shadow: 0 6px 18px rgba(var(--line), 0.18); opacity: 0.95; }
+.node.moving { box-shadow: 0 6px 18px rgba(var(--shade), 0.18); opacity: 0.95; }
 
 .node-name {
   display: flex; align-items: baseline; justify-content: center; gap: 7px;
@@ -517,7 +635,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 400 12.5px var(--sans); color: var(--sub);
 }
 .switch button:hover { color: var(--ink); }
-.switch button[aria-current="true"] { background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(var(--line), 0.08); }
+.switch button[aria-current="true"] { background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(var(--shade), 0.08); }
 
 /* ── diagram shell: palette beside the canvas ────────────── */
 .diagram { flex: 1; display: flex; min-height: 0; }
@@ -720,7 +838,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   position: fixed; z-index: 30;
   width: 270px; overflow-y: auto; padding: 6px;
   background: var(--surface); border: 1px solid rgba(var(--line), 0.12);
-  border-radius: 10px; box-shadow: 0 10px 30px rgba(var(--line), 0.14);
+  border-radius: 10px; box-shadow: 0 10px 30px rgba(var(--shade), 0.14);
 }
 .viewpicker-row {
   display: flex; align-items: center; gap: 8px; padding: 5px 8px;
@@ -747,7 +865,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--ink); color: var(--surface); border-radius: 7px;
   font: 400 12px/1.45 var(--sans); font-style: normal;
   text-transform: none; letter-spacing: 0; text-align: left; white-space: normal;
-  box-shadow: 0 6px 20px rgba(var(--line), 0.2); pointer-events: none;
+  box-shadow: 0 6px 20px rgba(var(--shade), 0.2); pointer-events: none;
 }
 /* In a palette tool, the (i) sits at the far end of the row. */
 .palette button .info { margin-left: auto; }
@@ -815,9 +933,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--surface); cursor: pointer;
   transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.trace-card.lit { border-color: var(--accent); box-shadow: 0 1px 8px rgba(var(--line), 0.08); }
+.trace-card.lit { border-color: var(--accent); box-shadow: 0 1px 8px rgba(var(--shade), 0.08); }
 .trace-card.dim { opacity: 0.38; }
-.trace-card.focus { border-color: var(--accent); box-shadow: 0 4px 18px rgba(var(--line), 0.12); cursor: default; }
+.trace-card.focus { border-color: var(--accent); box-shadow: 0 4px 18px rgba(var(--shade), 0.12); cursor: default; }
 .trace-card-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; white-space: nowrap; }
 .trace-card-head .id { font: 500 11.5px var(--mono); color: var(--sub); }
 .trace-card-head .warn { display: flex; color: var(--warn); }
@@ -982,3 +1100,24 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .scenario-step { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: start; }
 .scenario-kw { padding-top: 8px; font: 600 13px var(--sans); color: var(--ink); }
 .field .scenario-step textarea { min-height: 3.4em; }
+
+/* Light, dark or the system's own, cycled from the sidebar's header. */
+.brand .theme { margin-left: auto; }
+
+/* The native arrow sits hard against the border, so draw our own with room
+   around it. */
+select, .field select, .views select, .palette select, .tradeoff select, .story-box select {
+  appearance: none; -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235b5c60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 11px 11px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a8a9b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); }
+}
+:root[data-theme="dark"] select, :root[data-theme="dark"] .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a8a9b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); }
+select:disabled { opacity: 0.6; }
+/* A score cell is narrow, so its arrow sits closer in. */
+.tradeoff select { padding-right: 18px; background-position: right 5px center; background-size: 9px 9px; }

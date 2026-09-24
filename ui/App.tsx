@@ -64,6 +64,21 @@ const iconOf = (project: Project, artifact: string | undefined) =>
  *  or cleared. */
 const VIEWS_KEY = `${APP_KEY}.views`;
 
+type Theme = 'auto' | 'light' | 'dark';
+const THEME_KEY = `${APP_KEY}.theme`;
+const THEME_ICON: Record<Theme, string> = { auto: 'auto-theme', light: 'light', dark: 'dark' };
+const THEME_LABEL: Record<Theme, string> = { auto: 'System theme', light: 'Light', dark: 'Dark' };
+const nextTheme = (theme: Theme): Theme => (theme === 'auto' ? 'light' : theme === 'light' ? 'dark' : 'auto');
+
+function loadTheme(): Theme {
+  try {
+    const held = localStorage.getItem(THEME_KEY);
+    return held === 'light' || held === 'dark' ? held : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
 function loadViews(): Record<string, View> {
   try {
     return JSON.parse(localStorage.getItem(VIEWS_KEY) ?? '{}') as Record<string, View>;
@@ -105,6 +120,15 @@ export function App() {
    *  and they are two halves of one thing. */
   const [filter, setFilter] = useState<DiagramFilter>(NO_FILTER);
   const [views, setViews] = useState<Record<string, View>>(loadViews);
+  const [theme, setTheme] = useState<Theme>(loadTheme);
+
+  // Light, dark, or whatever the system says. Kept in the browser, like every
+  // other way of looking at things, and never written to the project.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = theme;
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage can be blocked */ }
+  }, [theme]);
 
   /** The change count of the project as last loaded, for the change poll. */
   const seen = useRef(-1);
@@ -223,6 +247,10 @@ export function App() {
         <div className="brand">
           <span className="mark"><Icon name="mark" size={15} /></span>
           <span className="name" title={APP_NAME}>{APP_KEY}</span>
+          <button className="iconbtn theme" title={`${THEME_LABEL[theme]} — click for ${THEME_LABEL[nextTheme(theme)].toLowerCase()}`}
+            onClick={() => setTheme(nextTheme(theme))}>
+            <Icon name={THEME_ICON[theme]} size={15} />
+          </button>
         </div>
         {/* Artifacts in the traceability chain first, then Traceability, then
             the artifacts outside the chain — a model of the domain rather than

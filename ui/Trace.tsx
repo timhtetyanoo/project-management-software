@@ -6,7 +6,7 @@ import { Icon } from './icons.tsx';
 import { Badge } from './badges.tsx';
 import { problemsByItem } from './Table.tsx';
 import { summaryOf } from '../src/core/sections.ts';
-import { attributeValue } from '../src/core/types.ts';
+import { applies, attributeValue } from '../src/core/types.ts';
 
 /** What is shown is a per-viewer convenience, like a table's sort: kept in the
  *  browser, never in a file. Guarded, since storage can be blocked. */
@@ -188,8 +188,9 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
                           {Object.entries(artifacts[c].attributes)
                             // What an attribute is worked out from is shown by
                             // what it works out to: priority, not cost and risk.
-                            .filter(([name, def]) => def.type === 'enum' && def.onCards !== false && !Object.values(artifacts[c].attributes)
-                              .some((d) => d.derive?.mean.includes(name)))
+                            .filter(([name, def]) => def.type === 'enum' && def.onCards !== false
+                              && applies(def, item.kind)
+                              && !Object.values(artifacts[c].attributes).some((d) => d.derive?.mean.includes(name)))
                             .map(([name]) => {
                               const v = String(attributeValue(item.attributes, name, artifacts[c]) ?? '');
                               return v ? <Badge key={name} value={v} /> : null;
