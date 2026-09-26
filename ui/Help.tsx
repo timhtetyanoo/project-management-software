@@ -94,6 +94,14 @@ const START: How = {
 
 const HOWTOS: How[] = [
   {
+    title: 'Jump to anything',
+    steps: [
+      'Press **⌘K** — **Ctrl+K** on Windows and Linux — anywhere in the app.',
+      'Type an id (`FR-2`), a tag (`skp`), or any words from a title.',
+      'Arrow to what you want and press **Enter**. Pages are listed too, so `trace` reaches the traceability view.',
+    ],
+  },
+  {
     title: 'Write down what limits the solution',
     steps: [
       'Open **Requirements › Constraints** and press **New Constraint**.',

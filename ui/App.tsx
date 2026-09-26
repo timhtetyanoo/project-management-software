@@ -12,6 +12,7 @@ import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
+import { Palette } from './Palette.tsx';
 import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
@@ -131,6 +132,8 @@ export function App() {
    *  and they are two halves of one thing. */
   const [filter, setFilter] = useState<DiagramFilter>(NO_FILTER);
   const [views, setViews] = useState<Record<string, View>>(loadViews);
+  /** Jump to anything, on ⌘K. */
+  const [jumping, setJumping] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
 
   // Light, dark, or whatever the system says. Kept in the browser, like every
@@ -186,6 +189,11 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setJumping(true);
+        return;
+      }
       if (e.key !== 'Escape') return;
       // Escape unstacks one level: out of a relation back to the item it came
       // from, and only then out of the item.
@@ -414,6 +422,19 @@ export function App() {
           onBack={canGoBack ? goBack : undefined}
           onClose={() => setTrail([])} />
       ) : null}
+
+      {jumping && (
+        <Palette project={project} onClose={() => setJumping(false)}
+          onJump={(jump) => {
+            if ('item' in jump) { setTrail([{ item: jump.item.id }]); return; }
+            setTrail([]);
+            if ('page' in jump) { setPage(jump.page); return; }
+            setTypeKey(jump.artifact);
+            if (jump.kind) setKindKey(jump.kind);
+            setSearch('');
+            setPage('artifact');
+          }} />
+      )}
 
       {picker === 'menu' && (
         <ProjectMenu path={payload.path}
