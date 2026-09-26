@@ -238,16 +238,14 @@ export function App() {
     : all;
   const open = project.items.find((i) => i.id === openId) ?? null;
 
-  // Problems are counted where they are: the page shows its own, and the
-  // sidebar marks the tables that have any, so an error on a concern does not
-  // read as one on every page. Traceability, across all, shows them all.
+  // Problems are shown where they are: Checks lists the ones on this page, the
+  // sidebar marks the tables that have any, and the row itself carries a flag.
+  // Nothing counts them in the topbar — three sayings of one thing is two too
+  // many. Traceability, across all, lists them all.
   const byItem = new Map(project.items.map((i) => [i.id, i]));
-  const errorsIn = (inTable: (i: Item) => boolean) =>
-    project.diagnostics.filter((d) => d.severity === 'error' && (!d.itemId || (byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!))));
   const onPage = (i: Item) => i.artifact === type?.key && (!kind || i.kind === kind.key);
   const pageDiagnostics = page === 'trace' ? project.diagnostics
     : project.diagnostics.filter((d) => !d.itemId || (byItem.has(d.itemId) && onPage(byItem.get(d.itemId)!)));
-  const errors = (page === 'trace' ? project.diagnostics.filter((d) => d.severity === 'error') : errorsIn(onPage)).length;
   const flagged = (inTable: (i: Item) => boolean) =>
     project.diagnostics.some((d) => d.severity === 'error' && d.itemId && byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!));
   const flag = <span className="nav-warn" title="Has errors"><Icon name="warn" size={12} /></span>;
@@ -350,7 +348,6 @@ export function App() {
               <h1>Traceability</h1>
               <span className="spacer" />
               {error && <span className="pill bad">{error}</span>}
-              {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
             </header>
             <Traceability project={project} onOpen={(id) => goFresh({ item: id })} />
           </>
@@ -375,7 +372,6 @@ export function App() {
           )}
           {view.mode !== 'diagram' && <TableControls type={type} kind={kind?.key} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
-          {errors > 0 && <span className="pill bad">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
           {/* A diagram makes items with the palette's own tool, so the topbar
               is free for the views the palette's filter feeds. */}
           {view.mode === 'diagram' && type?.diagram ? (
