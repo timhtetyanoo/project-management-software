@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ArtifactDef, Item, Project } from '../src/core/types.ts';
 import { setSection, splitSections, storyOf } from '../src/core/sections.ts';
 import { readTradeoff, writeTradeoff } from '../src/core/tradeoff.ts';
-import { readLog, writeLog, type LogEntry } from '../src/core/log.ts';
+import { readLog, readLogIntro, writeLog, type LogEntry } from '../src/core/log.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { TradeoffSummary } from './Tradeoff.tsx';
@@ -154,7 +154,7 @@ function LogEditor({ item, artifactDef, index, save, prose }: {
 
   const commit = (next: LogEntry[]) => {
     const current = splitSections(item.description, artifactDef)[index];
-    const text = writeLog(next);
+    const text = writeLog(next, readLogIntro(current));
     if (text !== current) save({ description: setSection(item.description, artifactDef, index, text) });
   };
   return (

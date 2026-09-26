@@ -12,9 +12,19 @@ export interface LogEntry { date: string; text: string }
 const ITEM = /^\s*[-*+]\s+(.*)$/;
 const DATED = /^(\d{4}-\d{2}-\d{2})\s*[:—–-]?\s*(.*)$/;
 
+/** What was written above the entries, if anything: prose there is prose, not
+ *  an entry with no date. */
+export function readLogIntro(text: string): string {
+  const lines = text.split('\n');
+  const at = lines.findIndex((line) => ITEM.test(line));
+  return (at < 0 ? text : lines.slice(0, at).join('\n')).trim();
+}
+
 export function readLog(text: string): LogEntry[] {
   const out: LogEntry[] = [];
-  for (const line of text.split('\n')) {
+  const lines = text.split('\n');
+  const from = lines.findIndex((line) => ITEM.test(line));
+  for (const line of (from < 0 ? [] : lines.slice(from))) {
     if (!line.trim()) continue;
     const item = ITEM.exec(line);
     if (item) {
@@ -29,10 +39,11 @@ export function readLog(text: string): LogEntry[] {
   return out;
 }
 
-/** The entries as a list; one with no text is left out. */
-export function writeLog(entries: LogEntry[]): string {
-  return entries
+/** The entries as a list, under whatever was written above them. */
+export function writeLog(entries: LogEntry[], intro = ''): string {
+  const list = entries
     .filter((e) => e.text.trim())
     .map((e) => `- ${e.date ? `${e.date}: ` : ''}${e.text.trim().replace(/\s*\n\s*/g, ' ')}`)
     .join('\n');
+  return [intro.trim(), list].filter(Boolean).join('\n\n');
 }

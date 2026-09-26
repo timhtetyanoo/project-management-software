@@ -25,7 +25,7 @@ export type { TraceGraph, TraceEdge } from './trace.ts';
 export { splitSections, joinSections, setSection, summaryOf } from './sections.ts';
 export { readTradeoff, writeTradeoff, tableOf, totals, weightTotal, tradeoffProblems, round, SCORES } from './tradeoff.ts';
 export type { Tradeoff, Criterion } from './tradeoff.ts';
-export { readLog, writeLog } from './log.ts';
+export { readLog, readLogIntro, writeLog } from './log.ts';
 export { readScenario, readSteps, writeScenario, scenarioBlock, scenarioLine, withScenarioName } from './gherkin.ts';
 export type { Scenario } from './gherkin.ts';
 export type { LogEntry } from './log.ts';
