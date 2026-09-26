@@ -265,6 +265,9 @@ export function Diagram({
   }, []);
 
   const gestureRef = useRef<Gesture | null>(null);
+  /** A drag ends in a click, which would otherwise read as picking the box
+   *  that was dragged — and put down the rest of the selection with it. */
+  const draggedRef = useRef(false);
   /** Where the boxes under the hand are while it is moving, by id. */
   const [live, setLive] = useState<{ at: Record<string, NodeBox>; kind: Gesture['kind'] } | null>(null);
   const [settled, setSettled] = useState<Record<string, NodeBox>>({});
@@ -391,6 +394,7 @@ export function Diagram({
       g.at = { ...g.from, x: p.x - g.grab.x, y: p.y - g.grab.y };
       const dx = g.at.x - g.from.x;
       const dy = g.at.y - g.from.y;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) draggedRef.current = true;
       const at: Record<string, NodeBox> = { [g.id]: g.at };
       for (const other of g.others) at[other.id] = { ...other.from, x: other.from.x + dx, y: other.from.y + dy };
       setLive({ at, kind: 'move' });
@@ -455,6 +459,7 @@ export function Diagram({
 
   /** With a tool picked, clicking a node is drawing rather than selecting. */
   const onNodeClick = (item: Item, adding: boolean) => {
+    if (draggedRef.current) { draggedRef.current = false; return; }
     if (tool.kind === 'link') {
       if (!linkFrom) { setLinkFrom(item.id); return; }
       if (linkFrom !== item.id) {
