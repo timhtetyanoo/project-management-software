@@ -1245,11 +1245,18 @@ select:disabled { opacity: 0.6; }
   margin-bottom: 12px; font: 500 10px var(--mono); letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--ter);
 }
-/* Two shapes for one field: which one it is written in. */
-.field > label .shape { display: inline-flex; gap: 2px; margin-left: 10px; vertical-align: -1px; }
-.shape button {
-  padding: 2px 8px; border-radius: 6px; cursor: pointer;
-  font: 500 10.5px var(--sans); letter-spacing: 0; text-transform: none; color: var(--ter);
+/* Two shapes for one field: which one it is written in, as a switch rather
+   than a word with a box drawn round it. */
+.field > label .shape {
+  display: inline-flex; gap: 2px; margin-left: 10px; padding: 2px; vertical-align: -3px;
+  background: var(--panel); border-radius: 7px;
 }
-.shape button:hover { color: var(--ink); background: rgba(var(--line), 0.06); }
-.shape button[aria-current="true"] { color: var(--ink); background: var(--flat-bg); }
+.shape button {
+  padding: 2px 8px; border-radius: 5px; cursor: pointer;
+  font: 400 11px var(--sans); letter-spacing: 0; text-transform: none; color: var(--sub);
+}
+.shape button:hover { color: var(--ink); }
+.shape button[aria-current="true"] {
+  background: var(--surface); color: var(--ink); font-weight: 500;
+  box-shadow: 0 1px 2px rgba(var(--shade), 0.08);
+}
