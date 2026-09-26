@@ -1235,3 +1235,10 @@ select:disabled { opacity: 0.6; }
 .cmdk-name { font: 400 13.5px var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 55%; }
 .cmdk-hint { font: 400 12px var(--sans); color: var(--ter); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-none { padding: 14px 12px; font: 400 13px var(--sans); color: var(--ter); }
+
+/* A part of an item's page that stands apart from its fields. */
+.subsection { margin-top: 10px; padding-top: 18px; border-top: 1px solid rgba(var(--line), 0.08); }
+.subsection-head {
+  margin-bottom: 12px; font: 500 10px var(--mono); letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ter);
+}

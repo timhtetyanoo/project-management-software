@@ -886,96 +886,6 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
           {traceLinks.map((t) => traceField(t))}
 
-          {/* Both directions show. A relation is stored once, on the item it
-              was drawn from, so the other end would otherwise look unrelated —
-              a gate is related to a sill and the sill knew nothing about it.
-              The far end is computed, named by the relation's inverse, and
-              opens the same relation. */}
-          {relations.map((relation) => {
-            const out = yamlLinks.filter((l) => l.role === relation.key);
-            const back = incoming.filter((l) => l.role === relation.key);
-            if (out.length === 0 && back.length === 0) return null;
-            const label = inverseName(relation);
-            // A symmetric relation reads the same either way, so both
-            // directions belong under one heading rather than two saying the
-            // same thing.
-            const together = relation.symmetric;
-            const rows = (
-              ends: { id: string; from: string; to: string }[],
-            ) => (
-              <div className="rel-list">
-                {ends.map((e) => (
-                  <RelationRow key={`${e.from}:${e.to}`} notation={relation.notation}
-                    target={project.items.find((c) => c.id === e.id)} fallback={e.id}
-                    onClick={() => onOpenRelation({ from: e.from, role: relation.key, to: e.to, viewpoint: item.id })} />
-                ))}
-              </div>
-            );
-            const outEnds = out.map((l) => ({ id: l.to, from: item.id, to: l.to }));
-            const backEnds = back.map((l) => ({ id: l.from, from: l.from, to: item.id }));
-
-            if (together) {
-              const all = [...outEnds, ...backEnds];
-              return (
-                <div className="field" key={relation.key}>
-                  <label>
-                    {relation.name}
-                    {all.length > 1 && <span className="hint"> · {all.length}</span>}
-                  </label>
-                  {rows(all)}
-                </div>
-              );
-            }
-
-            return (
-              <div key={relation.key}>
-                {outEnds.length > 0 && (
-                  <div className="field">
-                    <label>
-                      {relation.name}
-                      {outEnds.length > 1 && <span className="hint"> · {outEnds.length}</span>}
-                    </label>
-                    {rows(outEnds)}
-                  </div>
-                )}
-                {backEnds.length > 0 && (
-                  <div className="field">
-                    <label>
-                      {label}
-                      {backEnds.length > 1 && <span className="hint"> · {backEnds.length}</span>}
-                    </label>
-                    {rows(backEnds)}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {/* On the canvas a relation is drawn between two boxes, so it is made
-              with the palette; in the list there is nothing to draw on, and this
-              is how one is made. */}
-          {canRelate && relations.length > 0 && (
-            <div className="field">
-              <label>Add relation</label>
-              <div className="relate">
-                <select value={relating} onChange={(e) => setRelating(e.target.value)}>
-                  {relations.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
-                </select>
-                <select value="" disabled={relatable.length === 0}
-                  onChange={(e) => e.target.value && void edit({
-                    op: 'link', from: item.id, role: relating || relations[0].key, to: e.target.value,
-                  })}>
-                  <option value="">
-                    {relatable.length === 0
-                      ? `Nothing left to relate`
-                      : `Choose a ${(artifactDef?.name ?? 'item').toLowerCase()}…`}
-                  </option>
-                  {relatable.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
-                </select>
-              </div>
-            </div>
-          )}
-
           {dates.length > 0 && (
             <div className="grid2">
               {dates.map(([name, def]) => (
@@ -1016,6 +926,101 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
             </div>
           )}
           </>)}
+
+          {relations.length > 0 && (
+            <div className="subsection">
+              <div className="subsection-head">Relations</div>
+            {/* Both directions show. A relation is stored once, on the item it
+                was drawn from, so the other end would otherwise look unrelated —
+                a gate is related to a sill and the sill knew nothing about it.
+                The far end is computed, named by the relation's inverse, and
+                opens the same relation. */}
+            {relations.map((relation) => {
+              const out = yamlLinks.filter((l) => l.role === relation.key);
+              const back = incoming.filter((l) => l.role === relation.key);
+              if (out.length === 0 && back.length === 0) return null;
+              const label = inverseName(relation);
+              // A symmetric relation reads the same either way, so both
+              // directions belong under one heading rather than two saying the
+              // same thing.
+              const together = relation.symmetric;
+              const rows = (
+                ends: { id: string; from: string; to: string }[],
+              ) => (
+                <div className="rel-list">
+                  {ends.map((e) => (
+                    <RelationRow key={`${e.from}:${e.to}`} notation={relation.notation}
+                      target={project.items.find((c) => c.id === e.id)} fallback={e.id}
+                      onClick={() => onOpenRelation({ from: e.from, role: relation.key, to: e.to, viewpoint: item.id })} />
+                  ))}
+                </div>
+              );
+              const outEnds = out.map((l) => ({ id: l.to, from: item.id, to: l.to }));
+              const backEnds = back.map((l) => ({ id: l.from, from: l.from, to: item.id }));
+
+              if (together) {
+                const all = [...outEnds, ...backEnds];
+                return (
+                  <div className="field" key={relation.key}>
+                    <label>
+                      {relation.name}
+                      {all.length > 1 && <span className="hint"> · {all.length}</span>}
+                    </label>
+                    {rows(all)}
+                  </div>
+                );
+              }
+
+              return (
+                <div key={relation.key}>
+                  {outEnds.length > 0 && (
+                    <div className="field">
+                      <label>
+                        {relation.name}
+                        {outEnds.length > 1 && <span className="hint"> · {outEnds.length}</span>}
+                      </label>
+                      {rows(outEnds)}
+                    </div>
+                  )}
+                  {backEnds.length > 0 && (
+                    <div className="field">
+                      <label>
+                        {label}
+                        {backEnds.length > 1 && <span className="hint"> · {backEnds.length}</span>}
+                      </label>
+                      {rows(backEnds)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* On the canvas a relation is drawn between two boxes, so it is made
+                with the palette; in the list there is nothing to draw on, and this
+                is how one is made. */}
+            {canRelate && relations.length > 0 && (
+              <div className="field">
+                <label>Add relation</label>
+                <div className="relate">
+                  <select value={relating} onChange={(e) => setRelating(e.target.value)}>
+                    {relations.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
+                  </select>
+                  <select value="" disabled={relatable.length === 0}
+                    onChange={(e) => e.target.value && void edit({
+                      op: 'link', from: item.id, role: relating || relations[0].key, to: e.target.value,
+                    })}>
+                    <option value="">
+                      {relatable.length === 0
+                        ? `Nothing left to relate`
+                        : `Choose a ${(artifactDef?.name ?? 'item').toLowerCase()}…`}
+                    </option>
+                    {relatable.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
+                  </select>
+                </div>
+              </div>
+            )}
+            </div>
+          )}
 
         </div>
       </div>
