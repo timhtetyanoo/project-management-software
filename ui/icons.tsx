@@ -51,6 +51,8 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M4.5 4.5h8.5L16 7.5v8h-11z" /><path d="M7 4.5v4h5v-4M7 15.5v-3.5h6v3.5" /></svg>;
     case 'book':
       return <svg {...p}><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H16v12H5.5A1.5 1.5 0 0 0 4 16.5Z" /><path d="M4 16.5A1.5 1.5 0 0 0 5.5 18H16v-3" /></svg>;
+    case 'mouse':
+      return <svg {...p}><rect x="6" y="2.6" width="8" height="14.8" rx="4" /><path d="M10 5.8v3" /></svg>;
     case 'light':
       return <svg {...p}><circle cx="10" cy="10" r="3.6" /><path d="M10 2.6v1.8M10 15.6v1.8M17.4 10h-1.8M4.4 10H2.6M15.2 4.8l-1.3 1.3M6.1 13.9l-1.3 1.3M15.2 15.2l-1.3-1.3M6.1 6.1 4.8 4.8" /></svg>;
     case 'dark':

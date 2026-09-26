@@ -754,6 +754,12 @@ export function Diagram({
                   {item.title}
                   <span className="node-ref">{item.id}</span>
                 </div>
+                {/* Nothing on a box says it opens, so hovering it says so. */}
+                {tool.kind === 'select' && (
+                  <span className="node-open" title={`Double-click to open ${item.id}`}>
+                    <Icon name="mouse" size={13} />
+                  </span>
+                )}
                 {/* A UML class's middle compartment: its attributes, if any. */}
                 {Object.entries(type.attributes)
                   .filter(([, def]) => def.type === 'members')

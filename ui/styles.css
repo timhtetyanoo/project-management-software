@@ -1242,3 +1242,9 @@ select:disabled { opacity: 0.6; }
   margin-bottom: 12px; font: 500 10px var(--mono); letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--ter);
 }
+/* The hint that a box opens on a double click, while the pointer is over it. */
+.node-open {
+  position: absolute; top: 5px; right: 6px; display: flex; color: var(--faint);
+  opacity: 0; transition: opacity 0.12s ease; pointer-events: none;
+}
+.node:hover .node-open { opacity: 1; }
