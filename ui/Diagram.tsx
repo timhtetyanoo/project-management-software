@@ -235,6 +235,15 @@ export function Diagram({
 
   const [tool, setTool] = useState<Tool>({ kind: 'select' });
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
+
+  /** Picking a tool puts down whatever was held: a selection belongs to Select,
+   *  and a box left highlighted while a relation is drawn reads as a second
+   *  source. */
+  const pick = (next: Tool) => {
+    setTool(next);
+    setLinkFrom(null);
+    if (next.kind !== 'select') { onSelect(null); setSelectedEdge(null); }
+  };
   // Holding space pans without giving up the current tool, the way every
   // drawing tool does it.
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -792,15 +801,15 @@ export function Diagram({
       <div className="palette">
         <div className="palette-label">Draw</div>
         <button className={tool.kind === 'select' ? 'on' : ''}
-          onClick={() => { setTool({ kind: 'select' }); setLinkFrom(null); }}>
+          onClick={() => pick({ kind: 'select' })}>
           <Icon name="select" size={16} /> Select
         </button>
         <button className={tool.kind === 'pan' ? 'on' : ''}
-          onClick={() => { setTool({ kind: 'pan' }); setLinkFrom(null); }}>
+          onClick={() => pick({ kind: 'pan' })}>
           <Icon name="hand" size={16} /> Pan
         </button>
         <button className={tool.kind === 'item' ? 'on' : ''}
-          onClick={() => { setTool({ kind: 'item' }); setLinkFrom(null); }}>
+          onClick={() => pick({ kind: 'item' })}>
           <Icon name={type.icon} size={16} /> {type.name}
         </button>
         <button disabled={items.length < 2} onClick={arrange}>
@@ -812,7 +821,7 @@ export function Diagram({
         {tools.map((relation) => (
           <button key={relation.key}
             className={tool.kind === 'link' && tool.role === relation.key ? 'on' : ''}
-            onClick={() => { setTool({ kind: 'link', role: relation.key }); setLinkFrom(null); }}>
+            onClick={() => pick({ kind: 'link', role: relation.key })}>
             <Icon name={`notation-${relation.notation}`} size={18} /> {relation.name}
             {relation.description && <Info text={relation.description} />}
           </button>
