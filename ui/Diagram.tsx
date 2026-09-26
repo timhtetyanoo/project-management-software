@@ -872,13 +872,6 @@ export function Diagram({
           <Icon name="undo" size={16} /> Undo
         </button>
         <button disabled={!selectedId && !selectedEdge}
-          onClick={() => {
-            if (selectedEdge) onOpenRelation(selectedEdge);
-            else if (selectedId) onOpen(selectedId);
-          }}>
-          <Icon name="right" size={16} /> Details
-        </button>
-        <button disabled={!selectedId && !selectedEdge}
           onClick={() => void deleteSelection()}>
           <Icon name="trash" size={16} /> Delete
         </button>
