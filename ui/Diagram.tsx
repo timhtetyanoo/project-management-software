@@ -69,7 +69,11 @@ const HANDLES = [
 ] as const;
 
 type Gesture =
-  | { kind: 'move'; id: string; grab: { x: number; y: number }; from: NodeBox; at: NodeBox }
+  /** `others` is the rest of the selection, carried along by the same amount. */
+  | {
+    kind: 'move'; id: string; grab: { x: number; y: number }; from: NodeBox; at: NodeBox;
+    others: { id: string; from: NodeBox }[];
+  }
   | { kind: 'resize'; id: string; dx: number; dy: number; from: NodeBox; at: NodeBox };
 
 /** What the palette is set to. A link role means "draw this relation next". */
@@ -261,7 +265,8 @@ export function Diagram({
   }, []);
 
   const gestureRef = useRef<Gesture | null>(null);
-  const [live, setLive] = useState<{ id: string; at: NodeBox; kind: Gesture['kind'] } | null>(null);
+  /** Where the boxes under the hand are while it is moving, by id. */
+  const [live, setLive] = useState<{ at: Record<string, NodeBox>; kind: Gesture['kind'] } | null>(null);
   const [settled, setSettled] = useState<Record<string, NodeBox>>({});
 
   useEffect(() => {
@@ -278,7 +283,7 @@ export function Diagram({
   }, [stored]);
 
   const boxOf = useCallback((id: string): NodeBox =>
-    live && live.id === id ? live.at : settled[id] ?? placed[id], [live, settled, placed]);
+    live?.at[id] ?? settled[id] ?? placed[id], [live, settled, placed]);
 
   /** Rendered heights, so a route can leave the real edge of a box that has
    *  never been given an explicit size. */
@@ -345,16 +350,24 @@ export function Diagram({
 
   const beginMove = (e: React.PointerEvent, item: Item) => {
     if (e.button !== 0 || tool.kind !== 'select' || spaceHeld) return;
+    // A modifier means the click is about the selection, not about moving:
+    // starting a gesture here would take the selection over first.
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     if (!surfaceRef.current) return;
     capture(e.currentTarget, e.pointerId);
     const from = boxOf(item.id);
     const p = pointIn(e);
-    gestureRef.current = { kind: 'move', id: item.id, from, at: from, grab: { x: p.x - from.x, y: p.y - from.y } };
-    setLive({ id: item.id, at: from, kind: 'move' });
-    // Dragging one of several leaves the rest selected; dragging another box
-    // picks that one.
+    // Dragging one of several carries the others with it; dragging a box that
+    // is not in the selection picks that one and moves it alone.
+    const along = picked.includes(item.id) ? picked.filter((id) => id !== item.id) : [];
     if (!picked.includes(item.id)) onSelect([item.id]);
+    gestureRef.current = {
+      kind: 'move', id: item.id, from, at: from,
+      grab: { x: p.x - from.x, y: p.y - from.y },
+      others: along.map((id) => ({ id, from: boxOf(id) })),
+    };
+    setLive({ at: { [item.id]: from }, kind: 'move' });
   };
 
   const beginResize = (e: React.PointerEvent, item: Item, dx: number, dy: number) => {
@@ -366,7 +379,7 @@ export function Diagram({
     const r = rectOf(item.id);
     const from: NodeBox = { x: base.x, y: base.y, w: r.w, h: r.h };
     gestureRef.current = { kind: 'resize', id: item.id, dx, dy, from, at: from };
-    setLive({ id: item.id, at: from, kind: 'resize' });
+    setLive({ at: { [item.id]: from }, kind: 'resize' });
     onSelect([item.id]);
   };
 
@@ -376,7 +389,14 @@ export function Diagram({
     const p = pointIn(e);
     if (g.kind === 'move') {
       g.at = { ...g.from, x: p.x - g.grab.x, y: p.y - g.grab.y };
-    } else {
+      const dx = g.at.x - g.from.x;
+      const dy = g.at.y - g.from.y;
+      const at: Record<string, NodeBox> = { [g.id]: g.at };
+      for (const other of g.others) at[other.id] = { ...other.from, x: other.from.x + dx, y: other.from.y + dy };
+      setLive({ at, kind: 'move' });
+      return;
+    }
+    {
       const { from, dx, dy } = g;
       const right = from.x + from.w!;
       const bottom = from.y + from.h!;
@@ -389,7 +409,7 @@ export function Diagram({
       if (dy === -1) { y = Math.min(bottom - MIN_H, p.y); h = bottom - y; }
       g.at = { x, y, w, h };
     }
-    setLive({ id: g.id, at: g.at, kind: g.kind });
+    setLive({ at: { [g.id]: g.at }, kind: g.kind });
   }, []);
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {
@@ -407,10 +427,31 @@ export function Diagram({
       at.h = g.from.h;
     }
     if (at.x === g.from.x && at.y === g.from.y && at.w === g.from.w && at.h === g.from.h) return;
+
+    // A selection moves as one: one write, and one step for Undo.
+    if (g.kind === 'move' && g.others.length > 0) {
+      const dx = at.x - g.from.x;
+      const dy = at.y - g.from.y;
+      const nodes: Record<string, { x: number; y: number }> = { [g.id]: { x: at.x, y: at.y } };
+      const before: Record<string, { x: number; y: number }> = { [g.id]: { x: g.from.x, y: g.from.y } };
+      for (const other of g.others) {
+        nodes[other.id] = { x: snap(other.from.x + dx), y: snap(other.from.y + dy) };
+        before[other.id] = { x: other.from.x, y: other.from.y };
+      }
+      setSettled((prev) => {
+        const next = { ...prev };
+        for (const [id, p] of Object.entries(nodes)) next[id] = { ...boxOf(id), ...p };
+        return next;
+      });
+      remember({ label: 'move', op: { op: 'arrange', artifact: type.key, nodes: before } });
+      void edit({ op: 'arrange', artifact: type.key, nodes });
+      return;
+    }
+
     setSettled((prev) => ({ ...prev, [g.id]: at }));
     remember({ label: g.kind === 'resize' ? 'resize' : 'move', op: { op: 'node', id: g.id, ...g.from } });
     void edit({ op: 'node', id: g.id, ...at });
-  }, [edit, remember]);
+  }, [edit, remember, boxOf, type.key]);
 
   /** With a tool picked, clicking a node is drawing rather than selecting. */
   const onNodeClick = (item: Item, adding: boolean) => {
@@ -763,7 +804,7 @@ export function Diagram({
               <div
                 key={item.id}
                 ref={(el) => { if (el) nodeRefs.current.set(item.id, el); else nodeRefs.current.delete(item.id); }}
-                className={`node${selected ? ' selected' : ''}${live?.id === item.id ? ' moving' : ''}${b.h ? ' sized' : ''}${linkFrom === item.id ? ' source' : ''}`}
+                className={`node${selected ? ' selected' : ''}${live?.at[item.id] ? ' moving' : ''}${b.h ? ' sized' : ''}${linkFrom === item.id ? ' source' : ''}`}
                 style={{ left: b.x - frame.x, top: b.y - frame.y, width: b.w ?? NODE_W, height: b.h }}
                 onPointerDown={(e) => beginMove(e, item)}
                 onPointerMove={onPointerMove}
