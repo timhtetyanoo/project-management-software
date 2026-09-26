@@ -32,55 +32,53 @@ export function ScenarioField({ item, save, onEditing, prose }: {
   /** Gherkin while there is a scenario, and while one is being written. */
   const [writing, setWriting] = useState(false);
   const gherkin = !!stored || writing;
-  /** Prose that was not a step when the switch was thrown, kept so it is
-   *  written back rather than dropped. */
-  const [leftover, setLeftover] = useState('');
   const [text, setText] = useState<Record<Step, string>>(() => ({
     given: (stored?.given ?? []).join('\n'),
     when: (stored?.when ?? []).join('\n'),
     then: (stored?.then ?? []).join('\n'),
   }));
 
-  /** Into a scenario: lines of the description that read as steps become the
-   *  boxes, and anything left of it stays where it is until it is edited. */
-  const toGherkin = () => {
+  /** The description is one shape or the other, never both: a scenario beside
+   *  its own prose could double up, the steps written twice. Anything that is
+   *  not a step joins the notes. */
+  const asGherkin = (scenario: Scenario) => {
     const held = readScenario(item.description);
-    const { scenario, rest } = readSteps(held.prose);
+    const { rest } = readSteps(held.prose);
+    const notes = [held.notes, rest].filter(Boolean).join('\n\n');
+    const next = writeScenario(item.title, scenario, '', notes);
+    if (next !== item.description.trim()) save({ description: next });
+  };
+
+  /** Into a scenario: lines of the description that read as steps become the
+   *  boxes, and the rest of it becomes a note. */
+  const toGherkin = () => {
+    const { scenario } = readSteps(readScenario(item.description).prose);
     setText({
       given: (scenario?.given ?? []).join('\n'),
       when: (scenario?.when ?? []).join('\n'),
       then: (scenario?.then ?? []).join('\n'),
     });
-    setLeftover(rest);
     setWriting(true);
     setEditing(true);
-    if (scenario) {
-      const next = writeScenario(item.title, scenario, rest, held.notes);
-      if (next !== item.description.trim()) save({ description: next });
-    }
+    if (scenario) asGherkin(scenario);
   };
 
-  /** Back to prose: the steps become lines, and whatever was not a step goes
-   *  back under them. The notes stay where they are. */
+  /** Back to prose: the steps become lines. The notes stay where they are. */
   const toText = () => {
     const held = readScenario(item.description);
     const lines = held.scenario
       ? STEPS.flatMap((step) => held.scenario![step].map((line, i) => `${i === 0 ? STEP_KEYWORDS[step] : 'And'} ${line}`))
       : [];
-    const next = writeScenario(item.title, null, [lines.join('\n'), held.prose || leftover].filter(Boolean).join('\n\n'), held.notes);
+    const next = writeScenario(item.title, null, lines.join('\n') || held.prose, held.notes);
     setWriting(false);
     setEditing(false);
-    setLeftover('');
     setText({ given: '', when: '', then: '' });
     if (next !== item.description.trim()) save({ description: next });
   };
 
   const commit = () => {
-    const held = readScenario(item.description);
     const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
-    const scenario = { given: lines(text.given), when: lines(text.when), then: lines(text.then) };
-    const next = writeScenario(item.title, scenario, held.prose || leftover, held.notes);
-    if (next !== item.description.trim()) save({ description: next });
+    asGherkin({ given: lines(text.given), when: lines(text.when), then: lines(text.then) });
   };
 
   if (!gherkin) {
