@@ -29,6 +29,9 @@ export type DiagramEdit = (op: DiagramOp) => Promise<{ id?: string; removed?: un
  *  back and unpick something typed in the drawer. */
 type Undo =
   | { label: string; op: DiagramOp }
+  /** Several edits taken back together, newest first — deleting a selection
+   *  is one action to the person doing it. */
+  | { label: string; ops: DiagramOp[] }
   /** Filtering is a drawing action too — it changes what is on the canvas —
    *  and Undo sits in the same palette as the buttons that do it, so it has to
    *  take them back as well. Restoring the whole filter rather than reversing
@@ -181,13 +184,14 @@ function EndLabel({ at, dir, text }: {
 }
 
 export function Diagram({
-  project, type, items: all, selectedId, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
+  project, type, items: all, selected: picked, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
 }: {
   project: Project;
   type: ArtifactDef;
   items: Item[];
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
+  /** Every box selected, in the order they were picked. */
+  selected: string[];
+  onSelect: (ids: string[]) => void;
   onOpen: (id: string) => void;
   /** A line, like a box, opens its own detail. */
   onOpenRelation: (rel: { from: string; role: string; to: string }) => void;
@@ -242,7 +246,7 @@ export function Diagram({
   const pick = (next: Tool) => {
     setTool(next);
     setLinkFrom(null);
-    if (next.kind !== 'select') { onSelect(null); setSelectedEdge(null); }
+    if (next.kind !== 'select') { onSelect([]); setSelectedEdge(null); }
   };
   // Holding space pans without giving up the current tool, the way every
   // drawing tool does it.
@@ -348,7 +352,9 @@ export function Diagram({
     const p = pointIn(e);
     gestureRef.current = { kind: 'move', id: item.id, from, at: from, grab: { x: p.x - from.x, y: p.y - from.y } };
     setLive({ id: item.id, at: from, kind: 'move' });
-    onSelect(item.id);
+    // Dragging one of several leaves the rest selected; dragging another box
+    // picks that one.
+    if (!picked.includes(item.id)) onSelect([item.id]);
   };
 
   const beginResize = (e: React.PointerEvent, item: Item, dx: number, dy: number) => {
@@ -361,7 +367,7 @@ export function Diagram({
     const from: NodeBox = { x: base.x, y: base.y, w: r.w, h: r.h };
     gestureRef.current = { kind: 'resize', id: item.id, dx, dy, from, at: from };
     setLive({ id: item.id, at: from, kind: 'resize' });
-    onSelect(item.id);
+    onSelect([item.id]);
   };
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
@@ -407,7 +413,7 @@ export function Diagram({
   }, [edit, remember]);
 
   /** With a tool picked, clicking a node is drawing rather than selecting. */
-  const onNodeClick = (item: Item) => {
+  const onNodeClick = (item: Item, adding: boolean) => {
     if (tool.kind === 'link') {
       if (!linkFrom) { setLinkFrom(item.id); return; }
       if (linkFrom !== item.id) {
@@ -419,7 +425,10 @@ export function Diagram({
       return;
     }
     setSelectedEdge(null);
-    onSelect(item.id);
+    // Cmd on a Mac, Ctrl elsewhere, and Shift on both: the usual ways to take
+    // one more, or to put one back.
+    if (adding) onSelect(picked.includes(item.id) ? picked.filter((id) => id !== item.id) : [...picked, item.id]);
+    else onSelect([item.id]);
   };
 
   const panMode = tool.kind === 'pan' || spaceHeld;
@@ -462,7 +471,7 @@ export function Diagram({
     }
     setLinkFrom(null);
     setSelectedEdge(null);
-    onSelect(null);
+    onSelect([]);
   };
 
   const place = async (x: number, y: number) => {
@@ -485,20 +494,24 @@ export function Diagram({
       await edit({ op: 'unlink', from, role, to });
       return;
     }
-    if (!selectedId) return;
-    const box = boxOf(selectedId);
-    const result = await edit({ op: 'delete', id: selectedId });
-    onSelect(null);
-    if (result && result.removed) {
-      remember({ label: 'delete', op: { op: 'restore', removed: result.removed, box: result.box ?? box } });
+    if (picked.length === 0) return;
+    const undos: DiagramOp[] = [];
+    for (const id of picked) {
+      const box = boxOf(id);
+      const result = await edit({ op: 'delete', id });
+      if (result && result.removed) undos.push({ op: 'restore', removed: result.removed, box: result.box ?? box });
     }
-  }, [selectedEdge, selectedId, edit, remember, boxOf, onSelect]);
+    onSelect([]);
+    // One step back for one delete, however many boxes it took away.
+    if (undos.length > 0) remember({ label: 'delete', ops: undos.reverse() });
+  }, [selectedEdge, picked, edit, remember, boxOf, onSelect]);
 
   const undo = useCallback(async () => {
     const entry = undoStack[undoStack.length - 1];
     if (!entry) return;
     setUndoStack((prev) => prev.slice(0, -1));
     if ('filter' in entry) setFilter(entry.filter);
+    else if ('ops' in entry) { for (const op of entry.ops) await edit(op); }
     else await edit(entry.op);
   }, [undoStack, edit, setFilter]);
 
@@ -721,7 +734,7 @@ export function Diagram({
                   <path className="edge-hit" d={r.d}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onSelect(null);
+                      onSelect([]);
                       setSelectedEdge({ from: edge.from, role: edge.role, to: edge.to });
                     }}
                     onDoubleClick={(e) => {
@@ -745,7 +758,7 @@ export function Diagram({
 
           {items.map((item) => {
             const b = boxOf(item.id);
-            const selected = selectedId === item.id;
+            const selected = picked.includes(item.id);
             return (
               <div
                 key={item.id}
@@ -756,7 +769,7 @@ export function Diagram({
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
-                onClick={(e) => { e.stopPropagation(); onNodeClick(item); }}
+                onClick={(e) => { e.stopPropagation(); onNodeClick(item, e.metaKey || e.ctrlKey || e.shiftKey); }}
                 onDoubleClick={(e) => { e.stopPropagation(); if (tool.kind === 'select') onOpen(item.id); }}
               >
                 <div className="node-name">
@@ -828,27 +841,29 @@ export function Diagram({
         ))}
 
         <div className="palette-label">Filter</div>
-        <button disabled={!selectedId}
+        <button disabled={picked.length === 0}
           onClick={() => {
-            if (!selectedId) return;
-            const near = new Set([selectedId]);
+            if (picked.length === 0) return;
+            const near = new Set(picked);
+            const chosen = new Set(picked);
             for (const item of every) {
               for (const link of item.links) {
                 if (project.schema.relations[link.role]?.on !== type.key) continue;
-                if (item.id === selectedId) near.add(link.to);
-                if (link.to === selectedId) near.add(item.id);
+                if (chosen.has(item.id)) near.add(link.to);
+                if (chosen.has(link.to)) near.add(item.id);
               }
             }
             narrow('scope', near);
           }}>
           <Icon name="scope" size={16} /> Scope
-          <Info text={`Keeps only the selected ${type.name.toLowerCase()} and the ones directly related to it, in either direction. Everything else is taken out of the view.`} />
+          <Info text={`Keeps the selected ${type.plural.toLowerCase()} and the ones directly related to them, in either direction. Everything else is taken out of the view.`} />
         </button>
-        <button disabled={!selectedId}
+        <button disabled={picked.length === 0}
           onClick={() => {
-            if (!selectedId) return;
-            narrow('remove', [...shown].filter((i) => i !== selectedId));
-            onSelect(null);
+            if (picked.length === 0) return;
+            const gone = new Set(picked);
+            narrow('remove', [...shown].filter((i) => !gone.has(i)));
+            onSelect([]);
           }}>
           <Icon name="hide" size={16} /> Remove
         </button>
@@ -880,7 +895,7 @@ export function Diagram({
           onClick={() => void undo()}>
           <Icon name="undo" size={16} /> Undo
         </button>
-        <button disabled={!selectedId && !selectedEdge}
+        <button disabled={picked.length === 0 && !selectedEdge}
           onClick={() => void deleteSelection()}>
           <Icon name="trash" size={16} /> Delete
         </button>

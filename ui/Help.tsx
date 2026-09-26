@@ -166,8 +166,8 @@ const HOWTOS: How[] = [
   {
     title: 'Look at part of the model only',
     steps: [
-      'On the diagram, select a box and press **Scope** to keep it and everything related to it.',
-      'Press **Remove** to take a box out of the view, or **Clear filter** to bring everything back.',
+      'On the diagram, select a box — hold **⌘** or **Ctrl** to take several — and press **Scope** to keep them and everything related to them.',
+      'Press **Remove** to take the selected boxes out of the view, or **Clear filter** to bring everything back.',
       'Press **Save view** in the topbar to keep the result under a name; the picker beside it switches between views.',
     ],
     note: 'A view holds which concepts are shown, nothing else. Default always shows them all.',

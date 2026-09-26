@@ -126,7 +126,8 @@ export function App() {
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
-  const [onCanvas, setOnCanvas] = useState<string | null>(null);
+  /** What is selected on the canvas — several at once, with a modifier. */
+  const [onCanvas, setOnCanvas] = useState<string[]>([]);
   /** What the diagram is showing. Here rather than inside the Diagram because
    *  the view picker sits in the topbar and the filter buttons in the palette,
    *  and they are two halves of one thing. */
@@ -176,7 +177,7 @@ export function App() {
     setError(null);
     if (typeof body.version === 'number') seen.current = body.version;
     if (op.op === 'create' && body.id) {
-      if (op.x === undefined) setTrail([{ item: body.id }]); else setOnCanvas(body.id);
+      if (op.x === undefined) setTrail([{ item: body.id }]); else setOnCanvas([body.id]);
     }
     if (op.op === 'delete') setTrail([]);
     if (op.op === 'open' || op.op === 'init') { setTrail([]); setTypeKey(null); setPicker(null); }
@@ -391,7 +392,7 @@ export function App() {
 
         {view.mode === 'diagram' && type?.diagram ? (
           <Diagram project={project} type={type} items={items}
-            selectedId={onCanvas} onSelect={setOnCanvas} onOpen={(id) => goFresh({ item: id })}
+            selected={onCanvas} onSelect={setOnCanvas} onOpen={(id) => goFresh({ item: id })}
             onOpenRelation={(rel) => goFresh({ rel })} filter={filter} setFilter={setFilter} edit={edit} />
         ) : (
           <Table project={project} type={type} kind={kind?.key} items={items}
