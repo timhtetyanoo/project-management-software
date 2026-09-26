@@ -22,7 +22,7 @@ export type * from './types.ts';
 export { autoLayout } from './autolayout.ts';
 export { traceGraph, upstream, downstream, chainOf, traceEdges, traceLayout, chainArtifacts, coverageGaps } from './trace.ts';
 export type { TraceGraph, TraceEdge } from './trace.ts';
-export { splitSections, joinSections, setSection, summaryOf } from './sections.ts';
+export { splitSections, joinSections, setSection, introOf, summaryOf } from './sections.ts';
 export { readTradeoff, writeTradeoff, tableOf, totals, weightTotal, tradeoffProblems, round, SCORES } from './tradeoff.ts';
 export type { Tradeoff, Criterion } from './tradeoff.ts';
 export { readLog, readLogIntro, writeLog } from './log.ts';
