@@ -6,7 +6,7 @@ import { Confirm } from './confirm.tsx';
 import { Guide } from './guide.tsx';
 import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
-import { NotesField, ScenarioField } from './Scenario.tsx';
+import { ScenarioField } from './Scenario.tsx';
 import { RichText } from './RichText.tsx';
 import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
@@ -917,7 +917,6 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
           {artifactDef?.scenario ? (<>
             <ScenarioField item={current} save={save} onEditing={setWide} prose={prose} />
-            <NotesField item={current} save={save} prose={prose} />
           </>) : (
             <div className="field">
               <label>Description</label>

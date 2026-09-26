@@ -67,6 +67,29 @@ export function withScenarioName(description: string, title: string): string {
   return scenario ? writeScenario(title, scenario, notes) : description;
 }
 
+/** Steps written as plain lines rather than in a block — what a scenario
+ *  turned into text leaves behind. Reads the lines at the top that start with
+ *  a keyword, and gives back the rest of the prose untouched, so turning text
+ *  back into a scenario finds its steps again. */
+export function readSteps(text: string): { scenario: Scenario | null; rest: string } {
+  const lines = text.split('\n');
+  const scenario: Scenario = { given: [], when: [], then: [] };
+  let into: keyof Scenario | null = null;
+  let at = 0;
+  for (; at < lines.length; at++) {
+    const line = lines[at];
+    if (!line.trim()) { if (into) continue; break; }
+    const step = STEP.exec(line);
+    if (!step) break;
+    const word = step[1].toLowerCase();
+    if (word === 'given' || word === 'when' || word === 'then') into = word;
+    if (!into) break;
+    scenario[into].push(step[2].trim());
+  }
+  const rest = lines.slice(at).join('\n').trim();
+  return { scenario: into ? scenario : null, rest };
+}
+
 /** The scenario as one line — "Given …, when …, then …" — for a table cell. */
 export function scenarioLine(s: Scenario): string {
   return (['given', 'when', 'then'] as const)

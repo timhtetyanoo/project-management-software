@@ -26,7 +26,7 @@ export { splitSections, joinSections, setSection, summaryOf } from './sections.t
 export { readTradeoff, writeTradeoff, tableOf, totals, weightTotal, tradeoffProblems, round, SCORES } from './tradeoff.ts';
 export type { Tradeoff, Criterion } from './tradeoff.ts';
 export { readLog, writeLog } from './log.ts';
-export { readScenario, writeScenario, scenarioBlock, scenarioLine, withScenarioName } from './gherkin.ts';
+export { readScenario, readSteps, writeScenario, scenarioBlock, scenarioLine, withScenarioName } from './gherkin.ts';
 export type { Scenario } from './gherkin.ts';
 export type { LogEntry } from './log.ts';
 export { REF_PATTERN, refOf, resolveRef, splitRefs, refsIn, plainRefs } from './refs.ts';

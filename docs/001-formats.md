@@ -151,9 +151,12 @@ Every artifact with a `registered` date requires it — needs, requirements,
 concerns and decisions. A new item is registered the day it is made, and one
 without a date is flagged.
 
-**Test** — `id`, title, `result`, `verifies`, scenario, notes.
+**Test** — `id`, title, `result`, `verifies`, description.
 
-How a requirement is shown to hold, written as a Gherkin scenario. `result` is
+How a requirement is shown to hold, written either as prose or as a Gherkin
+scenario — an inspection or a survey has no Given and When worth writing. The
+page switches between the two shapes, and keeps what is written: steps fold
+down into lines of prose, and lines that read as steps come back as steps. `result` is
 `unknown` · `pass` · `fail`, the latest known outcome, recorded by hand or from
 CI — the tool never runs a test. `verifies` is the trace link to the
 requirements it covers; one or more, required.
