@@ -33,7 +33,8 @@ function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFo
 
   const commit = () => {
     const current = splitSections(item.description, artifactDef)[index];
-    const next = section.tradeoff ? writeTradeoff(text, readTradeoff(current).tradeoff) : text.trim();
+    const held = readTradeoff(current);
+    const next = section.tradeoff ? writeTradeoff(text, held.tradeoff, held.first) : text.trim();
     if (next !== current) save({ description: setSection(item.description, artifactDef, index, next) });
   };
 
@@ -124,7 +125,8 @@ export function SectionField({ item, artifactDef, index, save, onOpenTradeoff, p
         project={prose.project} onOpenItem={prose.onOpenItem} placeholder={section.placeholder}
         onSave={(text) => {
           const current = splitSections(item.description, artifactDef)[index];
-          const next = writeTradeoff(text, readTradeoff(current).tradeoff);
+          const held = readTradeoff(current);
+          const next = writeTradeoff(text, held.tradeoff, held.first);
           if (next !== current) save({ description: setSection(item.description, artifactDef, index, next) });
         }} />
       {section.tradeoff && (tradeoff

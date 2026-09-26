@@ -93,7 +93,8 @@ export function TradeoffDrawer({ item, artifactDef, save, onBack, onClose }: {
 
   const write = (next: Tradeoff | null) => {
     const current = splitSections(item.description, artifactDef)[index] ?? '';
-    const text = writeTradeoff(readTradeoff(current).prose, next);
+    const held = readTradeoff(current);
+    const text = writeTradeoff(held.prose, next, held.first);
     if (text !== current) save({ description: setSection(item.description, artifactDef, index, text) });
   };
   const commit = (next: Tradeoff) => { latest.current = next; setDraft(next); write(next); };

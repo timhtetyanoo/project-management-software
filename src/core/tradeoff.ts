@@ -37,8 +37,10 @@ function isHeader(row: string[]): boolean {
   return row.length >= 2 && /^criteri(on|a)$/i.test(row[0]) && /^weight$/i.test(row[1]);
 }
 
-/** The analysis in a section's text, if it has one, and the prose around it. */
-export function readTradeoff(text: string): { tradeoff: Tradeoff | null; prose: string } {
+/** The analysis in a section's text, if it has one, the prose around it, and
+ *  whether the table came before that prose — so writing it back puts it where
+ *  it was found rather than moving it. */
+export function readTradeoff(text: string): { tradeoff: Tradeoff | null; prose: string; first?: boolean } {
   const lines = text.split('\n');
   for (let i = 0; i + 1 < lines.length; i++) {
     const head = cells(lines[i]);
@@ -59,7 +61,8 @@ export function readTradeoff(text: string): { tradeoff: Tradeoff | null; prose: 
       });
     }
     const prose = [...lines.slice(0, i), ...lines.slice(end)].join('\n').replace(/\n{3,}/g, '\n\n').trim();
-    return { tradeoff: { options, criteria }, prose };
+    const first = lines.slice(0, i).join('').trim() === '';
+    return { tradeoff: { options, criteria }, prose, first };
   }
   return { tradeoff: null, prose: text.trim() };
 }
@@ -76,9 +79,11 @@ export function tableOf(t: Tradeoff): string {
   return [head, rule, ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 }
 
-/** A section's text: its prose, then the analysis if there is one. */
-export function writeTradeoff(prose: string, t: Tradeoff | null): string {
-  return [prose.trim(), t ? tableOf(t) : ''].filter(Boolean).join('\n\n');
+/** A section's text: its prose and the analysis, in the order they were in. */
+export function writeTradeoff(prose: string, t: Tradeoff | null, first = false): string {
+  const table = t ? tableOf(t) : '';
+  const parts = first ? [table, prose.trim()] : [prose.trim(), table];
+  return parts.filter(Boolean).join('\n\n');
 }
 
 export function weightTotal(t: Tradeoff): number {
