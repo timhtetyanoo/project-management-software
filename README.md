@@ -35,7 +35,7 @@ edits made in any editor show up without a refresh.
 | `src/cli.ts` | `pma check <path>`. |
 | `ui/` | React app. Talks to the API; holds no model logic. |
 | `demo/` | A project to develop against. Test data, not a self-model. |
-| `docs/` | Design record: brainstorm, formats, terminology. |
+| `docs/` | Design record: brainstorm, formats, terminology, and what is left for later. |
 
 **The rule:** nothing in `server.ts`, `cli.ts` or `ui/` may name an artifact or know
 a rule about one. The screens read the definitions; if something needs a rule, it
