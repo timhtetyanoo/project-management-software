@@ -43,6 +43,7 @@ function write(root: string, loaded: Loaded, artifactKey: string): void {
       artifact: artifactKey,
       preamble: entry.parsed.preamble,
       items: entry.parsed.items,
+      relationsNote: entry.parsed.relationsNote,
       schema: loaded.schema,
     }),
     'utf8',

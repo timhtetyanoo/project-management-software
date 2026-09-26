@@ -88,7 +88,7 @@ export function readRelationsSection(
  *  order the definitions declare them, then as added — so a new relation is a
  *  one-line diff in a predictable place, and saving without a change rewrites
  *  nothing. */
-export function relationsSection(schema: Schema, artifact: string, items: Item[]): string {
+export function relationsSection(schema: Schema, artifact: string, items: Item[], note = ''): string {
   if (!relatesAnything(schema, artifact)) return '';
   const kinds = Object.values(schema.relations).filter((r) => r.on === artifact);
 
@@ -109,11 +109,12 @@ export function relationsSection(schema: Schema, artifact: string, items: Item[]
       }
     }
   }
-  if (entries.length === 0) return '';
+  if (entries.length === 0) return note ? `# ${RELATIONS_TITLE}\n\n${note}\n` : '';
 
   const doc = new Document({ relations: entries });
   const seq = doc.get('relations', true);
   // One relation per line reads like the list it is, and diffs like one.
   if (isSeq(seq)) for (const node of seq.items) if (isMap(node)) node.flow = true;
-  return `# ${RELATIONS_TITLE}\n\n\`\`\`yaml\n${doc.toString({ lineWidth: 0 }).trimEnd()}\n\`\`\`\n`;
+  const list = `\`\`\`yaml\n${doc.toString({ lineWidth: 0 }).trimEnd()}\n\`\`\`\n`;
+  return `# ${RELATIONS_TITLE}\n\n${note ? `${note}\n\n` : ''}${list}`;
 }
