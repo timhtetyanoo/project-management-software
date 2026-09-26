@@ -50,7 +50,8 @@ export function ScenarioField({ item, save, onEditing, prose }: {
   };
 
   /** Into a scenario: lines of the description that read as steps become the
-   *  boxes, and the rest of it becomes a note. */
+   *  boxes, and the rest of it becomes a note. The switch only changes shape:
+   *  the boxes open when they are clicked, as the text does. */
   const toGherkin = () => {
     const { scenario } = readSteps(readScenario(item.description).prose);
     setText({
@@ -59,7 +60,6 @@ export function ScenarioField({ item, save, onEditing, prose }: {
       then: (scenario?.then ?? []).join('\n'),
     });
     setWriting(true);
-    setEditing(true);
     if (scenario) asGherkin(scenario);
   };
 
