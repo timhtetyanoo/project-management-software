@@ -408,6 +408,7 @@ export function App() {
           onClose={() => setTrail([])} />
       ) : open ? (
         <Drawer key={open.id} item={open} project={project} edit={edit}
+          canRelate={!(view.mode === 'diagram' && type?.diagram && type.key === open.artifact)}
           onOpenRelation={(rel) => goTo({ rel })} onOpenTradeoff={() => goTo({ tradeoff: open.id })}
           onOpenItem={(id) => goTo({ item: id })}
           onBack={canGoBack ? goBack : undefined}
@@ -611,12 +612,14 @@ function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   );
 }
 
-function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, onBack, onClose }: {
+function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, canRelate, onBack, onClose }: {
   item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
   onOpenRelation: (rel: OpenRelation) => void;
   onOpenTradeoff: () => void;
   /** Open another item, followed from a link on this one. */
   onOpenItem: (id: string) => void;
+  /** Whether relations can be made here: on a canvas they are drawn instead. */
+  canRelate: boolean;
   /** Back to wherever the drawer came from, when it came from somewhere. */
   onBack?: () => void;
   onClose: () => void;
@@ -659,6 +662,13 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   const traceLinks = Object.values(project.schema.traceLinks)
     .filter((l) => acceptsFrom(l, item.artifact) && !isStandalone(artifactDef, item.kind));
   const relations = Object.values(project.schema.relations).filter((r) => r.on === item.artifact);
+  /** Which relation the Add row is set to, and what it could point at: any
+   *  other item of this artifact not already related that way. */
+  const [relating, setRelating] = useState('');
+  const relatingRole = relating || relations[0]?.key;
+  const relatable = project.items.filter((c) => c.artifact === item.artifact && c.id !== item.id
+    && !item.links.some((l) => l.role === relatingRole && l.to === c.id));
+
   /** Computed on load: every link that points *at* this item. */
   const incoming = project.incoming[item.id] ?? [];
 
@@ -855,9 +865,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
           {traceLinks.map((t) => traceField(t))}
 
-          {/* Relations are read here, not made here: a relation is a line
-              between two boxes, and you draw it on the diagram.
-              Both directions show. A relation is stored once, on the item it
+          {/* Both directions show. A relation is stored once, on the item it
               was drawn from, so the other end would otherwise look unrelated —
               a gate is related to a sill and the sill knew nothing about it.
               The far end is computed, named by the relation's inverse, and
@@ -921,6 +929,31 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
               </div>
             );
           })}
+
+          {/* On the canvas a relation is drawn between two boxes, so it is made
+              with the palette; in the list there is nothing to draw on, and this
+              is how one is made. */}
+          {canRelate && relations.length > 0 && (
+            <div className="field">
+              <label>Add relation</label>
+              <div className="relate">
+                <select value={relating} onChange={(e) => setRelating(e.target.value)}>
+                  {relations.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
+                </select>
+                <select value="" disabled={relatable.length === 0}
+                  onChange={(e) => e.target.value && void edit({
+                    op: 'link', from: item.id, role: relating || relations[0].key, to: e.target.value,
+                  })}>
+                  <option value="">
+                    {relatable.length === 0
+                      ? `Nothing left to relate`
+                      : `Choose a ${(artifactDef?.name ?? 'item').toLowerCase()}…`}
+                  </option>
+                  {relatable.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
+                </select>
+              </div>
+            </div>
+          )}
 
           {dates.length > 0 && (
             <div className="grid2">

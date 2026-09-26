@@ -147,6 +147,15 @@ const HOWTOS: How[] = [
     ],
   },
   {
+    title: 'Relate two concepts from the list',
+    steps: [
+      'Open **Concepts**, stay in **List**, and open one of them.',
+      'Under **Add relation**, choose the relation and then the concept at the other end.',
+      'It shows in the list above, and on the diagram as a line.',
+    ],
+    note: 'On the diagram you draw the line instead, so the row is not there.',
+  },
+  {
     title: 'Look at part of the model only',
     steps: [
       'On the diagram, select a box and press **Scope** to keep it and everything related to it.',

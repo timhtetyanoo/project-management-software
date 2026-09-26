@@ -449,7 +449,9 @@ registries that are never merged:
   be required. One marked `covers` also asks that every upstream item be reached
   by it.
 - **Relations** join two items of one artifact (`on`). That is the model the
-  artifact describes, drawn rather than traced.
+  artifact describes, drawn rather than traced: made on the diagram by drawing
+  the line, and on the item's page — where there is nothing to draw on — with
+  the **Add relation** row.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool` ·
 `members` (an ordered list of names with optional types, as a UML class's

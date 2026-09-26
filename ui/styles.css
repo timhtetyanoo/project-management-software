@@ -1209,3 +1209,7 @@ select:disabled { opacity: 0.6; }
 }
 .help-go:hover { color: var(--ink); background: rgba(var(--line), 0.05); }
 .help code { font: 400 12px var(--mono); background: var(--flat-bg); padding: 1px 5px; border-radius: 5px; }
+/* Making a relation where there is nothing to draw on: what kind, and to what. */
+.relate { display: flex; gap: 8px; }
+.relate select:first-child { flex: none; width: 40%; }
+.relate select:last-child { flex: 1; min-width: 0; }
