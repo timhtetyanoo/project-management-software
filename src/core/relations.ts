@@ -44,10 +44,22 @@ export function readRelationsSection(
     diagnostics.push({ severity: 'error', module, line, message: `The Relations block does not parse: ${(err as Error).message}` });
     return diagnostics;
   }
-  const list = (raw as Record<string, unknown> | null)?.relations;
-  if (list == null) return diagnostics;
+  // An empty block is an empty list. Anything else that is not a map with a
+  // `relations` list is said out loud: read in silence, every relation in it
+  // would be gone on the next save.
+  const shape = 'The Relations block should hold a list under "relations".';
+  if (raw == null) return diagnostics;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    diagnostics.push({ severity: 'error', module, line, message: shape });
+    return diagnostics;
+  }
+  const list = (raw as Record<string, unknown>).relations;
+  if (list == null) {
+    diagnostics.push({ severity: 'error', module, line, message: shape });
+    return diagnostics;
+  }
   if (!Array.isArray(list)) {
-    diagnostics.push({ severity: 'error', module, line, message: 'The Relations block should hold a list under "relations".' });
+    diagnostics.push({ severity: 'error', module, line, message: shape });
     return diagnostics;
   }
 
