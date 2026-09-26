@@ -63,8 +63,8 @@ export function storyOf(description: string, artifactDef: ArtifactDef, part: str
  *  its first part read as a sentence, or the description as it is. */
 export function summaryOf(description: string, artifactDef: ArtifactDef | undefined): string {
   if (artifactDef?.scenario) {
-    const { scenario, notes } = readScenario(description);
-    return scenario ? scenarioLine(scenario) : notes;
+    const { scenario, prose, notes } = readScenario(description);
+    return scenario ? scenarioLine(scenario) : prose || notes;
   }
   const part = artifactDef?.sections?.[0]?.part;
   if (!artifactDef || !part) return description;

@@ -26,9 +26,20 @@ const BLOCK = /```gherkin[^\n]*\n([\s\S]*?)```/i;
 const STEP = /^\s*(Given|When|Then|And|But|\*)\s+(.*)$/i;
 
 /** The scenario in a description, if it has one, and the notes around it. */
-export function readScenario(description: string): { scenario: Scenario | null; notes: string } {
-  const m = BLOCK.exec(description);
-  if (!m) return { scenario: null, notes: description.trim() };
+/** Notes keep a heading of their own, so how a thing is checked can change
+ *  shape — prose today, a scenario tomorrow — without disturbing them. */
+const NOTES_TITLE = 'Notes';
+const NOTES_HEADING = /^###[ \t]+notes[ \t]*#*[ \t]*$/i;
+
+export function readScenario(description: string): { scenario: Scenario | null; prose: string; notes: string } {
+  const lines = description.split('\n');
+  const at = lines.findIndex((line) => NOTES_HEADING.test(line));
+  const head = at < 0 ? description : lines.slice(0, at).join('\n');
+  let notes = at < 0 ? '' : lines.slice(at + 1).join('\n').trim();
+
+  const m = BLOCK.exec(head);
+  if (!m) return { scenario: null, prose: head.trim(), notes };
+
   const scenario: Scenario = { given: [], when: [], then: [] };
   let into: keyof Scenario = 'given';
   for (const line of m[1].split('\n')) {
@@ -38,8 +49,10 @@ export function readScenario(description: string): { scenario: Scenario | null; 
     if (word === 'given' || word === 'when' || word === 'then') into = word;
     scenario[into].push(step[2].trim());
   }
-  const notes = (description.slice(0, m.index) + description.slice(m.index + m[0].length)).replace(/\n{3,}/g, '\n\n').trim();
-  return { scenario, notes };
+  let prose = (head.slice(0, m.index) + head.slice(m.index + m[0].length)).replace(/\n{3,}/g, '\n\n').trim();
+  // Written before notes had a heading: prose beside a scenario was the notes.
+  if (prose && !notes) { notes = prose; prose = ''; }
+  return { scenario, prose, notes };
 }
 
 /** The scenario as a Gherkin block, named for the item. */
@@ -56,15 +69,17 @@ export function isEmpty(s: Scenario): boolean {
   return !s.given.some(Boolean) && !s.when.some(Boolean) && !s.then.some(Boolean);
 }
 
-/** A description made of a scenario, then notes. An empty scenario is left out. */
-export function writeScenario(title: string, scenario: Scenario | null, notes: string): string {
-  return [scenario && !isEmpty(scenario) ? scenarioBlock(title, scenario) : '', notes.trim()].filter(Boolean).join('\n\n');
+/** A description: how the thing is checked — a scenario, or prose in its
+ *  place — and then the notes under their own heading. */
+export function writeScenario(title: string, scenario: Scenario | null, prose: string, notes: string): string {
+  const body = scenario && !isEmpty(scenario) ? scenarioBlock(title, scenario) : prose.trim();
+  return [body, notes.trim() ? `### ${NOTES_TITLE}\n\n${notes.trim()}` : ''].filter(Boolean).join('\n\n');
 }
 
 /** The description with its scenario renamed to the title, as it is written. */
 export function withScenarioName(description: string, title: string): string {
-  const { scenario, notes } = readScenario(description);
-  return scenario ? writeScenario(title, scenario, notes) : description;
+  const { scenario, prose, notes } = readScenario(description);
+  return scenario ? writeScenario(title, scenario, prose, notes) : description;
 }
 
 /** Steps written as plain lines rather than in a block — what a scenario

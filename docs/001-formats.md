@@ -163,7 +163,10 @@ requirements it covers; one or more, required.
 
 The scenario is a fenced `gherkin` block in the test's body, so it can be copied
 into a `.feature` file as it is. Its name is the test's title, rewritten on every
-save so the two never disagree; anything after the block is notes.
+save so the two never disagree. In the text shape there is no block, only the
+prose. **Notes keep a heading of their own**, `### Notes`, so changing shape
+never disturbs them; a file written before that heading existed reads the prose
+beside a scenario as its notes.
 
 ````markdown
 ```gherkin

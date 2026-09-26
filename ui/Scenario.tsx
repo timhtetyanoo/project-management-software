@@ -20,9 +20,9 @@ const HINT: Record<Step, string> = {
  *  Plenty of tests are an inspection or a survey and have no Given and When
  *  worth writing, so the field switches: **Text** is a description like any
  *  other, **Gherkin** is a box each for Given, When and Then, a step per line,
- *  with a second line becoming an And. Switching keeps what is written —
- *  steps fold down into lines of prose, and prose waits as the notes under a
- *  scenario — so nothing is lost by trying the other shape. */
+ *  with a second line becoming an And. Switching keeps what is written: steps
+ *  fold down into lines of prose, and lines that read as steps come back as
+ *  steps. Notes are their own part and a switch never touches them. */
 export function ScenarioField({ item, save, onEditing, prose }: {
   item: Item; save: Save; onEditing?: (editing: boolean) => void; prose: Prose;
 }) {
@@ -32,52 +32,60 @@ export function ScenarioField({ item, save, onEditing, prose }: {
   /** Gherkin while there is a scenario, and while one is being written. */
   const [writing, setWriting] = useState(false);
   const gherkin = !!stored || writing;
+  /** Prose that was not a step when the switch was thrown, kept so it is
+   *  written back rather than dropped. */
+  const [leftover, setLeftover] = useState('');
   const [text, setText] = useState<Record<Step, string>>(() => ({
     given: (stored?.given ?? []).join('\n'),
     when: (stored?.when ?? []).join('\n'),
     then: (stored?.then ?? []).join('\n'),
   }));
 
-  /** Into a scenario: lines that already read as steps become the boxes, so
-   *  text that was a scenario before comes back whole. */
+  /** Into a scenario: lines of the description that read as steps become the
+   *  boxes, and anything left of it stays where it is until it is edited. */
   const toGherkin = () => {
-    const { scenario, rest } = readSteps(readScenario(item.description).notes);
+    const held = readScenario(item.description);
+    const { scenario, rest } = readSteps(held.prose);
     setText({
       given: (scenario?.given ?? []).join('\n'),
       when: (scenario?.when ?? []).join('\n'),
       then: (scenario?.then ?? []).join('\n'),
     });
+    setLeftover(rest);
     setWriting(true);
     setEditing(true);
     if (scenario) {
-      const next = writeScenario(item.title, scenario, rest);
+      const next = writeScenario(item.title, scenario, rest, held.notes);
       if (next !== item.description.trim()) save({ description: next });
     }
   };
 
-  /** Back to prose: the steps become lines above whatever notes there are, so
-   *  the words survive the switch. */
+  /** Back to prose: the steps become lines, and whatever was not a step goes
+   *  back under them. The notes stay where they are. */
   const toText = () => {
-    const { scenario, notes } = readScenario(item.description);
-    const lines = scenario
-      ? STEPS.flatMap((step) => scenario[step].map((line, i) => `${i === 0 ? STEP_KEYWORDS[step] : 'And'} ${line}`))
+    const held = readScenario(item.description);
+    const lines = held.scenario
+      ? STEPS.flatMap((step) => held.scenario![step].map((line, i) => `${i === 0 ? STEP_KEYWORDS[step] : 'And'} ${line}`))
       : [];
-    const next = [lines.join('\n'), notes].filter(Boolean).join('\n\n');
+    const next = writeScenario(item.title, null, [lines.join('\n'), held.prose || leftover].filter(Boolean).join('\n\n'), held.notes);
     setWriting(false);
     setEditing(false);
+    setLeftover('');
     setText({ given: '', when: '', then: '' });
     if (next !== item.description.trim()) save({ description: next });
   };
 
   const commit = () => {
-    const { notes } = readScenario(item.description);
+    const held = readScenario(item.description);
     const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
-    const next = writeScenario(item.title, { given: lines(text.given), when: lines(text.when), then: lines(text.then) }, notes);
+    const scenario = { given: lines(text.given), when: lines(text.when), then: lines(text.then) };
+    const next = writeScenario(item.title, scenario, held.prose || leftover, held.notes);
     if (next !== item.description.trim()) save({ description: next });
   };
 
   if (!gherkin) {
     return (
+      <>
       <div className="field">
         <label>
           Description
@@ -86,10 +94,16 @@ export function ScenarioField({ item, save, onEditing, prose }: {
             <button onClick={toGherkin}>Gherkin</button>
           </span>
         </label>
-        <RichText value={readScenario(item.description).notes}
+        <RichText value={readScenario(item.description).prose}
           project={prose.project} onOpenItem={prose.onOpenItem}
-          onSave={(next) => { if (next.trim() !== item.description.trim()) save({ description: next.trim() }); }} />
+          onSave={(next) => {
+            const held = readScenario(item.description);
+            const body = writeScenario(item.title, null, next, held.notes);
+            if (body !== item.description.trim()) save({ description: body });
+          }} />
       </div>
+      <NotesField item={item} save={save} prose={prose} />
+      </>
     );
   }
 
@@ -146,8 +160,8 @@ function NotesField({ item, save, prose }: { item: Item; save: Save; prose: Pros
       <RichText value={readScenario(item.description).notes}
         project={prose.project} onOpenItem={prose.onOpenItem}
         onSave={(notes) => {
-          const { scenario } = readScenario(item.description);
-          const next = writeScenario(item.title, scenario, notes);
+          const held = readScenario(item.description);
+          const next = writeScenario(item.title, held.scenario, held.prose, notes);
           if (next !== item.description.trim()) save({ description: next });
         }} />
     </div>
