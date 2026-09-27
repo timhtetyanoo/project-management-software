@@ -1096,12 +1096,20 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
       )}
 
 
-      {confirming && (
-        <Confirm verb="Delete"
-          question={`Delete ${item.id} — "${item.title}"? This cannot be undone.`}
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => { setConfirming(false); void edit({ op: 'delete', id: item.id }); }} />
-      )}
+      {confirming && (() => {
+        // What goes with it is the part worth pausing over. Undo puts all of
+        // it back, while this page is open — so the offer is made without
+        // promising more than that.
+        const pointing = project.items.filter((i) => i.links.some((l) => l.where === 'yaml' && l.to === item.id));
+        const also = pointing.length === 0 ? ''
+          : ` The ${pointing.length === 1 ? 'link' : 'links'} from ${pointing.map((i) => i.id).join(', ')} ${pointing.length === 1 ? 'goes' : 'go'} with it.`;
+        return (
+          <Confirm verb="Delete"
+            question={`Delete ${item.id} — "${item.title}"?${also} Undo takes it back.`}
+            onCancel={() => setConfirming(false)}
+            onConfirm={() => { setConfirming(false); void edit({ op: 'delete', id: item.id }); }} />
+        );
+      })()}
     </>
   );
 }
