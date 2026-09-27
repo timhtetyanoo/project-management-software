@@ -332,8 +332,10 @@ a reference reads as the title it names, without a link.
 ## Numbers are fixed; order is presentational
 
 An id is allocated once and never changes — not on retitle, not on reorder, not
-when an earlier item is deleted — and a number is never reused. `N-2` stays `N-2`,
-so a retitle is a one-line change to a heading and touches no other file.
+when an earlier item is deleted — and a number is never reused. Delete `N-8` and
+the next need is `N-9`, because `.pma/project.yaml` remembers what has been given
+out. `N-2` stays `N-2`, so a retitle is a one-line change to a heading and
+touches no other file.
 
 Document order is left alone by the app: there is no reordering. Presentation is
 handled by sorting a column, which is a view concern and writes nothing.
@@ -439,11 +441,17 @@ All a project says about itself:
 ```yaml
 format: 1
 name: Tuevaart Pound Lock
+numbers:
+  N: 8
+  FR: 5
 ```
 
 Its presence is what makes a folder a project. `format` is the version of the
 tool's format the project was written in, so a later change to the format can tell
-which projects to bring forward. A new project is this file and nothing else: each
+which projects to bring forward. `numbers` is the highest number ever given out
+under each id label, so numbering carries on past a deletion rather than handing
+a dead item's number to a new one; it is written as items are made, and a project
+without it counts from what its files hold. A new project is this file and nothing else: each
 module is written the first time its artifact has something in it, and a missing
 module simply means none of that artifact yet.
 

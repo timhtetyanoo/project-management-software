@@ -13,6 +13,12 @@ export const FORMAT = 1;
 
 export interface ProjectInfo {
   name: string;
+  /** The highest number ever given out under each id label — `N: 8`, `FR: 5`.
+   *  Numbering continues from here rather than from what is in the files, so
+   *  deleting the last item does not hand its number to the next one. An id
+   *  written down anywhere, in a commit message or a spreadsheet, keeps
+   *  meaning the item it meant. */
+  numbers?: Record<string, number>;
 }
 
 export class ProjectError extends Error {}
@@ -30,12 +36,23 @@ export function readProjectFile(root: string): ProjectInfo {
   if (format > FORMAT) {
     throw new ProjectError(`${PROJECT_FILE} is in format ${format}, newer than this tool reads (${FORMAT}).`);
   }
+  const numbers: Record<string, number> = {};
+  const held = raw.numbers;
+  if (held && typeof held === 'object' && !Array.isArray(held)) {
+    for (const [label, n] of Object.entries(held as Record<string, unknown>)) {
+      if (Number.isInteger(n) && (n as number) > 0) numbers[label] = n as number;
+    }
+  }
   return {
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Untitled project',
+    ...(Object.keys(numbers).length > 0 ? { numbers } : {}),
   };
 }
 
 export function writeProjectFile(root: string, info: ProjectInfo): void {
   const out: Record<string, unknown> = { format: FORMAT, name: info.name };
+  // Sorted, so the file reads the same however the numbers were handed out.
+  const numbers = Object.entries(info.numbers ?? {}).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b));
+  if (numbers.length > 0) out.numbers = Object.fromEntries(numbers);
   writeFileSync(join(root, PROJECT_FILE), stringify(out, { lineWidth: 0 }), 'utf8');
 }

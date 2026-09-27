@@ -1,2 +1,12 @@
 format: 1
 name: Tuevaart Pound Lock
+numbers:
+  AC: 4
+  AD: 3
+  C: 11
+  CR: 1
+  FR: 5
+  N: 8
+  QR: 1
+  SH: 5
+  T: 5
