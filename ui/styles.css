@@ -1260,3 +1260,19 @@ select:disabled { opacity: 0.6; }
   background: var(--surface); color: var(--ink); font-weight: 500;
   box-shadow: 0 1px 2px rgba(var(--shade), 0.08);
 }
+
+/* The last delete, offered back. Low and out of the way, since most of the
+   time it is not wanted — and Cmd-Z does the same thing without it. */
+.undobar {
+  position: fixed; left: 24px; bottom: 24px; z-index: 45;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px 10px 16px; border-radius: 10px;
+  background: var(--ink); color: var(--surface);
+  box-shadow: 0 10px 30px rgba(var(--shade), 0.24);
+  font: 400 13px var(--sans); animation: fade 0.16s ease;
+}
+.undobar button { color: var(--surface); font: 500 13px var(--sans); cursor: pointer; }
+.undobar > button:first-of-type { padding: 3px 10px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); }
+.undobar > button:first-of-type:hover { background: rgba(255, 255, 255, 0.24); }
+.undobar .iconbtn { width: 22px; height: 22px; color: var(--surface); opacity: 0.6; }
+.undobar .iconbtn:hover { opacity: 1; background: rgba(255, 255, 255, 0.14); color: var(--surface); }

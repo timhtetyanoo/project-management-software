@@ -24,19 +24,10 @@ export type DiagramOp =
  *  inverse of what it just did. */
 export type DiagramEdit = (op: DiagramOp) => Promise<{ id?: string; removed?: unknown; box?: NodeBox } | void>;
 
-/** The inverse of one canvas edit — last in, first out, local to this view.
- *  Diagram-local because these are drawing actions: undo here should not reach
- *  back and unpick something typed in the drawer. */
-type Undo =
-  | { label: string; op: DiagramOp }
-  /** Several edits taken back together, newest first — deleting a selection
-   *  is one action to the person doing it. */
-  | { label: string; ops: DiagramOp[] }
-  /** Filtering is a drawing action too — it changes what is on the canvas —
-   *  and Undo sits in the same palette as the buttons that do it, so it has to
-   *  take them back as well. Restoring the whole filter rather than reversing
-   *  one step is exact, and a filter is three small fields. */
-  | { label: string; filter: DiagramFilter };
+/** Filtering writes nothing to a file, so the undo that puts files back cannot
+ *  see it. The canvas hands those steps up to the app, which keeps one stack
+ *  for everything: Undo then takes back whatever was done last, whether it
+ *  reached a file or only the view. */
 
 const NODE_W = 210;
 const NODE_H = 120;
@@ -189,6 +180,7 @@ function EndLabel({ at, dir, text }: {
 
 export function Diagram({
   project, type, items: all, selected: picked, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
+  remember, undo, canUndo,
 }: {
   project: Project;
   type: ArtifactDef;
@@ -196,6 +188,10 @@ export function Diagram({
   /** Every box selected, in the order they were picked. */
   selected: string[];
   onSelect: (ids: string[]) => void;
+  /** Hand a view-only step to the app's stack, so Undo keeps one order. */
+  remember: (label: string, filter: DiagramFilter) => void;
+  undo: () => void;
+  canUndo: boolean;
   onOpen: (id: string) => void;
   /** A line, like a box, opens its own detail. */
   onOpenRelation: (rel: { from: string; role: string; to: string }) => void;
@@ -237,7 +233,7 @@ export function Diagram({
   /** Replace the list, remembering the old one for Undo. The name stays: an
    *  edit to a view is an edit to that view, not a step out of it. */
   const narrow = (label: string, ids: Iterable<string>) => {
-    remember({ label, filter });
+    remember(label, filter);
     setFilter({ ...filter, items: [...ids] });
   };
 
@@ -258,11 +254,7 @@ export function Diagram({
   const panRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [panning, setPanning] = useState(false);
   const [selectedEdge, setSelectedEdge] = useState<{ from: string; role: string; to: string } | null>(null);
-  const [undoStack, setUndoStack] = useState<Undo[]>([]);
 
-  const remember = useCallback((entry: Undo) => {
-    setUndoStack((prev) => [...prev.slice(-49), entry]);
-  }, []);
 
   const gestureRef = useRef<Gesture | null>(null);
   /** A drag ends in a click, which would otherwise read as picking the box
@@ -447,13 +439,11 @@ export function Diagram({
         for (const [id, p] of Object.entries(nodes)) next[id] = { ...boxOf(id), ...p };
         return next;
       });
-      remember({ label: 'move', op: { op: 'arrange', artifact: type.key, nodes: before } });
       void edit({ op: 'arrange', artifact: type.key, nodes });
       return;
     }
 
     setSettled((prev) => ({ ...prev, [g.id]: at }));
-    remember({ label: g.kind === 'resize' ? 'resize' : 'move', op: { op: 'node', id: g.id, ...g.from } });
     void edit({ op: 'node', id: g.id, ...at });
   }, [edit, remember, boxOf, type.key]);
 
@@ -463,7 +453,6 @@ export function Diagram({
     if (tool.kind === 'link') {
       if (!linkFrom) { setLinkFrom(item.id); return; }
       if (linkFrom !== item.id) {
-        remember({ label: 'link', op: { op: 'unlink', from: linkFrom, role: tool.role, to: item.id } });
         void edit({ op: 'link', from: linkFrom, role: tool.role, to: item.id });
       }
       setLinkFrom(null);
@@ -523,7 +512,6 @@ export function Diagram({
   const place = async (x: number, y: number) => {
     const result = await edit({ op: 'create', artifact: type.key, x, y });
     if (!result || !result.id) return;
-    remember({ label: 'add', op: { op: 'delete', id: result.id } });
     // Drawn inside a view, it belongs to that view — otherwise it would
     // disappear the moment it was placed.
     const id = result.id;
@@ -536,7 +524,6 @@ export function Diagram({
     if (selectedEdge) {
       const { from, role, to } = selectedEdge;
       setSelectedEdge(null);
-      remember({ label: 'delete link', op: { op: 'link', from, role, to } });
       await edit({ op: 'unlink', from, role, to });
       return;
     }
@@ -549,17 +536,7 @@ export function Diagram({
     }
     onSelect([]);
     // One step back for one delete, however many boxes it took away.
-    if (undos.length > 0) remember({ label: 'delete', ops: undos.reverse() });
   }, [selectedEdge, picked, edit, remember, boxOf, onSelect]);
-
-  const undo = useCallback(async () => {
-    const entry = undoStack[undoStack.length - 1];
-    if (!entry) return;
-    setUndoStack((prev) => prev.slice(0, -1));
-    if ('filter' in entry) setFilter(entry.filter);
-    else if ('ops' in entry) { for (const op of entry.ops) await edit(op); }
-    else await edit(entry.op);
-  }, [undoStack, edit, setFilter]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -613,11 +590,6 @@ export function Diagram({
       if ((e.metaKey || e.ctrlKey) && e.key === '0') {
         e.preventDefault();
         setZoom(1);
-        return;
-      }
-      if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        void undo();
         return;
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -687,7 +659,6 @@ export function Diagram({
       for (const [id, p] of Object.entries(nodes)) next[id] = { ...boxOf(id), ...p };
       return next;
     });
-    remember({ label: 'auto layout', op: { op: 'arrange', artifact: type.key, nodes: before } });
     void edit({ op: 'arrange', artifact: type.key, nodes });
   };
 
@@ -918,7 +889,7 @@ export function Diagram({
             on ? [...shown, id] : [...shown].filter((i) => i !== id))} />
         <button disabled={!filtered}
           onClick={() => {
-            remember({ label: 'clear filter', filter });
+            remember('clear filter', filter);
             setFilter({ ...filter, items: null });
           }}>
           <Icon name="close" size={16} /> Clear filter
@@ -937,7 +908,7 @@ export function Diagram({
         </div>
 
         <div className="palette-label">Edit</div>
-        <button disabled={undoStack.length === 0}
+        <button disabled={!canUndo}
           onClick={() => void undo()}>
           <Icon name="undo" size={16} /> Undo
         </button>

@@ -1,8 +1,8 @@
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync, watch } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
-  APP_NAME, PROJECT_FILE,
+  APP_DIR, APP_NAME, PROJECT_FILE,
   addLink, browse, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
   readLayout,
   moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, ProjectError, setMultiplicity, setNode, setNodes, updateItem,
@@ -60,6 +60,60 @@ function projectJson() {
   }
 }
 
+/** Every file a project is made of: its modules, and everything under `.pma`.
+ *  Small enough to read whole, which is what makes undo simple — an edit is
+ *  taken back by putting the files it changed back as they were, whatever the
+ *  edit was. */
+function projectFiles(root: string): string[] {
+  const out: string[] = [];
+  const walk = (dir: string, prefix: string) => {
+    let entries: import('node:fs').Dirent[];
+    try { entries = readdirSync(dir, { withFileTypes: true }) as unknown as import('node:fs').Dirent[]; } catch { return; }
+    for (const entry of entries) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) { if (rel === APP_DIR || prefix.startsWith(APP_DIR)) walk(join(dir, entry.name), rel); }
+      else if (entry.name.endsWith('.md') || entry.name.endsWith('.yaml')) out.push(rel);
+    }
+  };
+  walk(root, '');
+  return out;
+}
+
+/** What every one of those files holds, with `null` for one that is not there
+ *  — so undoing a create knows to take the file away again. */
+function snapshot(root: string): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (const rel of projectFiles(root)) {
+    try { out[rel] = readFileSync(join(root, rel), 'utf8'); } catch { out[rel] = null; }
+  }
+  return out;
+}
+
+/** The paths that differ between two snapshots, either way round. */
+function changed(before: Record<string, string | null>, after: Record<string, string | null>): string[] {
+  const paths = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return [...paths].filter((rel) => (before[rel] ?? null) !== (after[rel] ?? null));
+}
+
+/** Put files back as they were, refusing when one has moved on since — an
+ *  undo that overwrote someone else's edit would be worse than no undo. */
+function restoreFiles(root: string, was: Record<string, string | null>, expected: Record<string, string | null>): void {
+  for (const rel of Object.keys(was)) {
+    const path = join(root, rel);
+    if (!resolve(path).startsWith(resolve(root))) throw new Error(`"${rel}" is outside the project.`);
+    const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
+    if (rel in expected && now !== (expected[rel] ?? null)) {
+      throw new Error(`${rel} has changed since; undoing would overwrite it.`);
+    }
+  }
+  for (const [rel, text] of Object.entries(was)) {
+    const path = join(root, rel);
+    if (text === null) { rmSync(path, { force: true }); continue; }
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, text, 'utf8');
+  }
+}
+
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -93,6 +147,10 @@ function artifactOf(id: string): string | undefined {
  *  rather than a patch — the UI never has to guess what changed. */
 function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown } {
   switch (body.op) {
+    case 'undo': {
+      restoreFiles(projectPath, body.was ?? {}, body.expected ?? {});
+      return {};
+    }
     case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
     case 'create': {
       const id = createItem(projectPath, body.artifact, body.afterId, body.kind);
@@ -179,9 +237,21 @@ const server = createServer((req, res) => {
     void readBody(req).then(
       (body) => {
         try {
+          // Around every edit but the ones that change which project is open:
+          // what the files held before, and what they hold now. The page keeps
+          // the pair, and undoing writes the first back if the second still
+          // stands.
+          const switching = body.op === 'open' || body.op === 'init';
+          const before = switching ? {} : snapshot(projectPath);
           const result = applyEdit(body);
+          const after = switching ? {} : snapshot(projectPath);
+          const touched = changed(before, after);
+          const undo = touched.length === 0 || body.op === 'undo' ? undefined : {
+            was: Object.fromEntries(touched.map((rel) => [rel, before[rel] ?? null])),
+            expected: Object.fromEntries(touched.map((rel) => [rel, after[rel] ?? null])),
+          };
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ...result, ...projectJson() }));
+          res.end(JSON.stringify({ ...result, undo, ...projectJson() }));
         } catch (err) {
           res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: false, error: (err as Error).message }));

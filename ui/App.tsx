@@ -24,8 +24,27 @@ import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 type Payload =
   | { ok: true; project: Project; path: string; recent: string[] }
   | { ok: false; error: string; path: string; recent: string[] };
+/** What it takes to put one edit back: the files as they were, and as they
+ *  were left. The second is checked before writing the first, so an undo never
+ *  overwrites something that happened since. */
+interface Undoable { was: Record<string, string | null>; expected: Record<string, string | null> }
+
+/** One step back, and what to call it. A step either put something in a file,
+ *  and is taken back by putting the file as it was, or only changed what the
+ *  canvas shows, and is taken back by putting that filter back. */
+interface Step { label: string; undo?: Undoable; filter?: DiagramFilter }
+
+/** What each edit is called when it is offered back. */
+const WORD: Record<string, string> = {
+  update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
+  multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
+  'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
+  restore: 'restore',
+};
+
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
+  | { op: 'undo'; was: Record<string, string | null>; expected: Record<string, string | null> }
   | { op: 'create'; artifact: string; kind?: string; afterId?: string; x?: number; y?: number }
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'link'; from: string; role: string; to: string }
@@ -135,6 +154,14 @@ export function App() {
   const [views, setViews] = useState<Record<string, View>>(loadViews);
   /** Jump to anything, on ⌘K. */
   const [jumping, setJumping] = useState(false);
+  /** Every edit that reached a file, newest last, and what to call each one.
+   *  Kept here rather than in a screen: an edit made on an item's page and one
+   *  made on the canvas are the same kind of thing to the person undoing. */
+  const [steps, setSteps] = useState<Step[]>([]);
+  const stepsRef = useRef<Step[]>([]);
+  stepsRef.current = steps;
+  /** The last delete, offered back for a while — the edit worth catching. */
+  const [undoable, setUndoable] = useState<Step | null>(null);
   const [theme, setTheme] = useState<Theme>(loadTheme);
 
   // Light, dark, or whatever the system says. Kept in the browser, like every
@@ -169,12 +196,17 @@ export function App() {
     return () => { live = false; };
   }, [reload]);
 
-  const edit = useCallback(async (op: EditOp) => {
+  const edit = useCallback(async (op: EditOp, label?: string) => {
     const body = await (await fetch('/api/edit', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(op),
     })).json();
     if (!body.project) { setError(body.error ?? 'Edit failed.'); return; }
     setError(null);
+    if (body.undo) {
+      const step: Step = { label: label ?? WORD[op.op] ?? 'edit', undo: body.undo as Undoable };
+      setSteps((was) => [...was.slice(-39), step]);
+      if (op.op === 'delete') setUndoable(step);
+    }
     if (typeof body.version === 'number') seen.current = body.version;
     if (op.op === 'create' && body.id) {
       if (op.x === undefined) setTrail([{ item: body.id }]); else setOnCanvas([body.id]);
@@ -185,11 +217,36 @@ export function App() {
     return body as { id?: string; removed?: unknown; box?: { x: number; y: number; w?: number; h?: number } };
   }, []);
 
+  /** One step back. The stack is dropped past the one being taken, since what
+   *  came after it was undone with it. */
+  const undo = useCallback(async () => {
+    const step = stepsRef.current[stepsRef.current.length - 1];
+    if (!step) return;
+    setSteps((was) => was.slice(0, -1));
+    setUndoable(null);
+    if (step.filter) { setFilter(step.filter); return; }
+    if (step.undo) await edit({ op: 'undo', ...step.undo });
+  }, [edit]);
+
+  /** A step the files know nothing about: what the canvas was showing. */
+  const rememberFilter = useCallback((label: string, filter: DiagramFilter) => {
+    setSteps((was) => [...was.slice(-39), { label, filter }]);
+  }, []);
+
   // Another artifact is another diagram, and its views are not this one's.
   useEffect(() => { setFilter(NO_FILTER); }, [artifactKey]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      // In a box, Cmd-Z is the box's own: it takes back the typing, not the
+      // last thing written to a file.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
+        e.preventDefault();
+        void undo();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setJumping(true);
@@ -203,7 +260,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [undo]);
 
   if (!payload) return <div className="fatal">Loading…</div>;
 
@@ -389,7 +446,8 @@ export function App() {
         {view.mode === 'diagram' && type?.diagram ? (
           <Diagram project={project} type={type} items={items}
             selected={onCanvas} onSelect={setOnCanvas} onOpen={(id) => goFresh({ item: id })}
-            onOpenRelation={(rel) => goFresh({ rel })} filter={filter} setFilter={setFilter} edit={edit} />
+            onOpenRelation={(rel) => goFresh({ rel })} filter={filter} setFilter={setFilter} edit={edit}
+            remember={rememberFilter} undo={() => void undo()} canUndo={steps.length > 0} />
         ) : (
           <Table project={project} type={type} kind={kind?.key} items={items}
             view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />
@@ -419,6 +477,16 @@ export function App() {
           onBack={canGoBack ? goBack : undefined}
           onClose={() => setTrail([])} />
       ) : null}
+
+      {undoable && (
+        <div className="undobar">
+          <span>Deleted.</span>
+          <button onClick={() => void undo()}>Undo</button>
+          <button className="iconbtn" title="Dismiss" onClick={() => setUndoable(null)}>
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      )}
 
       {jumping && (
         <Palette project={project} onClose={() => setJumping(false)}
