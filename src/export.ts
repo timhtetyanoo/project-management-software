@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 import {
   acceptsFrom, applies, attributeValue, isStandalone, plainRefs, readScenario, readTradeoff,
-  round, splitSections, STEP_KEYWORDS, storyOf, summaryOf, totals,
+  round, splitSections, STEP_KEYWORDS, storyOf, summaryOf, totals, traceLayout,
   type ArtifactDef, type Item, type Project, type Tradeoff,
 } from './core/index.ts';
 
@@ -183,35 +183,97 @@ function linksSheet(project: Project, workbook: ExcelJS.Workbook): void {
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
 }
 
-/** Requirements down the side, tests across the top, a tick where one verifies
- *  the other. A row with no tick is a coverage gap, and is shaded as one. */
-function matrixSheet(project: Project, workbook: ExcelJS.Workbook): void {
-  const link = Object.values(project.schema.traceLinks).find((l) => l.covers && l.from.includes('test'));
-  if (!link) return;
-  const requirements = project.items.filter((i) => i.artifact === 'requirement');
-  const tests = project.items.filter((i) => i.artifact === 'test');
-  if (requirements.length === 0 || tests.length === 0) return;
+/** The traceability matrix: one row per trace path, an artifact per column,
+ *  read left to right — the stakeholder, the need they raised, the requirement
+ *  that meets it, and what comes of that. A blank where something should be
+ *  covered is the gap, and is shaded.
+ *
+ *  Columns come from the chain the definitions describe, so an artifact added
+ *  there appears here without this knowing its name. */
+function traceabilitySheet(project: Project, workbook: ExcelJS.Workbook): void {
+  const schema = project.schema;
+  // Depth puts them in chain order; within a depth, what nothing traces on
+  // from comes first, so a branch that ends — a test — sits beside the
+  // requirement it belongs to rather than splitting one that carries on.
+  const carriesOn = (artifact: string): number => Object.values(schema.traceLinks)
+    .filter((l) => l.to.includes(artifact))
+    .flatMap((l) => l.from)
+    .reduce((n, from) => n + 1 + carriesOn(from), 0);
+  const order = [
+    schema.traceability.scope,
+    ...traceLayout(schema).flatMap((depth) => [...depth].sort((a, b) => carriesOn(a) - carriesOn(b))),
+  ].filter((key) => schema.artifacts[key]);
+  if (order.length < 2) return;
 
-  const sheet = workbook.addWorksheet('Requirements × Tests');
-  const head = sheet.addRow(['Requirement', 'Title', ...tests.map((t) => t.id)]);
+  /** Which artifacts an item of this one traces up to, and by which link. */
+  const upstream = (artifact: string) => Object.values(schema.traceLinks)
+    .filter((l) => acceptsFrom(l, artifact))
+    .flatMap((l) => l.to.map((to) => ({ to, link: l })));
+
+  const of = (artifact: string) => project.items.filter((i) => i.artifact === artifact);
+  const sheet = workbook.addWorksheet('Traceability');
+
+  const header = order.flatMap((key) => [schema.artifacts[key].name, 'Title']);
+  const head = sheet.addRow(header);
   head.font = HEAD;
   head.fill = HEAD_FILL;
 
-  const def = project.schema.artifacts.requirement;
-  for (const requirement of requirements) {
-    const verified = tests.map((t) => t.links.some((l) => l.role === link.key && l.to === requirement.id));
-    const row = sheet.addRow([requirement.id, requirement.title, ...verified.map((on) => (on ? '×' : ''))]);
-    row.getCell(1).font = { name: 'Menlo', size: 10 };
-    // A constraint asks for no test, so an empty row there is not a gap.
-    if (!verified.some(Boolean) && !isStandalone(def, requirement.kind)) {
-      row.getCell(1).fill = GAP_FILL;
-      row.getCell(2).fill = GAP_FILL;
+  /** Every path onwards from what has been chosen so far. A branch with
+   *  nothing in it leaves blanks, which is what makes a gap visible. */
+  const paths = (chosen: (Item | null)[]): (Item | null)[][] => {
+    const at = chosen.length;
+    if (at === order.length) return [chosen];
+    const artifact = order[at];
+    const ups = upstream(artifact);
+    const next = of(artifact).filter((item) => ups.some(({ to, link }) => {
+      const parent = chosen[order.indexOf(to)];
+      return !!parent && item.links.some((l) => l.role === link.key && l.to === parent.id);
+    }));
+    if (next.length === 0) return paths([...chosen, null]);
+    return next.flatMap((item) => paths([...chosen, item]));
+  };
+
+  const rows = of(order[0]).flatMap((item) => paths([item]));
+
+  // Anything the chain never reaches: a constraint, or an item whose upstream
+  // link is missing. It belongs in the matrix as much as the rest — that is
+  // where you would look for it.
+  const seen = new Set(rows.flat().filter(Boolean).map((i) => i!.id));
+  for (const [at, artifact] of order.entries()) {
+    for (const item of of(artifact)) {
+      if (seen.has(item.id)) continue;
+      rows.push([...Array(at).fill(null), item, ...Array(order.length - at - 1).fill(null)]);
     }
   }
-  sheet.getColumn(1).width = 13;
-  sheet.getColumn(2).width = 40;
-  tests.forEach((_, k) => { sheet.getColumn(k + 3).width = 7; });
+
+  /** Whether a blank here is a gap: something upstream of it exists, and a
+   *  link that asks to be covered runs between them. */
+  const isGap = (path: (Item | null)[], at: number) => Object.values(schema.traceLinks).some((link) => {
+    if (!link.covers || !acceptsFrom(link, order[at])) return false;
+    return link.to.some((to) => {
+      const parent = path[order.indexOf(to)];
+      return !!parent && !isStandalone(schema.artifacts[to], parent.kind);
+    });
+  });
+
+  for (const path of rows) {
+    const row = sheet.addRow(path.flatMap((item) => [item?.id ?? '', item?.title ?? '']));
+    row.alignment = { vertical: 'top' };
+    path.forEach((item, at) => {
+      row.getCell(at * 2 + 1).font = { name: 'Menlo', size: 10 };
+      if (!item && isGap(path, at)) {
+        row.getCell(at * 2 + 1).fill = GAP_FILL;
+        row.getCell(at * 2 + 2).fill = GAP_FILL;
+      }
+    });
+  }
+
+  order.forEach((_, at) => {
+    sheet.getColumn(at * 2 + 1).width = 11;
+    sheet.getColumn(at * 2 + 2).width = 34;
+  });
   sheet.views = [{ state: 'frozen', ySplit: 1, xSplit: 2 }];
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: order.length * 2 } };
 }
 
 /** The whole project as a workbook, ready to write out. */
@@ -243,7 +305,7 @@ export async function workbookOf(project: Project): Promise<Buffer> {
   }
 
   linksSheet(project, workbook);
-  matrixSheet(project, workbook);
+  traceabilitySheet(project, workbook);
 
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }

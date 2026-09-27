@@ -203,7 +203,7 @@ const HOWTOS: How[] = [
     title: 'Give the requirements to someone who will not open this',
     steps: [
       'Press the project card at the foot of the sidebar and choose **Export workbook**.',
-      'One xlsx file comes down: a sheet per artifact, a sheet per trade-off analysis, every link as a row, and requirements against tests as a matrix with the uncovered rows shaded.',
+      'One xlsx file comes down: a sheet per artifact, a sheet per trade-off analysis, every link as a row, and a traceability matrix — a row per trace path, from the stakeholder to what came of their need, with the gaps shaded.',
       'From a terminal, `npm run export` writes the same file into the project folder.',
     ],
     note: 'It is an export, not a round trip: editing the workbook changes nothing here.',
