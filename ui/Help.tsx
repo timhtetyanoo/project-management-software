@@ -102,6 +102,15 @@ const HOWTOS: How[] = [
     ],
   },
   {
+    title: 'Take back a change',
+    steps: [
+      'Press **⌘Z** — **Ctrl+Z** on Windows and Linux — anywhere outside a text box.',
+      'It takes back the last thing written: a field, a link, a tag, a move on the canvas, a deleted item and the links that went with it.',
+      'After a delete, a bar offers **Undo** as well. Press it again to keep going back.',
+    ],
+    note: 'Inside a text box, ⌘Z is the box\'s own and takes back your typing. An undo is refused if the file has changed since — from another window, or another editor.',
+  },
+  {
     title: 'Write down what limits the solution',
     steps: [
       'Open **Requirements › Constraints** and press **New Constraint**.',
