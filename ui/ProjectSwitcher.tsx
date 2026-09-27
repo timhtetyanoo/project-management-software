@@ -22,6 +22,11 @@ export function ProjectMenu({ path, onOpen, onNew, onClose }: {
         <div className="path">{path}</div>
         <button onClick={onOpen}><Icon name="folder" size={16} /> Open project…</button>
         <button onClick={onNew}><Icon name="plus" size={16} /> New project…</button>
+        {/* Made from what is on disk and handed over as a download; nothing
+            comes back from it. */}
+        <button onClick={() => { window.location.href = '/api/export'; onClose(); }}>
+          <Icon name="sheet" size={16} /> Export workbook
+        </button>
       </div>
     </>
   );

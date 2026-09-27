@@ -1,12 +1,27 @@
-import { relative, resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { loadProject, ProjectError } from './core/index.ts';
 import { APP_KEY } from './core/app.ts';
+import { workbookName, workbookOf } from './export.ts';
 
-const [command = 'check', path = './demo'] = process.argv.slice(2);
+const [command = 'check', path = './demo', into] = process.argv.slice(2);
 
-if (command !== 'check') {
-  console.error(`Unknown command "${command}". Try: ${APP_KEY} check [path]`);
+if (command !== 'check' && command !== 'export') {
+  console.error(`Unknown command "${command}". Try: ${APP_KEY} check [path], or ${APP_KEY} export [path] [file]`);
   process.exit(2);
+}
+
+if (command === 'export') {
+  try {
+    const project = loadProject(path);
+    const file = into ? resolve(into) : join(resolve(path), workbookName(project));
+    writeFileSync(file, await workbookOf(project));
+    console.log(`${project.name} — ${project.items.length} items to ${relative(process.cwd(), file) || file}`);
+    process.exit(0);
+  } catch (err) {
+    console.error(err instanceof ProjectError ? err.message : err);
+    process.exit(2);
+  }
 }
 
 try {

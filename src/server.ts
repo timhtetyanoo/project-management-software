@@ -7,6 +7,7 @@ import {
   readLayout,
   moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, ProjectError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
+import { workbookName, workbookOf } from './export.ts';
 
 /** The open project. Mutable: the UI can switch projects without a restart,
  *  and the choice is remembered in app config, never inside a project. */
@@ -262,6 +263,26 @@ const server = createServer((req, res) => {
         res.end(JSON.stringify({ ok: false, error: String(err) }));
       },
     );
+    return;
+  }
+
+  // The workbook, made on the spot from what is on disk.
+  if (url.pathname === '/api/export') {
+    void (async () => {
+      try {
+        const project = loadProject(projectPath);
+        const file = await workbookOf(project);
+        res.writeHead(200, {
+          'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'content-disposition': `attachment; filename="${workbookName(project)}"`,
+          'content-length': String(file.length),
+        });
+        res.end(file);
+      } catch (err) {
+        res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: (err as Error).message }));
+      }
+    })();
     return;
   }
 
