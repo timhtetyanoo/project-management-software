@@ -24,7 +24,9 @@ export function columnsFor(type?: ArtifactDef, kind?: string): Column[] {
     { key: 'title', label: 'Title', kind: 'title', width: 'minmax(150px, 1.4fr)' },
     // A members list does not fit a cell; it lives on the item's page and in
     // its diagram box.
-    ...Object.entries(type.attributes).filter(([, attr]) => attr.type !== 'members' && applies(attr, kind)).map(([name, attr]): Column => ({
+    ...Object.entries(type.attributes)
+      .filter(([, attr]) => !attr.hidden && attr.type !== 'members' && applies(attr, kind))
+      .map(([name, attr]): Column => ({
       key: name,
       label: name.charAt(0).toUpperCase() + name.slice(1),
       kind: 'attribute',

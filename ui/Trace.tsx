@@ -190,7 +190,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
                           {Object.entries(artifacts[c].attributes)
                             // What an attribute is worked out from is shown by
                             // what it works out to: priority, not cost and risk.
-                            .filter(([name, def]) => def.type === 'enum' && def.onCards !== false
+                            .filter(([name, def]) => def.type === 'enum' && !def.hidden && def.onCards !== false
                               && applies(def, item.kind)
                               && !Object.values(artifacts[c].attributes).some((d) => d.derive?.mean.includes(name)))
                             .map(([name]) => {

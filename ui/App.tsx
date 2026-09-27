@@ -695,7 +695,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
   /** One attribute's field, by its type. */
   const attrField = (name: string, def: AttributeDef) => {
-    if (!applies(def, item.kind)) return null;
+    if (def.hidden || !applies(def, item.kind)) return null;
     const missing = def.required && !item.attributes[name] && def.default === undefined;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (

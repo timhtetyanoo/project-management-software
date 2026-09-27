@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Item } from '../src/core/types.ts';
-import { readScenario, readSteps, STEP_KEYWORDS, writeScenario, type Scenario } from '../src/core/gherkin.ts';
+import { readScenario, STEP_KEYWORDS, writeScenario, type Scenario } from '../src/core/gherkin.ts';
 import { Icon } from './icons.tsx';
 import { RefText, useAtPicker } from './atpicker.tsx';
 import { RichText } from './RichText.tsx';
@@ -17,86 +17,54 @@ const HINT: Record<Step, string> = {
 
 /** How a test is written: as prose, or as a Gherkin scenario.
  *
- *  Plenty of tests are an inspection or a survey and have no Given and When
- *  worth writing, so the field switches: **Text** is a description like any
- *  other, **Gherkin** is a box each for Given, When and Then, a step per line,
- *  with a second line becoming an And. Switching keeps what is written: steps
- *  fold down into lines of prose, and lines that read as steps come back as
- *  steps. Notes are their own part and a switch never touches them. */
+ *  Plenty of tests are an inspection or a survey with no Given and When worth
+ *  writing, so a test holds both shapes and says which one is live. The switch
+ *  changes only that: the other shape stays in the file, word for word, and is
+ *  there again on the way back. Neither is ever rewritten into the other.
+ *
+ *  Which shape is live is the item's, not this component's — a page that
+ *  reloads under an edit, or a second window, reads the same answer. */
 export function ScenarioField({ item, save, onEditing, prose }: {
   item: Item; save: Save; onEditing?: (editing: boolean) => void; prose: Prose;
 }) {
-  const stored = readScenario(item.description).scenario;
+  const held = readScenario(item.description);
+  const stored = held.scenario;
   const [editing, setEditingState] = useState(false);
   const setEditing = (on: boolean) => { setEditingState(on); onEditing?.(on); };
-  /** Gherkin while there is a scenario, and while one is being written. */
-  const [writing, setWriting] = useState(false);
-  const gherkin = !!stored || writing;
   const [text, setText] = useState<Record<Step, string>>(() => ({
     given: (stored?.given ?? []).join('\n'),
     when: (stored?.when ?? []).join('\n'),
     then: (stored?.then ?? []).join('\n'),
   }));
 
-  /** The description is one shape or the other, never both: a scenario beside
-   *  its own prose could double up, the steps written twice. Anything that is
-   *  not a step joins the notes. */
-  const asGherkin = (scenario: Scenario) => {
-    const held = readScenario(item.description);
-    const { rest } = readSteps(held.prose);
-    const notes = [held.notes, rest].filter(Boolean).join('\n\n');
-    const next = writeScenario(item.title, scenario, '', notes);
-    if (next !== item.description.trim()) save({ description: next });
-  };
+  // Nothing written down yet: a test that has a scenario is in that shape, and
+  // anything else starts as text.
+  const shape = String(item.attributes.shape ?? (stored ? 'gherkin' : 'text'));
+  const gherkin = shape === 'gherkin';
 
-  /** Into a scenario: lines of the description that read as steps become the
-   *  boxes, and the rest of it becomes a note. The switch only changes shape:
-   *  the boxes open when they are clicked, as the text does. */
-  const toGherkin = () => {
-    const { scenario } = readSteps(readScenario(item.description).prose);
-    setText({
-      given: (scenario?.given ?? []).join('\n'),
-      when: (scenario?.when ?? []).join('\n'),
-      then: (scenario?.then ?? []).join('\n'),
-    });
-    setWriting(true);
-    if (scenario) asGherkin(scenario);
-  };
-
-  /** Back to prose: the steps become lines. The notes stay where they are. */
-  const toText = () => {
-    const held = readScenario(item.description);
-    const lines = held.scenario
-      ? STEPS.flatMap((step) => held.scenario![step].map((line, i) => `${i === 0 ? STEP_KEYWORDS[step] : 'And'} ${line}`))
-      : [];
-    const next = writeScenario(item.title, null, lines.join('\n') || held.prose, held.notes);
-    setWriting(false);
+  /** Only which shape is live changes; both bodies stay as they are. */
+  const wear = (next: 'text' | 'gherkin') => {
     setEditing(false);
-    setText({ given: '', when: '', then: '' });
-    if (next !== item.description.trim()) save({ description: next });
+    if (next !== shape) save({ attributes: { shape: next } });
   };
 
-  const commit = () => {
-    const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
-    asGherkin({ given: lines(text.given), when: lines(text.when), then: lines(text.then) });
-  };
+  const switcher = (
+    <span className="shape">
+      <button aria-current={!gherkin || undefined} onClick={() => wear('text')}>Text</button>
+      <button aria-current={gherkin || undefined} onClick={() => wear('gherkin')}>Gherkin</button>
+    </span>
+  );
 
   if (!gherkin) {
     return (
       <>
       <div className="field">
-        <label>
-          Description
-          <span className="shape">
-            <button aria-current="true">Text</button>
-            <button onClick={toGherkin}>Gherkin</button>
-          </span>
-        </label>
-        <RichText value={readScenario(item.description).prose}
+        <label>Description{switcher}</label>
+        <RichText value={held.prose}
           project={prose.project} onOpenItem={prose.onOpenItem}
           onSave={(next) => {
-            const held = readScenario(item.description);
-            const body = writeScenario(item.title, null, next, held.notes);
+            const now = readScenario(item.description);
+            const body = writeScenario(item.title, now.scenario, next, now.notes);
             if (body !== item.description.trim()) save({ description: body });
           }} />
       </div>
@@ -105,16 +73,18 @@ export function ScenarioField({ item, save, onEditing, prose }: {
     );
   }
 
+  const commit = () => {
+    const now = readScenario(item.description);
+    const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+    const scenario = { given: lines(text.given), when: lines(text.when), then: lines(text.then) };
+    const body = writeScenario(item.title, scenario, now.prose, now.notes);
+    if (body !== item.description.trim()) save({ description: body });
+  };
+
   return (
     <>
     <div className="field">
-      <label>
-        Description
-        <span className="shape">
-          <button onClick={toText}>Text</button>
-          <button aria-current="true">Gherkin</button>
-        </span>
-      </label>
+      <label>Description{switcher}</label>
       {editing ? (
         <>
           <div className="scenario-edit">

@@ -181,9 +181,12 @@ export const SCHEMA: Schema = {
       module: 'tests.md',
       label: 'T',
       icon: 'test',
-      // A test is a Gherkin scenario: Given, When, Then.
+      // A test is written either way: see gherkin.ts.
       scenario: true,
       attributes: {
+        // Which shape is the live one. Both are kept in the file, so switching
+        // shows the other rather than rewriting this one into it.
+        shape: { type: 'enum', values: ['text', 'gherkin'], hidden: true },
         result: {
           type: 'enum',
           values: ['unknown', 'pass', 'fail'],

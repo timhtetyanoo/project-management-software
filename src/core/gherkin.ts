@@ -49,9 +49,9 @@ export function readScenario(description: string): { scenario: Scenario | null; 
     if (word === 'given' || word === 'when' || word === 'then') into = word;
     scenario[into].push(step[2].trim());
   }
-  let prose = (head.slice(0, m.index) + head.slice(m.index + m[0].length)).replace(/\n{3,}/g, '\n\n').trim();
-  // Written before notes had a heading: prose beside a scenario was the notes.
-  if (prose && !notes) { notes = prose; prose = ''; }
+  // Prose beside a scenario is the description's other shape, kept so that
+  // switching between them loses nothing.
+  const prose = (head.slice(0, m.index) + head.slice(m.index + m[0].length)).replace(/\n{3,}/g, '\n\n').trim();
   return { scenario, prose, notes };
 }
 
@@ -72,37 +72,15 @@ export function isEmpty(s: Scenario): boolean {
 /** A description: how the thing is checked — a scenario, or prose in its
  *  place — and then the notes under their own heading. */
 export function writeScenario(title: string, scenario: Scenario | null, prose: string, notes: string): string {
-  const body = scenario && !isEmpty(scenario) ? scenarioBlock(title, scenario) : prose.trim();
-  return [body, notes.trim() ? `### ${NOTES_TITLE}\n\n${notes.trim()}` : ''].filter(Boolean).join('\n\n');
+  const block = scenario && !isEmpty(scenario) ? scenarioBlock(title, scenario) : '';
+  const notesPart = notes.trim() ? `### ${NOTES_TITLE}\n\n${notes.trim()}` : '';
+  return [prose.trim(), block, notesPart].filter(Boolean).join('\n\n');
 }
 
 /** The description with its scenario renamed to the title, as it is written. */
 export function withScenarioName(description: string, title: string): string {
   const { scenario, prose, notes } = readScenario(description);
   return scenario ? writeScenario(title, scenario, prose, notes) : description;
-}
-
-/** Steps written as plain lines rather than in a block — what a scenario
- *  turned into text leaves behind. Reads the lines at the top that start with
- *  a keyword, and gives back the rest of the prose untouched, so turning text
- *  back into a scenario finds its steps again. */
-export function readSteps(text: string): { scenario: Scenario | null; rest: string } {
-  const lines = text.split('\n');
-  const scenario: Scenario = { given: [], when: [], then: [] };
-  let into: keyof Scenario | null = null;
-  let at = 0;
-  for (; at < lines.length; at++) {
-    const line = lines[at];
-    if (!line.trim()) { if (into) continue; break; }
-    const step = STEP.exec(line);
-    if (!step) break;
-    const word = step[1].toLowerCase();
-    if (word === 'given' || word === 'when' || word === 'then') into = word;
-    if (!into) break;
-    scenario[into].push(step[2].trim());
-  }
-  const rest = lines.slice(at).join('\n').trim();
-  return { scenario: into ? scenario : null, rest };
 }
 
 /** The scenario as one line — "Given …, when …, then …" — for a table cell. */

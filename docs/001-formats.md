@@ -154,19 +154,22 @@ without a date is flagged.
 **Test** — `id`, title, `result`, `verifies`, description.
 
 How a requirement is shown to hold, written either as prose or as a Gherkin
-scenario — an inspection or a survey has no Given and When worth writing. The
-page switches between the two shapes, and keeps what is written: steps fold
-down into lines of prose, and lines that read as steps come back as steps. `result` is
+scenario — an inspection or a survey has no Given and When worth writing.
+
+A test holds **both shapes and says which one is live**, in a hidden `shape`
+field: `text` or `gherkin`. The page's switch changes only that. The other
+shape stays in the file word for word and is there again on the way back, so
+nothing is rewritten into anything else. Without the field, a test with a
+scenario is read as a scenario and anything else as text. `result` is
 `unknown` · `pass` · `fail`, the latest known outcome, recorded by hand or from
 CI — the tool never runs a test. `verifies` is the trace link to the
 requirements it covers; one or more, required.
 
-The scenario is a fenced `gherkin` block in the test's body, so it can be copied
-into a `.feature` file as it is. Its name is the test's title, rewritten on every
-save so the two never disagree. In the text shape there is no block, only the
-prose. **Notes keep a heading of their own**, `### Notes`, so changing shape
-never disturbs them; a file written before that heading existed reads the prose
-beside a scenario as its notes.
+The body holds the prose, then the scenario as a fenced `gherkin` block — so it
+can be copied into a `.feature` file as it is — then the notes under `### Notes`.
+The scenario's name is the test's title, rewritten on every save so the two never
+disagree. Each part is written back where it was and only the part being edited
+changes.
 
 ````markdown
 ```gherkin

@@ -52,6 +52,10 @@ export interface AttributeDef {
   guide?: { title: string; intro?: string; values: Record<string, { description: string; covers?: string[]; formerly?: string }> };
   /** Whether it shows as a badge on traceability cards. On unless said. */
   onCards?: boolean;
+  /** Kept in the file and read by the page, but never shown as a field or a
+   *  column: which shape a description is written in is the page's own
+   *  business, not something to fill in. */
+  hidden?: boolean;
 }
 
 /** Whether an attribute applies to items of a kind, given its `when`. */
