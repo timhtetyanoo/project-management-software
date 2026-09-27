@@ -951,6 +951,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--surface); cursor: pointer;
   transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
+/* Nothing traces to it that should: not a mistake in the file, so the card is
+   marked along its edge rather than flagged like an error. */
+.trace-card.gap { border-color: var(--bad); box-shadow: inset 3px 0 0 var(--bad); }
+.trace-card-gap {
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(var(--line), 0.08);
+  font: 400 12px var(--sans); color: var(--bad-ink);
+}
 .trace-card.lit { border-color: var(--accent); box-shadow: 0 1px 8px rgba(var(--shade), 0.08); }
 .trace-card.dim { opacity: 0.38; }
 .trace-card.focus { border-color: var(--accent); box-shadow: 0 4px 18px rgba(var(--shade), 0.12); cursor: default; }

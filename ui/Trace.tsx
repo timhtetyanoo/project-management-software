@@ -105,12 +105,15 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
     setFocusId(null);
   };
 
-  /** A card's flag: its own problems first, then a gap in coverage — nothing
-   *  traces to it from an artifact whose link says it should: a need no
-   *  requirement meets, a concern no decision addresses. */
-  const warningOf = (item: Item): string | null => {
-    const own = problems.get(item.id);
-    if (own?.length) return own[0].message;
+  /** What is wrong with the item itself — a missing field, a link pointing at
+   *  nothing. Said with the same flag as everywhere else in the app. */
+  const problemOf = (item: Item): string | null => problems.get(item.id)?.[0]?.message ?? null;
+
+  /** A gap in coverage: nothing traces to it from an artifact whose link says
+   *  something should — a need no requirement meets, a concern no decision
+   *  addresses. Not a mistake in the file, so the card is marked rather than
+   *  flagged: the edge goes red and the reason is on it. */
+  const gapOf = (item: Item): string | null => {
     const gap = coverageGaps(project, graph, item)[0];
     return gap ? `Not covered by any ${artifacts[gap].name.toLowerCase()}` : null;
   };
@@ -174,18 +177,20 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
                     <span className="n">{list.length}</span>
                   </div>
                   {list.map((item) => {
-                    const warn = warningOf(item);
+                    const problem = problemOf(item);
+                    const gap = gapOf(item);
                     const isFocus = item.id === focused;
                     return (
                       <div key={item.id}
                         ref={(el) => { if (el) cards.current.set(item.id, el); else cards.current.delete(item.id); }}
-                        className={`trace-card${isFocus ? ' focus' : ''}${!focused && chain?.has(item.id) ? ' lit' : ''}${!focused && chain && !chain.has(item.id) ? ' dim' : ''}`}
+                        title={gap ?? undefined}
+                        className={`trace-card${gap ? ' gap' : ''}${isFocus ? ' focus' : ''}${!focused && chain?.has(item.id) ? ' lit' : ''}${!focused && chain && !chain.has(item.id) ? ' dim' : ''}`}
                         onMouseEnter={focused ? undefined : () => setHover(item.id)}
                         onMouseLeave={focused ? undefined : () => setHover(null)}
                         onClick={() => { setHover(null); setFocusId(item.id); }}>
                         <div className="trace-card-head">
                           <span className="id">{item.id}</span>
-                          {warn && <span className="warn" title={warn}><Icon name="warn" size={13} /></span>}
+                          {problem && <span className="warn" title={problem}><Icon name="warn" size={13} /></span>}
                           <span className="spacer" />
                           {Object.entries(artifacts[c].attributes)
                             // What an attribute is worked out from is shown by
@@ -202,7 +207,8 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
                         {isFocus && (
                           <>
                             {summary(item) && <div className="trace-card-body">{summary(item)}</div>}
-                            {warn && <div className="trace-card-warn"><Icon name="warn" size={12} /> {warn}</div>}
+                            {problem && <div className="trace-card-warn"><Icon name="warn" size={12} /> {problem}</div>}
+                            {gap && <div className="trace-card-gap">{gap}</div>}
                             <button className="trace-open" onClick={(e) => { e.stopPropagation(); onOpen(item.id); }}>
                               Open {item.id} <Icon name="right" size={13} />
                             </button>
