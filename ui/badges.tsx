@@ -2,13 +2,15 @@
  *  so a project can add enum values without the UI needing to know them, and
  *  both themes light them the same way.
  */
+/** Tones are prefixed, so a badge's colour never picks up the styling of a
+ *  flag or anything else that happens to share the word. */
 const TONE: Record<string, string> = {
-  approved: 'good', pass: 'good', accepted: 'good', low: 'good',
-  reviewed: 'firm', proposed: 'firm',
-  deprecated: 'stale', superseded: 'stale',
-  primary: 'cool',
-  medium: 'warn',
-  fail: 'bad', rejected: 'bad', high: 'bad',
+  approved: 'tone-good', pass: 'tone-good', accepted: 'tone-good', low: 'tone-good',
+  reviewed: 'tone-firm', proposed: 'tone-firm',
+  deprecated: 'tone-stale', superseded: 'tone-stale',
+  primary: 'tone-cool',
+  medium: 'tone-warn',
+  fail: 'tone-bad', rejected: 'tone-bad', high: 'tone-bad',
 };
 
 /** Values shown as a plain coloured word rather than a filled chip — the
@@ -23,5 +25,5 @@ function label(value: string) {
 
 export function Badge({ value }: { value: string }) {
   if (LEVELS.has(value)) return <span className={`level ${value}`}>{label(value)}</span>;
-  return <span className={`badge ${TONE[value] ?? 'flat'}`}>{label(value)}</span>;
+  return <span className={`badge ${TONE[value] ?? 'tone-flat'}`}>{label(value)}</span>;
 }
