@@ -21,6 +21,7 @@ The file formats are in [`docs/001-formats.md`](docs/001-formats.md).
 npm install
 npm run dev      # UI on http://localhost:5173, API on :4321
 npm run check    # validate demo/ from the terminal
+npm run export   # write demo/ out as an xlsx workbook
 ```
 
 `npm run dev` serves the UI from a local process with real filesystem access, so
@@ -32,7 +33,8 @@ edits made in any editor show up without a refresh.
 |------|------|
 | `src/core/` | The engine. The tool's definitions, and loading, checking and writing a project against them. |
 | `src/server.ts` | Local HTTP API + change long-poll. |
-| `src/cli.ts` | `pma check <path>`. |
+| `src/cli.ts` | `pma check <path>`, `pma export <path> [file]`. |
+| `src/export.ts` | The project as an xlsx workbook, for people who will not open the tool. |
 | `ui/` | React app. Talks to the API; holds no model logic. |
 | `demo/` | A project to develop against. Test data, not a self-model. |
 | `docs/` | Design record: brainstorm, formats, terminology, and what is left for later. |
