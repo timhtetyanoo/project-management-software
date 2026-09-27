@@ -19,6 +19,9 @@
   /* Text on a filled accent. */
   --on-accent: #ffffff;
   --focus: rgba(23, 23, 25, 0.42);
+  /* The arrow a select wears, drawn rather than native so it sits clear of
+     the border. A token, so nothing has to outrank a rule to change it. */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235b5c60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
   /* What scored best, in a trade-off analysis — the same green as "accepted". */
   --good: oklch(0.55 0.12 150);
   --good-bg: oklch(0.94 0.045 150);
@@ -68,6 +71,7 @@
   --accent-ink: #f1f2f5;
   --on-accent: #17171a;
   --focus: rgba(236, 237, 240, 0.5);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a8a9b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
   --good: oklch(0.72 0.14 150);
   --good-bg: oklch(0.33 0.06 152);
   --good-ink: oklch(0.86 0.13 150);
@@ -110,6 +114,7 @@
   --accent-ink: #f1f2f5;
   --on-accent: #17171a;
   --focus: rgba(236, 237, 240, 0.5);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a8a9b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
   --good: oklch(0.72 0.14 150);
   --good-bg: oklch(0.33 0.06 152);
   --good-ink: oklch(0.86 0.13 150);
@@ -914,8 +919,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--sub);
 }
 .trace-scope select {
-  padding: 6px 10px; border: 1px solid rgba(var(--line), 0.14); border-radius: 8px;
-  background: var(--surface); color: var(--ink); font: 500 12.5px var(--sans); outline: none;
+  padding: 6px 30px 6px 10px; border: 1px solid rgba(var(--line), 0.14); border-radius: 8px;
+  background-color: var(--surface); color: var(--ink); font: 500 12.5px var(--sans); outline: none;
 }
 .trace-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
@@ -1024,7 +1029,7 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
   background: none; font: inherit; color: var(--ink); outline: none;
 }
 .tradeoff input:hover, .tradeoff select:hover { border-color: rgba(var(--line), 0.12); }
-.tradeoff input:focus, .tradeoff select:focus { border-color: var(--focus); background: var(--surface); }
+.tradeoff input:focus, .tradeoff select:focus { border-color: var(--focus); background-color: var(--surface); }
 .tradeoff .to-weight input, .tradeoff select { text-align: center; font-family: var(--mono); }
 .tradeoff select { min-width: 56px; cursor: pointer; }
 .to-option { display: flex; align-items: center; gap: 2px; min-width: 110px; }
@@ -1035,7 +1040,7 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .tradeoff .iconbtn:disabled { visibility: hidden; }
 .tradeoff th.best, .tradeoff td.to-total.best { background: var(--good-bg); }
 /* The option that scores highest on a criterion, on that criterion's row. */
-.tradeoff td.top select { background: var(--good-bg); color: var(--good-ink); font-weight: 600; }
+.tradeoff td.top select { background-color: var(--good-bg); color: var(--good-ink); font-weight: 600; }
 .tradeoff tfoot td { border-bottom: 0; padding-top: 10px; }
 .tradeoff .to-sum { font: 400 12px var(--mono); color: var(--sub); white-space: nowrap; }
 .tradeoff .to-sum.bad { color: var(--bad); }
@@ -1118,161 +1123,16 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .brand .theme { margin-left: auto; }
 
 /* The native arrow sits hard against the border, so draw our own with room
-   around it. */
-select, .field select, .views select, .palette select, .tradeoff select, .story-box select {
+   around it. Every select gets it; a rule that paints a select's background
+   sets background-color, never the shorthand, which would wipe this out. */
+select {
   appearance: none; -webkit-appearance: none;
   padding-right: 30px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235b5c60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-image: var(--chevron);
   background-repeat: no-repeat;
   background-position: right 11px center;
   background-size: 11px 11px;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a8a9b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); }
-}
-:root[data-theme="dark"] select, :root[data-theme="dark"] .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a8a9b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); }
 select:disabled { opacity: 0.6; }
 /* A score cell is narrow, so its arrow sits closer in. */
 .tradeoff select { padding-right: 18px; background-position: right 5px center; background-size: 9px 9px; }
-
-/* Prose that can name other items: read as links, written with an @ picker. */
-.richtext {
-  min-height: 4.8em; padding: 8px 11px; white-space: pre-wrap; cursor: text;
-  border: 1px solid rgba(var(--line), 0.12); border-radius: 8px; background: var(--surface);
-  font: 400 13px/1.55 var(--sans); color: var(--ink);
-}
-.richtext:hover { border-color: rgba(var(--line), 0.24); }
-.ref {
-  display: inline-flex; align-items: center; gap: 4px; vertical-align: baseline;
-  padding: 1px 6px; margin: 0 1px; border-radius: 6px; cursor: pointer;
-  background: var(--flat-bg); color: var(--ink); font: 500 12.5px var(--sans);
-}
-.ref:hover { background: var(--firm-bg); }
-.ref.gone { background: var(--bad-bg); color: var(--bad-ink); cursor: default; font-family: var(--mono); font-size: 12px; }
-.richtext-edit { position: relative; }
-.atlist {
-  position: absolute; left: 8px; right: 8px; top: calc(100% - 26px); z-index: 5;
-  background: var(--surface); border: 1px solid rgba(var(--line), 0.12); border-radius: 9px;
-  box-shadow: 0 10px 30px rgba(var(--shade), 0.16); padding: 4px; max-height: 232px; overflow-y: auto;
-}
-.atrow {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
-  border-radius: 7px; cursor: pointer; text-align: left; color: var(--sub);
-}
-.atrow.on { background: var(--accent-bg); color: var(--ink); }
-.atref { font: 400 11.5px var(--mono); color: var(--ter); flex: none; }
-.atrow.on .atref { color: var(--sub); }
-.attitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* A text box with the @ picker over it. */
-.withat { position: relative; display: flex; flex-direction: column; }
-.richtext.compact { min-height: 0; padding: 6px 9px; font-size: 12.5px; flex: 1; }
-.richtext-edit.compact { flex: 1; }
-.field .richtext-edit.compact textarea { min-height: 0; field-sizing: content; padding: 6px 9px; font-size: 12.5px; }
-.log-row .richtext, .log-row .richtext-edit { min-width: 0; }
-
-/* ── help ────────────────────────────────────────────────── */
-.help { flex: 1; overflow-y: auto; padding: 4px 26px 56px; }
-.help-head { max-width: 640px; margin-bottom: 26px; }
-.help-head h2 { margin: 0 0 8px; font: 600 20px var(--sans); letter-spacing: -0.01em; color: var(--ink); }
-.help-head p { margin: 0 0 14px; font: 400 13.5px/1.6 var(--sans); color: var(--sub); }
-.help-search { width: 100%; max-width: 340px; }
-.help-section { margin: 30px 0 12px; font: 600 15px var(--sans); color: var(--ink); }
-.help-start {
-  max-width: 720px; padding: 18px 20px; border-radius: 12px;
-  border: 1px solid rgba(var(--line), 0.1); background: var(--surface);
-}
-.help-start h3 { margin: 0 0 10px; font: 600 15px var(--sans); color: var(--ink); }
-.help ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
-.help li { font: 400 13px/1.55 var(--sans); color: var(--sub); }
-.help li strong { color: var(--ink); font-weight: 500; }
-.help-note { margin: 12px 0 0; font: 400 12.5px/1.5 var(--sans); color: var(--ter); }
-.help-start .primary { margin-top: 16px; }
-.help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
-.help-card {
-  padding: 16px 18px; border-radius: 12px;
-  border: 1px solid rgba(var(--line), 0.09); background: var(--surface);
-}
-.help-card h4 { margin: 0 0 10px; font: 600 13.5px var(--sans); color: var(--ink); }
-.help-parts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px 24px; }
-.help-parts dt { font: 600 13px var(--sans); color: var(--ink); margin-bottom: 3px; }
-.help-parts dd { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--sub); }
-.help-none { font: 400 13px var(--sans); color: var(--ter); }
-.help-card.about h4 { display: flex; align-items: center; gap: 7px; }
-.about-icon { display: flex; color: var(--sub); }
-.about-label { margin-left: auto; font: 500 10.5px var(--mono); color: var(--ter); }
-.help-card.about p { margin: 0 0 12px; font: 400 13px/1.55 var(--sans); color: var(--sub); }
-.help-card.about dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; }
-.help-card.about dt { font: 500 10.5px var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ter); padding-top: 2px; white-space: nowrap; }
-.help-card.about dd { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--sub); }
-.help-go {
-  display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; padding: 5px 10px;
-  border-radius: 7px; border: 1px solid rgba(var(--line), 0.14);
-  font: 500 12px var(--sans); color: var(--sub); cursor: pointer;
-}
-.help-go:hover { color: var(--ink); background: rgba(var(--line), 0.05); }
-.help code { font: 400 12px var(--mono); background: var(--flat-bg); padding: 1px 5px; border-radius: 5px; }
-/* Making a relation where there is nothing to draw on: what kind, and to what. */
-.relate { display: flex; gap: 8px; }
-.relate select:first-child { flex: none; width: 40%; }
-.relate select:last-child { flex: 1; min-width: 0; }
-
-/* ── jump to anything (⌘K) ───────────────────────────────── */
-.cmdk {
-  position: fixed; left: 50%; top: 14vh; transform: translateX(-50%);
-  width: 560px; max-width: 92vw; max-height: 62vh; z-index: 51;
-  display: flex; flex-direction: column; overflow: hidden;
-  background: var(--surface); border: 1px solid rgba(var(--line), 0.1); border-radius: 14px;
-  box-shadow: 0 18px 50px rgba(var(--shade), 0.22); animation: fade 0.14s ease;
-}
-.cmdk-search { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid rgba(var(--line), 0.08); color: var(--ter); }
-.cmdk-search input { flex: 1; border: 0; outline: 0; background: none; font: 400 14.5px var(--sans); color: var(--ink); }
-.cmdk-list { overflow-y: auto; padding: 6px; }
-.cmdk-row {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 10px; border-radius: 8px; text-align: left; cursor: pointer;
-}
-.cmdk-row.on { background: var(--accent-bg); }
-.cmdk-icon { display: flex; color: var(--sub); flex: none; }
-.cmdk-mark { font: 500 11.5px var(--mono); color: var(--ter); flex: none; min-width: 34px; }
-.cmdk-name { font: 400 13.5px var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 55%; }
-.cmdk-hint { font: 400 12px var(--sans); color: var(--ter); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmdk-none { padding: 14px 12px; font: 400 13px var(--sans); color: var(--ter); }
-
-/* A part of an item's page that stands apart from its fields. */
-.subsection { margin-top: 10px; padding-top: 18px; border-top: 1px solid rgba(var(--line), 0.08); }
-.subsection-head {
-  margin-bottom: 12px; font: 500 10px var(--mono); letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--ter);
-}
-/* Two shapes for one field: which one it is written in, as a switch rather
-   than a word with a box drawn round it. */
-.field > label .shape {
-  display: inline-flex; gap: 2px; margin-left: 10px; padding: 2px; vertical-align: -3px;
-  background: var(--panel); border-radius: 7px;
-}
-.shape button {
-  padding: 2px 8px; border-radius: 5px; cursor: pointer;
-  font: 400 11px var(--sans); letter-spacing: 0; text-transform: none; color: var(--sub);
-}
-.shape button:hover { color: var(--ink); }
-.shape button[aria-current="true"] {
-  background: var(--surface); color: var(--ink); font-weight: 500;
-  box-shadow: 0 1px 2px rgba(var(--shade), 0.08);
-}
-
-/* The last delete, offered back. Low and out of the way, since most of the
-   time it is not wanted — and Cmd-Z does the same thing without it. */
-.undobar {
-  position: fixed; left: 24px; bottom: 24px; z-index: 45;
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 12px 10px 16px; border-radius: 10px;
-  background: var(--ink); color: var(--surface);
-  box-shadow: 0 10px 30px rgba(var(--shade), 0.24);
-  font: 400 13px var(--sans); animation: fade 0.16s ease;
-}
-.undobar button { color: var(--surface); font: 500 13px var(--sans); cursor: pointer; }
-.undobar > button:first-of-type { padding: 3px 10px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); }
-.undobar > button:first-of-type:hover { background: rgba(255, 255, 255, 0.24); }
-.undobar .iconbtn { width: 22px; height: 22px; color: var(--surface); opacity: 0.6; }
-.undobar .iconbtn:hover { opacity: 1; background: rgba(255, 255, 255, 0.14); color: var(--surface); }
