@@ -285,7 +285,11 @@ export function App() {
 
   const workspace = payload.workspace;
   const categories = Object.values(workspace.schema.categories);
-  const category = (categoryKey && workspace.schema.categories[categoryKey]) || categories[0];
+  const fills = (key: string) => Object.values(workspace.schema.artifacts).some((t) => t.category === key);
+  // Opens on the first tab with anything in it, so a half still to be built is
+  // not what you land on.
+  const category = (categoryKey ? workspace.schema.categories[categoryKey] : undefined)
+    ?? categories.find((c) => fills(c.key)) ?? categories[0];
   const types = Object.values(workspace.schema.artifacts).filter((t) => t.category === category?.key);
   // The artifact last picked, if this tab is the one holding it: switching tabs
   // and switching back comes back to where you were rather than to the top.

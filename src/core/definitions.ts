@@ -52,18 +52,19 @@ const ISO_25010: Record<string, { description: string; covers: string[]; formerl
 };
 
 export const SCHEMA: Schema = {
-  // The two halves of running a project with a system in it: what is being
-  // built, and the building of it. Everything else hangs off one or the other.
+  // The two halves of running a project with a system in it: the building of
+  // it, and what is being built. Everything else hangs off one or the other.
+  // The project comes first: it is the one that has the product in it.
   categories: {
-    product: {
-      key: 'product',
-      name: 'Product',
-      lead: 'What is being built and why: who wants it, what it has to do, how it hangs together, and what proves it works.',
-    },
     project: {
       key: 'project',
       name: 'Project',
       lead: 'How the work is run: who is involved, what could go wrong, what there is to do and when it happens.',
+    },
+    product: {
+      key: 'product',
+      name: 'Product',
+      lead: 'What is being built and why: who wants it, what it has to do, how it hangs together, and what proves it works.',
     },
   },
 

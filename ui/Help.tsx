@@ -219,7 +219,7 @@ const HOWTOS: How[] = [
 ];
 
 const PARTS: Part[] = [
-  { name: 'Category', what: 'The two halves of a workspace: Product, what is being built, and Project, how the work is run. The tabs at the top of the sidebar switch between them, and each holds its own artifacts.' },
+  { name: 'Category', what: 'The two halves of a workspace: Project, how the work is run, and Product, what that work builds. The tabs at the top of the sidebar switch between them, and each holds its own artifacts.' },
   { name: 'Artifact', what: 'One kind of thing, one file, one page: Stakeholders, Needs, Requirements, Concerns, Decisions, Tests, Concepts.' },
   { name: 'Item', what: 'One entry in an artifact, with an id such as N-3 that never changes, even when you rename or reorder it.' },
   { name: 'Kind', what: 'Requirements come in three: functional (FR), quality (QR) and constraint (CR). The id says which, and it is fixed when you make it.' },
@@ -251,11 +251,11 @@ export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifac
       <div className="help-head">
         <h2>How to use {workspace.name ? 'this' : 'the tool'}</h2>
         <p>
-          A workspace is a folder of markdown files, in two halves: <strong>Product</strong>,
-          what is being built, and <strong>Project</strong>, how the work of building it is
-          run. The tabs at the top of the sidebar switch between them; everything below is
-          the product half. This page walks through its chain once, then answers the
-          questions that come up along the way.
+          A workspace is a folder of markdown files, in two halves: <strong>Project</strong>,
+          how the work is run, and <strong>Product</strong>, what that work builds. The tabs
+          at the top of the sidebar switch between them; everything below is the product
+          half. This page walks through its chain once, then answers the questions that
+          come up along the way.
         </p>
         <label className="search help-search">
           <Icon name="search" size={15} />

@@ -8,7 +8,7 @@ DOORS, Jama, Polarion or SysML should recognise what things are called.
 
 | Term | Meaning | Where it's from |
 |------|---------|-----------------|
-| **Category** | One of the two halves every artifact belongs to: **Product**, the system being built, and **Project**, the running of the work that builds it. One tab at the top of the sidebar. | PMBOK's product scope vs. project scope |
+| **Category** | One of the two halves every artifact belongs to: **Project**, the running of the work, and **Product**, the system it builds. One tab at the top of the sidebar. | PMBOK's project scope vs. product scope |
 | **Artifact** | A class of item, declared in the schema: Stakeholders, Needs, Concepts. One artifact is one module, and one page in the UI. | RUP/SAFe work products; Jama and Polarion would say "item type" |
 | **Item** | A single stakeholder, need, requirement, test — one entry inside an artifact. The unit of identity and linking. | Jama "items", Polarion "work items" |
 | **Module** | The `.md` file an artifact is written in, holding its items in order. | DOORS module |

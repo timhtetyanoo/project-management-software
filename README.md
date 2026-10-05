@@ -4,9 +4,9 @@ A tool for holding the reasoning layer of a project — stakeholders, needs, and
 eventually requirements and tests — as linked markdown in your own repo, with the
 links typed and checked.
 
-A **workspace** is the folder holding it all, in two halves: **Product** — what is
-being built — and **Project** — how the work of building it is run. They are the
-two tabs at the top of the sidebar; everything below today is Product.
+A **workspace** is the folder holding it all, in two halves: **Project** — how the
+work is run — and **Product** — what that work builds. They are the two tabs at the
+top of the sidebar; everything below today is Product.
 
 An **artifact** is a class of thing the workspace records: Stakeholders, Needs,
 Concepts. Each artifact is one markdown file and one page in the UI, and holds

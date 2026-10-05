@@ -462,10 +462,10 @@ is rewritten under the new one the first time anything is written to it.
 
 ## The definitions
 
-`src/core/definitions.ts` declares the two **categories** — `product`, the system
-being built, and `project`, the running of the work that builds it — then every
-artifact: which category it is under, its name, file, label, icon, attributes and
-whether it has a diagram. Then every link between artifacts, in two registries
+`src/core/definitions.ts` declares the two **categories** — `project`, the running
+of the work, and `product`, the system that work builds — then every artifact:
+which category it is under, its name, file, label, icon, attributes and whether it
+has a diagram. Then every link between artifacts, in two registries
 that are never merged:
 
 - **Trace links** join two artifacts. That is the traceability graph, and a
@@ -478,7 +478,8 @@ that are never merged:
   the **Add relation** row.
 
 A category is a tab at the top of the sidebar, holding its own artifacts and the
-traceability view of its own chain. It reaches no file: which half an artifact is
+traceability view of its own chain. They are shown in the order declared, and the
+app opens on the first one that has an artifact in it. It reaches no file: which half an artifact is
 in is the tool's, like the artifact itself, so nothing in a workspace records it
 and no module moves when one is added.
 
