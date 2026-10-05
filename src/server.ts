@@ -8,11 +8,12 @@ import {
   moveRelation, readConfig, removeLink, rememberWorkspace, renameView, restoreItem, saveView, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
 import { workbookName, workbookOf } from './export.ts';
+import { API_PORT } from './ports.ts';
 
 /** The open workspace. Mutable: the UI can switch workspaces without a restart,
  *  and the choice is remembered in app config, never inside a workspace. */
 let workspacePath = resolve(process.argv[2] ?? readConfig().current ?? './demo');
-const port = Number(process.env.PMA_PORT ?? 4321);
+const port = API_PORT;
 const uiDist = resolve('dist/ui');
 
 /** Every change under the workspace root, counted, so a page can tell whether
