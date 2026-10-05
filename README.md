@@ -4,11 +4,11 @@ A tool for holding the reasoning layer of a project — stakeholders, needs, and
 eventually requirements and tests — as linked markdown in your own repo, with the
 links typed and checked.
 
-An **artifact** is a class of thing the project records: Stakeholders, Needs,
+An **artifact** is a class of thing the workspace records: Stakeholders, Needs,
 Concepts. Each artifact is one markdown file and one tab in the UI, and holds
 **items** — a single stakeholder, a single need. The artifacts, their fields and
 how they link are the tool's, defined once in `src/core/definitions.ts`; every
-project follows that format and says only what is in it.
+workspace follows that format and says only what is in it.
 
 The rest of the vocabulary follows
 [`docs/002-terminology.md`](docs/002-terminology.md): items carry **attributes**,
@@ -31,12 +31,12 @@ edits made in any editor show up without a refresh.
 
 | Path | What |
 |------|------|
-| `src/core/` | The engine. The tool's definitions, and loading, checking and writing a project against them. |
+| `src/core/` | The engine. The tool's definitions, and loading, checking and writing a workspace against them. |
 | `src/server.ts` | Local HTTP API + change long-poll. |
 | `src/cli.ts` | `pma check <path>`, `pma export <path> [file]`. |
-| `src/export.ts` | The project as an xlsx workbook, for people who will not open the tool. |
+| `src/export.ts` | The workspace as an xlsx workbook, for people who will not open the tool. |
 | `ui/` | React app. Talks to the API; holds no model logic. |
-| `demo/` | A project to develop against. Test data, not a self-model. |
+| `demo/` | A workspace to develop against. Test data, not a self-model. |
 | `docs/` | Design record: brainstorm, formats, terminology, and what is left for later. |
 
 **The rule:** nothing in `server.ts`, `cli.ts` or `ui/` may name an artifact or know
@@ -45,7 +45,7 @@ belongs in `src/core/`.
 
 ## What works
 
-- A project is a folder with `.pma/project.yaml` — its name, nothing more. Modules
+- A workspace is a folder with `.pma/workspace.yaml` — its name, nothing more. Modules
   appear as artifacts gain items.
 - Stakeholders, Needs and Concepts, each as a sortable, filterable table; Concepts
   also as a UML-style diagram with drawing, relations, multiplicity, zoom, pan and

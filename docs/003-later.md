@@ -25,7 +25,7 @@ things to know before this is hosted anywhere:
 `.xlsx` is a zip of XML parts, so a few hundred lines covers sheets, widths,
 a header style, date formats, formulas, an internal hyperlink and AutoFilter —
 which is everything the export uses. Splitting it out behind the same
-`workbookOf(project)` would keep `src/export.ts` and its callers as they are.
+`workbookOf(workspace)` would keep `src/export.ts` and its callers as they are.
 The reason not to do it today is verification: a malformed workbook is refused
 by Excel without saying why, and `exceljs` can read back what it writes.
 

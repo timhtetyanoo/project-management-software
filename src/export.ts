@@ -2,10 +2,10 @@ import ExcelJS from 'exceljs';
 import {
   acceptsFrom, applies, attributeValue, isStandalone, plainRefs, readScenario, readTradeoff,
   round, splitSections, STEP_KEYWORDS, storyOf, summaryOf, totals, traceLayout,
-  type ArtifactDef, type Item, type Project, type Tradeoff,
+  type ArtifactDef, type Item, type Workspace, type Tradeoff,
 } from './core/index.ts';
 
-/** The project as one workbook, for the people who will not open the tool.
+/** The workspace as one workbook, for the people who will not open the tool.
  *
  *  A sheet per artifact, a row per item, ids everywhere so any sheet joins
  *  back to another. What has rows of its own gets a sheet of its own: each
@@ -49,7 +49,7 @@ function tradeoffOf(item: Item, def: ArtifactDef): Tradeoff | null {
 }
 
 /** What an item says, as one cell: references read as the titles they name. */
-function saying(item: Item, def: ArtifactDef, project: Project): string {
+function saying(item: Item, def: ArtifactDef, workspace: Workspace): string {
   if (def.scenario) {
     const { scenario, prose } = readScenario(item.description);
     const gherkin = String(item.attributes.shape ?? (scenario ? 'gherkin' : 'text')) === 'gherkin';
@@ -59,20 +59,20 @@ function saying(item: Item, def: ArtifactDef, project: Project): string {
       ? (['given', 'when', 'then'] as const).flatMap((step) => scenario[step]
         .map((line, i) => `${i === 0 ? STEP_KEYWORDS[step] : 'And'} ${line}`))
       : [];
-    return plainRefs(gherkin && steps.length > 0 ? steps.join('\n') : prose, project.items);
+    return plainRefs(gherkin && steps.length > 0 ? steps.join('\n') : prose, workspace.items);
   }
   const part = def.sections?.[0]?.part;
   const text = part ? storyOf(item.description, def, part) : summaryOf(item.description, def);
-  return plainRefs(text, project.items).trim();
+  return plainRefs(text, workspace.items).trim();
 }
 
 /** The columns an artifact's sheet has, and what each row puts in them. */
-function sheetFor(project: Project, def: ArtifactDef, taken: Set<string>, workbook: ExcelJS.Workbook): ExcelJS.Worksheet {
-  const items = project.items.filter((i) => i.artifact === def.key);
+function sheetFor(workspace: Workspace, def: ArtifactDef, taken: Set<string>, workbook: ExcelJS.Workbook): ExcelJS.Worksheet {
+  const items = workspace.items.filter((i) => i.artifact === def.key);
   const sheet = workbook.addWorksheet(sheetName(def.plural, taken));
 
   const attrs = Object.entries(def.attributes).filter(([, a]) => !a.hidden && a.type !== 'members');
-  const links = Object.values(project.schema.traceLinks).filter((l) => acceptsFrom(l, def.key));
+  const links = Object.values(workspace.schema.traceLinks).filter((l) => acceptsFrom(l, def.key));
   const derived = attrs.filter(([, a]) => a.derive).map(([name]) => name);
 
   const columns: Partial<ExcelJS.Column>[] = [
@@ -96,7 +96,7 @@ function sheetFor(project: Project, def: ArtifactDef, taken: Set<string>, workbo
       ...(def.kinds?.length ? { kind: kind?.name ?? '' } : {}),
       tag: item.tag,
       title: item.title,
-      says: saying(item, def, project),
+      says: saying(item, def, workspace),
     };
     for (const [name, a] of attrs) {
       if (!applies(a, item.kind)) continue;
@@ -158,7 +158,7 @@ function tradeoffSheet(workbook: ExcelJS.Workbook, name: string, item: Item, t: 
 }
 
 /** Every trace link as a row, so the graph can be read or pivoted. */
-function linksSheet(project: Project, workbook: ExcelJS.Workbook): void {
+function linksSheet(workspace: Workspace, workbook: ExcelJS.Workbook): void {
   const sheet = workbook.addWorksheet('Links');
   sheet.columns = [
     { header: 'From', key: 'from', width: 9 },
@@ -167,10 +167,10 @@ function linksSheet(project: Project, workbook: ExcelJS.Workbook): void {
     { header: 'To', key: 'to', width: 9 },
     { header: 'Title', key: 'toTitle', width: 34 },
   ];
-  const byId = new Map(project.items.map((i) => [i.id, i]));
-  for (const item of project.items) {
+  const byId = new Map(workspace.items.map((i) => [i.id, i]));
+  for (const item of workspace.items) {
     for (const link of item.links) {
-      const def = project.schema.traceLinks[link.role];
+      const def = workspace.schema.traceLinks[link.role];
       if (!def) continue;
       sheet.addRow({
         from: item.id, fromTitle: item.title, role: def.name,
@@ -190,8 +190,8 @@ function linksSheet(project: Project, workbook: ExcelJS.Workbook): void {
  *
  *  Columns come from the chain the definitions describe, so an artifact added
  *  there appears here without this knowing its name. */
-function traceabilitySheet(project: Project, workbook: ExcelJS.Workbook): void {
-  const schema = project.schema;
+function traceabilitySheet(workspace: Workspace, workbook: ExcelJS.Workbook): void {
+  const schema = workspace.schema;
   // Depth puts them in chain order; within a depth, what nothing traces on
   // from comes first, so a branch that ends — a test — sits beside the
   // requirement it belongs to rather than splitting one that carries on.
@@ -210,7 +210,7 @@ function traceabilitySheet(project: Project, workbook: ExcelJS.Workbook): void {
     .filter((l) => acceptsFrom(l, artifact))
     .flatMap((l) => l.to.map((to) => ({ to, link: l })));
 
-  const of = (artifact: string) => project.items.filter((i) => i.artifact === artifact);
+  const of = (artifact: string) => workspace.items.filter((i) => i.artifact === artifact);
   const sheet = workbook.addWorksheet('Traceability');
 
   const header = order.flatMap((key) => [schema.artifacts[key].name, 'Title']);
@@ -276,21 +276,21 @@ function traceabilitySheet(project: Project, workbook: ExcelJS.Workbook): void {
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: order.length * 2 } };
 }
 
-/** The whole project as a workbook, ready to write out. */
-export async function workbookOf(project: Project): Promise<Buffer> {
+/** The whole workspace as a workbook, ready to write out. */
+export async function workbookOf(workspace: Workspace): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Project Management Artifacts';
   workbook.created = new Date();
 
   const taken = new Set<string>();
-  const artifacts = Object.values(project.schema.artifacts);
-  const sheets = new Map(artifacts.map((def) => [def.key, sheetFor(project, def, taken, workbook)]));
+  const artifacts = Object.values(workspace.schema.artifacts);
+  const sheets = new Map(artifacts.map((def) => [def.key, sheetFor(workspace, def, taken, workbook)]));
 
   // A decision's row points at its analysis rather than carrying it.
   for (const def of artifacts) {
     if (!def.sections?.some((s) => s.tradeoff)) continue;
     const sheet = sheets.get(def.key)!;
-    for (const item of project.items.filter((i) => i.artifact === def.key)) {
+    for (const item of workspace.items.filter((i) => i.artifact === def.key)) {
       const t = tradeoffOf(item, def);
       if (!t) continue;
       const name = sheetName(`${item.id} trade-off`, taken);
@@ -304,14 +304,14 @@ export async function workbookOf(project: Project): Promise<Buffer> {
     }
   }
 
-  linksSheet(project, workbook);
-  traceabilitySheet(project, workbook);
+  linksSheet(workspace, workbook);
+  traceabilitySheet(workspace, workbook);
 
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-/** What the file is called: the project, as a filename. */
-export function workbookName(project: Project): string {
-  const name = project.name.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim() || 'project';
+/** What the file is called: the workspace, as a filename. */
+export function workbookName(workspace: Workspace): string {
+  const name = workspace.name.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim() || 'workspace';
   return `${name}.xlsx`;
 }

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Project } from '../src/core/types.ts';
+import type { Workspace } from '../src/core/types.ts';
 import { RefText, useAtPicker } from './atpicker.tsx';
 
 /** Prose that can name other items — `@stakeholder.skp` — written with an @
@@ -8,9 +8,9 @@ import { RefText, useAtPicker } from './atpicker.tsx';
  *  Read, the references are buttons into the items they name. Clicking the
  *  text opens it for editing, where typing `@` offers the items to name;
  *  leaving it writes, and Escape gives up on the change. */
-export function RichText({ value, project, onSave, onOpenItem, placeholder, compact, autoFocus }: {
+export function RichText({ value, workspace, onSave, onOpenItem, placeholder, compact, autoFocus }: {
   value: string;
-  project: Project;
+  workspace: Workspace;
   onSave: (text: string) => void;
   onOpenItem: (id: string) => void;
   placeholder?: string;
@@ -23,7 +23,7 @@ export function RichText({ value, project, onSave, onOpenItem, placeholder, comp
   const area = useRef<HTMLTextAreaElement>(null);
   /** Set when Escape leaves the box, so the blur behind it writes nothing. */
   const dropped = useRef(false);
-  const at = useAtPicker({ project, area, value: text, setValue: setText });
+  const at = useAtPicker({ workspace, area, value: text, setValue: setText });
 
   const open = () => { setText(value); dropped.current = false; setEditing(true); };
   const close = () => { at.forget(); setEditing(false); };
@@ -39,7 +39,7 @@ export function RichText({ value, project, onSave, onOpenItem, placeholder, comp
     return (
       <div className={`richtext${compact ? ' compact' : ''}`} onClick={open} onFocus={open}
         role="textbox" tabIndex={0} title="Click to edit">
-        {value.trim() && <RefText text={value} project={project} onOpenItem={onOpenItem} />}
+        {value.trim() && <RefText text={value} workspace={workspace} onOpenItem={onOpenItem} />}
       </div>
     );
   }

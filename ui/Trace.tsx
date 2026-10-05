@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Item, Project } from '../src/core/types.ts';
+import type { Item, Workspace } from '../src/core/types.ts';
 import { chainOf, coverageGaps, downstream, traceEdges, traceGraph, traceLayout, type TraceEdge } from '../src/core/trace.ts';
 import { APP_KEY } from '../src/core/app.ts';
 import { Icon } from './icons.tsx';
@@ -33,15 +33,15 @@ interface Path extends TraceEdge { d: string }
  *  narrow to that chain until Full view. The chain can be scoped to one item
  *  of the scope artifact — one stakeholder and all that flows from them — and
  *  columns can be hidden, in which case the lines bridge them, dotted. */
-export function Traceability({ project, onOpen }: { project: Project; onOpen: (id: string) => void }) {
-  const scopeArtifact = project.schema.traceability.scope;
-  const artifacts = project.schema.artifacts;
-  const layout = useMemo(() => traceLayout(project.schema), [project.schema]);
+export function Traceability({ workspace, onOpen }: { workspace: Workspace; onOpen: (id: string) => void }) {
+  const scopeArtifact = workspace.schema.traceability.scope;
+  const artifacts = workspace.schema.artifacts;
+  const layout = useMemo(() => traceLayout(workspace.schema), [workspace.schema]);
   const inChain = layout.flat();
-  const graph = useMemo(() => traceGraph(project), [project]);
-  const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
+  const graph = useMemo(() => traceGraph(workspace), [workspace]);
+  const problems = useMemo(() => problemsByItem(workspace.diagnostics), [workspace.diagnostics]);
   // A card prints plain text, so a reference reads as the title it names.
-  const summary = (item: Item) => plainRefs(summaryOf(item.description, artifacts[item.artifact]), project.items);
+  const summary = (item: Item) => plainRefs(summaryOf(item.description, artifacts[item.artifact]), workspace.items);
 
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const setPrefs = (next: Prefs) => { setPrefsState(next); savePrefs(next); };
@@ -51,7 +51,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
   /** Columns as drawn: hidden artifacts drop out, and a column left empty goes. */
   const columns = layout.map((col) => col.filter((a) => shown.has(a))).filter((col) => col.length > 0);
 
-  const scopeItems = project.items.filter((i) => i.artifact === scopeArtifact);
+  const scopeItems = workspace.items.filter((i) => i.artifact === scopeArtifact);
   // A remembered scope whose item has since been deleted scopes nothing.
   const scopeId = prefs.scope && graph.byId.has(prefs.scope) ? prefs.scope : null;
   const scope = scopeId ? downstream(graph, scopeId) : null;
@@ -62,7 +62,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
   const chain = focused ? chainOf(graph, focused) : hover ? chainOf(graph, hover) : null;
 
   const visible = (id: string) => (!focused || chain!.has(id)) && (!scope || scope.has(id));
-  const itemsOf = (artifact: string) => project.items.filter((i) => i.artifact === artifact && visible(i.id));
+  const itemsOf = (artifact: string) => workspace.items.filter((i) => i.artifact === artifact && visible(i.id));
 
   const edges = useMemo(() => traceEdges(graph, shown), [graph, shown]);
   const [paths, setPaths] = useState<Path[]>([]);
@@ -96,7 +96,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
     if (gridRef.current) ro.observe(gridRef.current);
     window.addEventListener('resize', measure);
     return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
-  }, [measure, focused, scopeId, shown, project]);
+  }, [measure, focused, scopeId, shown, workspace]);
 
   const toggle = (artifact: string) => {
     if (shown.has(artifact) && shown.size === 1) return; // never collapse to nothing
@@ -114,7 +114,7 @@ export function Traceability({ project, onOpen }: { project: Project; onOpen: (i
    *  addresses. Not a mistake in the file, so the card is marked rather than
    *  flagged: the edge goes red and the reason is on it. */
   const gapOf = (item: Item): string | null => {
-    const gap = coverageGaps(project, graph, item)[0];
+    const gap = coverageGaps(workspace, graph, item)[0];
     return gap ? `Not covered by any ${artifacts[gap].name.toLowerCase()}` : null;
   };
 

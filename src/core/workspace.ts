@@ -2,25 +2,25 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { check } from './check.ts';
 import { SCHEMA } from './definitions.ts';
-import { readProjectFile } from './projectfile.ts';
+import { readWorkspaceFile } from './workspacefile.ts';
 import { parseModule } from './parse.ts';
 import { readLayouts } from './layout.ts';
 import { readAllViews } from './views.ts';
-import type { Diagnostic, IncomingLink, Item, Project } from './types.ts';
+import type { Diagnostic, IncomingLink, Item, Workspace } from './types.ts';
 
-/** Load a project from a folder: read what it says about itself, parse each
+/** Load a workspace from a folder: read what it says about itself, parse each
  *  artifact's module, resolve links, compute incoming ones, and check the lot
  *  against the tool's definitions. */
-export function loadProject(path: string): Project {
+export function loadWorkspace(path: string): Workspace {
   const root = resolve(path);
-  const info = readProjectFile(root);
+  const info = readWorkspaceFile(root);
 
   const items: Item[] = [];
   const diagnostics: Diagnostic[] = [];
   const moduleOf = new Map<string, string>();
 
   for (const artifactDef of Object.values(SCHEMA.artifacts)) {
-    // No file yet means none of this artifact yet: a new project starts
+    // No file yet means none of this artifact yet: a new workspace starts
     // empty, and a module is written the first time it has something in it.
     const file = join(root, artifactDef.module);
     const parsed = parseModule(existsSync(file) ? readFileSync(file, 'utf8') : '', artifactDef);

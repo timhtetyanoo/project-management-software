@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ArtifactDef, Item, Project } from '../src/core/types.ts';
+import type { ArtifactDef, Item, Workspace } from '../src/core/types.ts';
 import { setSection, splitSections, storyOf } from '../src/core/sections.ts';
 import { readTradeoff, writeTradeoff } from '../src/core/tradeoff.ts';
 import { readLog, readLogIntro, writeLog, type LogEntry } from '../src/core/log.ts';
@@ -13,7 +13,7 @@ type Save = (patch: Record<string, unknown>) => void;
 
 /** What every part of an item's page needs to name other items. */
 export interface Prose {
-  project: Project;
+  workspace: Workspace;
   onOpenItem: (id: string) => void;
 }
 
@@ -29,7 +29,7 @@ function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFo
   const read = (text: string) => (section.tradeoff ? readTradeoff(text).prose : text);
   const [text, setText] = useState(() => read(splitSections(item.description, artifactDef)[index]));
   const area = useRef<HTMLTextAreaElement>(null);
-  const at = useAtPicker({ project: prose.project, area, value: text, setValue: setText });
+  const at = useAtPicker({ workspace: prose.workspace, area, value: text, setValue: setText });
 
   const commit = () => {
     const current = splitSections(item.description, artifactDef)[index];
@@ -89,7 +89,7 @@ export function StoryPart({ item, artifactDef, part, save, onEditing, prose }: {
         <button className={`story-text${sentence ? '' : ' empty'}`} onClick={() => setEditing(true)}>
           <span>
             {sentence
-              ? <RefText text={sentence} project={prose.project} onOpenItem={prose.onOpenItem} />
+              ? <RefText text={sentence} workspace={prose.workspace} onOpenItem={prose.onOpenItem} />
               : `No ${part.toLowerCase()} yet`}
           </span>
           <span className="story-edit"><Icon name="rename" size={14} /></span>
@@ -122,7 +122,7 @@ export function SectionField({ item, artifactDef, index, save, onOpenTradeoff, p
     <div className="field section-field">
       <label>{section.title}{section.description && <Info text={section.description} />}</label>
       <RichText value={readTradeoff(splitSections(item.description, artifactDef)[index]).prose}
-        project={prose.project} onOpenItem={prose.onOpenItem} placeholder={section.placeholder}
+        workspace={prose.workspace} onOpenItem={prose.onOpenItem} placeholder={section.placeholder}
         onSave={(text) => {
           const current = splitSections(item.description, artifactDef)[index];
           const held = readTradeoff(current);
@@ -167,7 +167,7 @@ function LogEditor({ item, artifactDef, index, save, prose }: {
             onChange={(ev) => { const next = rows.map((x, n) => (n === i ? { ...x, date: ev.target.value } : x)); setRows(next); commit(next); }} />
           {/* One line to the file, and read back with its references as
               links: Enter finishes the entry. */}
-          <RichText value={e.text} project={prose.project} onOpenItem={prose.onOpenItem}
+          <RichText value={e.text} workspace={prose.workspace} onOpenItem={prose.onOpenItem}
             placeholder="What happened" compact autoFocus={focusLast && i === rows.length - 1}
             onSave={(text) => {
               const next = rows.map((x, n) => (n === i ? { ...x, text: text.replace(/\n/g, ' ') } : x));

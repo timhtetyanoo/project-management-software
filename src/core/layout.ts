@@ -19,7 +19,7 @@ export type Layout = Record<string, NodeBox>;
 /** One layout file per artifact that has a diagram:
  *  `.pma/layouts/concept.yaml`, `.pma/layouts/component.yaml`, and so on.
  *
- *  Named for the type rather than a single `layout.yaml`, because a project will
+ *  Named for the type rather than a single `layout.yaml`, because a workspace will
  *  have more than one diagram as more types gain canvases. The directory also
  *  leaves room for several diagrams of the same type later
  *  (`.pma/layouts/concept/<name>.yaml`) without moving what is already there. */
@@ -45,7 +45,7 @@ export function readLayout(root: string, artifact: string): Layout {
     }
     return out;
   } catch {
-    // A malformed layout is not worth failing a project load over: the diagram
+    // A malformed layout is not worth failing a workspace load over: the diagram
     // falls back to an arranged grid.
     return {};
   }

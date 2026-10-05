@@ -1,8 +1,8 @@
 import type { RelationDef, Schema, TraceLinkDef } from './types.ts';
 
-/** The one format every project follows: which artifacts exist, what their
- *  items hold, and how they link. It is the tool's, not a project's — every
- *  project has these artifacts and no others, so a project's files say only
+/** The one format every workspace follows: which artifacts exist, what their
+ *  items hold, and how they link. It is the tool's, not a workspace's — every
+ *  workspace has these artifacts and no others, so a workspace's files say only
  *  what is in it.
  *
  *  Declared as data, and read that way: the checks, the files and the screens

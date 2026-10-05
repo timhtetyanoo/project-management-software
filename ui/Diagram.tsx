@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { membersOf, type Item, type ArtifactDef, type Multiplicity, type Project } from '../src/core/types.ts';
+import { membersOf, type Item, type ArtifactDef, type Multiplicity, type Workspace } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { route, type Rect } from './route.ts';
@@ -179,10 +179,10 @@ function EndLabel({ at, dir, text }: {
 }
 
 export function Diagram({
-  project, type, items: all, selected: picked, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
+  workspace, type, items: all, selected: picked, onSelect, onOpen, onOpenRelation, filter, setFilter, edit,
   remember, undo, canUndo,
 }: {
-  project: Project;
+  workspace: Workspace;
   type: ArtifactDef;
   items: Item[];
   /** Every box selected, in the order they were picked. */
@@ -214,12 +214,12 @@ export function Diagram({
   const wheelAccRef = useRef(0);
   /** Read by the memoised pointer handlers, for the same reason as the zoom. */
   const frameRef = useRef({ x: 0, y: 0 });
-  const stored = useMemo(() => project.layouts[type.key] ?? {}, [project.layouts, type.key]);
+  const stored = useMemo(() => workspace.layouts[type.key] ?? {}, [workspace.layouts, type.key]);
 
   /** Every item of the artifact and every relation among them, ignoring the
    *  search box: a view is a subset of the model, not of a search, so editing
    *  one while searching must not quietly drop whatever the search hides. */
-  const every = useMemo(() => project.items.filter((i) => i.artifact === type.key), [project.items, type.key]);
+  const every = useMemo(() => workspace.items.filter((i) => i.artifact === type.key), [workspace.items, type.key]);
 
   /** The items in the view. However it was arrived at — scoping, removing,
    *  ticking one at a time — this is what is on screen and what saving writes.
@@ -637,7 +637,7 @@ export function Diagram({
 
     const boxes = items.map((i) => { const r = rectOf(i.id); return { id: i.id, w: r.w, h: r.h }; });
     const lines = edges.map((e) => ({
-      from: e.from, to: e.to, notation: project.schema.relations[e.role]?.notation ?? 'association',
+      from: e.from, to: e.to, notation: workspace.schema.relations[e.role]?.notation ?? 'association',
     }));
     const before: Record<string, { x: number; y: number }> = {};
     let x0 = Infinity;
@@ -701,8 +701,8 @@ export function Diagram({
   // Only relations are drawable. A trace link joins two artifacts and belongs
   // to neither one's diagram, so it never appears in this palette.
   const tools = useMemo(
-    () => Object.values(project.schema.relations).filter((r) => r.on === type.key),
-    [project.schema.relations, type.key],
+    () => Object.values(workspace.schema.relations).filter((r) => r.on === type.key),
+    [workspace.schema.relations, type.key],
   );
 
   return (
@@ -740,7 +740,7 @@ export function Diagram({
             <g transform={`translate(${-frame.x}, ${-frame.y})`}>
             {edges.map((edge) => {
               const r = route(rectOf(edge.from), rectOf(edge.to));
-              const def = project.schema.relations[edge.role];
+              const def = workspace.schema.relations[edge.role];
               const style = EDGE_STYLE[def?.notation ?? 'association'] ?? {};
               const on = selectedEdge?.from === edge.from
                 && selectedEdge?.role === edge.role
@@ -805,7 +805,7 @@ export function Diagram({
                       ))}
                     </div>
                   ))}
-                {item.description && <div className="node-body">{plainRefs(item.description, project.items)}</div>}
+                {item.description && <div className="node-body">{plainRefs(item.description, workspace.items)}</div>}
 
                 {selected && tool.kind === 'select' && HANDLES.map(([name, dx, dy]) => (
                   <span key={name} className={`handle ${name}`}
@@ -865,7 +865,7 @@ export function Diagram({
             const chosen = new Set(picked);
             for (const item of every) {
               for (const link of item.links) {
-                if (project.schema.relations[link.role]?.on !== type.key) continue;
+                if (workspace.schema.relations[link.role]?.on !== type.key) continue;
                 if (chosen.has(item.id)) near.add(link.to);
                 if (chosen.has(link.to)) near.add(item.id);
               }

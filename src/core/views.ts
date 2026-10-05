@@ -9,7 +9,7 @@ import type { Schema } from './types.ts';
  *  ticking one at a time, what is kept is what was on screen. A line is drawn
  *  whenever both its ends are in the view, so relations need no list of their
  *  own. Nothing about the model: positions are the layout's, and removing an
- *  item from a view takes it out of a diagram, never the project.
+ *  item from a view takes it out of a diagram, never the workspace.
  *
  *  An entry naming something that no longer exists is skipped on display and
  *  dropped the next time the view is saved, so deleting an item does not have
@@ -20,7 +20,7 @@ export interface DiagramView {
 }
 
 /** One file per artifact that has a diagram, beside its layout. Views are a
- *  project's, not a viewer's: a way of looking at a model is worth keeping and
+ *  workspace's, not a viewer's: a way of looking at a model is worth keeping and
  *  worth sharing, unlike which column a table is sorted by. */
 export const VIEWS_DIR = join(APP_DIR, 'views');
 

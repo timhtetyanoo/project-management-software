@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Diagnostic, Item, ArtifactDef, Project } from '../src/core/types.ts';
+import type { Diagnostic, Item, ArtifactDef, Workspace } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
@@ -112,19 +112,19 @@ export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnosti
   return out;
 }
 
-export function Table({ project, type, kind, items, view, setView, onOpen }: {
-  project: Project; type?: ArtifactDef; kind?: string; items: Item[];
+export function Table({ workspace, type, kind, items, view, setView, onOpen }: {
+  workspace: Workspace; type?: ArtifactDef; kind?: string; items: Item[];
   view: View; setView: (v: View) => void;
   onOpen: (id: string) => void;
 }) {
-  const problems = useMemo(() => problemsByItem(project.diagnostics), [project.diagnostics]);
+  const problems = useMemo(() => problemsByItem(workspace.diagnostics), [workspace.diagnostics]);
   const allColumns = columnsFor(type, kind);
   // A tag column with no tags in it only squeezes the titles.
-  const tagged = project.items.some((i) => i.artifact === type?.key && i.kind === kind && i.tag);
+  const tagged = workspace.items.some((i) => i.artifact === type?.key && i.kind === kind && i.tag);
   const columns = allColumns.filter((c) => !view.hidden.includes(c.key) && (c.kind !== 'tag' || tagged));
   const grid = columns.map((c) => c.width).join(' ');
 
-  const byId = useMemo(() => new Map(project.items.map((i) => [i.id, i])), [project.items]);
+  const byId = useMemo(() => new Map(workspace.items.map((i) => [i.id, i])), [workspace.items]);
 
   /** Rows group under the target of the artifact's first single-target trace
    *  link — for needs that is the stakeholder. Grouping is a traceability
@@ -132,9 +132,9 @@ export function Table({ project, type, kind, items, view, setView, onOpen }: {
    *  Nothing here names an artifact. */
   const link = useMemo(
     () => (type && view.grouped
-      ? Object.values(project.schema.traceLinks).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null
+      ? Object.values(workspace.schema.traceLinks).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null
       : null),
-    [project.schema.traceLinks, type, view.grouped],
+    [workspace.schema.traceLinks, type, view.grouped],
   );
 
   const shown = useMemo(
@@ -200,7 +200,7 @@ export function Table({ project, type, kind, items, view, setView, onOpen }: {
               <button key={item.id} className="row" style={{ gridTemplateColumns: grid }}
                 onClick={() => onOpen(item.id)}>
                 {columns.map((column) => (
-                  <Cell key={column.key} item={item} column={column} all={project.items}
+                  <Cell key={column.key} item={item} column={column} all={workspace.items}
                     problems={problems.get(item.id)} />
                 ))}
               </button>
@@ -216,7 +216,7 @@ export function Table({ project, type, kind, items, view, setView, onOpen }: {
 function Cell({ item, column, all, problems }: {
   item: Item; column: Column; all: Item[]; problems?: Diagnostic[];
 }) {
-  // The whole project, so a reference in the text reads as the title it names.
+  // The whole workspace, so a reference in the text reads as the title it names.
   const value = valueOf(item, column, all);
   if (column.kind === 'ref') {
     return (

@@ -5,7 +5,7 @@ import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
 import { readTradeoff, tradeoffProblems } from './tradeoff.ts';
 
-/** Validate items against the project's schema. Everything here is a schema
+/** Validate items against the workspace's schema. Everything here is a schema
  *  rule — no artifact or link role is named. */
 export function check(schema: Schema, items: Item[], moduleOf: Map<string, string>): Diagnostic[] {
   const out: Diagnostic[] = [];

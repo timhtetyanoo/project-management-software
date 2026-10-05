@@ -2,22 +2,22 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
-  APP_DIR, APP_NAME, PROJECT_FILE,
-  addLink, browse, createItem, deleteItem, deleteView, forgetNode, initProject, isProject, loadProject,
+  APP_DIR, APP_NAME, WORKSPACE_FILE,
+  addLink, browse, createItem, deleteItem, deleteView, forgetNode, initWorkspace, isWorkspace, loadWorkspace,
   readLayout,
-  moveRelation, readConfig, removeLink, rememberProject, renameView, restoreItem, saveView, ProjectError, setMultiplicity, setNode, setNodes, updateItem,
+  moveRelation, readConfig, removeLink, rememberWorkspace, renameView, restoreItem, saveView, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
 import { workbookName, workbookOf } from './export.ts';
 
-/** The open project. Mutable: the UI can switch projects without a restart,
- *  and the choice is remembered in app config, never inside a project. */
-let projectPath = resolve(process.argv[2] ?? readConfig().current ?? './demo');
+/** The open workspace. Mutable: the UI can switch workspaces without a restart,
+ *  and the choice is remembered in app config, never inside a workspace. */
+let workspacePath = resolve(process.argv[2] ?? readConfig().current ?? './demo');
 const port = Number(process.env.PMA_PORT ?? 4321);
 const uiDist = resolve('dist/ui');
 
-/** Every change under the project root, counted, so a page can tell whether
+/** Every change under the workspace root, counted, so a page can tell whether
  *  it has seen the latest: a change made between its last load and its next
- *  wait for one is not lost. Switching project counts as a change. */
+ *  wait for one is not lost. Switching workspace counts as a change. */
 let version = 0;
 const waiting = new Set<() => void>();
 let watched: { path: string; close: () => void } | null = null;
@@ -27,10 +27,10 @@ function bump(): void {
   for (const notify of [...waiting]) notify();
 }
 
-function watchProject(): void {
-  if (watched?.path === projectPath) return;
+function watchWorkspace(): void {
+  if (watched?.path === workspacePath) return;
   watched?.close();
-  const path = projectPath;
+  const path = workspacePath;
   try {
     const watcher = watch(path, { recursive: true }, bump);
     watched = { path, close: () => watcher.close() };
@@ -40,32 +40,32 @@ function watchProject(): void {
   if (version > 0) bump(); else version = 1;
 }
 
-/** The project is re-read on every request rather than cached. Loading is a
+/** The workspace is re-read on every request rather than cached. Loading is a
  *  handful of files and a parse; being correct under external edits is worth
  *  more than the microseconds. */
-function projectJson() {
-  watchProject();
+function workspaceJson() {
+  watchWorkspace();
   const { recent } = readConfig();
   // Read before loading: a change during the load then counts as unseen.
   const seen = version;
   try {
-    return { ok: true as const, version: seen, project: loadProject(projectPath), path: projectPath, recent };
+    return { ok: true as const, version: seen, workspace: loadWorkspace(workspacePath), path: workspacePath, recent };
   } catch (err) {
     return {
       ok: false as const,
       version: seen,
-      error: err instanceof ProjectError ? err.message : String(err),
-      path: projectPath,
+      error: err instanceof WorkspaceError ? err.message : String(err),
+      path: workspacePath,
       recent,
     };
   }
 }
 
-/** Every file a project is made of: its modules, and everything under `.pma`.
+/** Every file a workspace is made of: its modules, and everything under `.pma`.
  *  Small enough to read whole, which is what makes undo simple — an edit is
  *  taken back by putting the files it changed back as they were, whatever the
  *  edit was. */
-function projectFiles(root: string): string[] {
+function workspaceFiles(root: string): string[] {
   const out: string[] = [];
   const walk = (dir: string, prefix: string) => {
     let entries: import('node:fs').Dirent[];
@@ -84,7 +84,7 @@ function projectFiles(root: string): string[] {
  *  — so undoing a create knows to take the file away again. */
 function snapshot(root: string): Record<string, string | null> {
   const out: Record<string, string | null> = {};
-  for (const rel of projectFiles(root)) {
+  for (const rel of workspaceFiles(root)) {
     try { out[rel] = readFileSync(join(root, rel), 'utf8'); } catch { out[rel] = null; }
   }
   return out;
@@ -101,7 +101,7 @@ function changed(before: Record<string, string | null>, after: Record<string, st
 function restoreFiles(root: string, was: Record<string, string | null>, expected: Record<string, string | null>): void {
   for (const rel of Object.keys(was)) {
     const path = join(root, rel);
-    if (!resolve(path).startsWith(resolve(root))) throw new Error(`"${rel}" is outside the project.`);
+    if (!resolve(path).startsWith(resolve(root))) throw new Error(`"${rel}" is outside the workspace.`);
     const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
     if (rel in expected && now !== (expected[rel] ?? null)) {
       throw new Error(`${rel} has changed since; undoing would overwrite it.`);
@@ -138,93 +138,93 @@ function readBody(req: import('node:http').IncomingMessage): Promise<any> {
  *  item belongs to. The id alone does not say. */
 function artifactOf(id: string): string | undefined {
   try {
-    return loadProject(projectPath).items.find((i) => i.id === id)?.artifact;
+    return loadWorkspace(workspacePath).items.find((i) => i.id === id)?.artifact;
   } catch {
     return undefined;
   }
 }
 
-/** Every edit is a whole-module rewrite, so the reply is the reloaded project
+/** Every edit is a whole-module rewrite, so the reply is the reloaded workspace
  *  rather than a patch — the UI never has to guess what changed. */
 function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown } {
   switch (body.op) {
     case 'undo': {
-      restoreFiles(projectPath, body.was ?? {}, body.expected ?? {});
+      restoreFiles(workspacePath, body.was ?? {}, body.expected ?? {});
       return {};
     }
-    case 'update': updateItem(projectPath, body.id, body.patch ?? {}); return { id: body.id };
+    case 'update': updateItem(workspacePath, body.id, body.patch ?? {}); return { id: body.id };
     case 'create': {
-      const id = createItem(projectPath, body.artifact, body.afterId, body.kind);
+      const id = createItem(workspacePath, body.artifact, body.afterId, body.kind);
       if (typeof body.x === 'number' && typeof body.y === 'number') {
-        setNode(projectPath, String(body.artifact), id, { x: body.x, y: body.y });
+        setNode(workspacePath, String(body.artifact), id, { x: body.x, y: body.y });
       }
       return { id };
     }
     case 'delete': {
       const type = artifactOf(body.id);
-      const box = type ? readLayout(projectPath, type)[body.id] : undefined;
-      const removed = deleteItem(projectPath, body.id);
-      if (type) forgetNode(projectPath, type, body.id);
+      const box = type ? readLayout(workspacePath, type)[body.id] : undefined;
+      const removed = deleteItem(workspacePath, body.id);
+      if (type) forgetNode(workspacePath, type, body.id);
       // Handed back so the caller can offer an undo without having had to
       // snapshot the item itself beforehand.
       return { removed, box };
     }
     case 'restore': {
-      restoreItem(projectPath, body.removed);
+      restoreItem(workspacePath, body.removed);
       if (body.box) {
-        setNode(projectPath, body.removed.artifactKey, body.removed.item.id, body.box);
+        setNode(workspacePath, body.removed.artifactKey, body.removed.item.id, body.box);
       }
       return { id: body.removed?.item?.id };
     }
-    case 'link': addLink(projectPath, body.from, body.role, body.to); return { id: body.from };
-    case 'unlink': removeLink(projectPath, body.from, body.role, body.to); return { id: body.from };
+    case 'link': addLink(workspacePath, body.from, body.role, body.to); return { id: body.from };
+    case 'unlink': removeLink(workspacePath, body.from, body.role, body.to); return { id: body.from };
     case 'move-relation': {
-      moveRelation(projectPath, body.was, body.now);
+      moveRelation(workspacePath, body.was, body.now);
       return { id: body.now?.from };
     }
     case 'multiplicity': {
       const end = body.end === 'source' ? 'source' : 'target';
-      setMultiplicity(projectPath, body.from, body.role, body.to, end, String(body.value ?? ''));
+      setMultiplicity(workspacePath, body.from, body.role, body.to, end, String(body.value ?? ''));
       return { id: body.from };
     }
     case 'node': {
       const type = artifactOf(body.id);
       if (!type) throw new Error(`No item with id "${body.id}".`);
-      setNode(projectPath, type, body.id, {
+      setNode(workspacePath, type, body.id, {
         x: body.x, y: body.y, w: body.w, h: body.h,
       });
       return { id: body.id };
     }
     case 'arrange': {
-      setNodes(projectPath, String(body.artifact), body.nodes ?? {});
+      setNodes(workspacePath, String(body.artifact), body.nodes ?? {});
       return {};
     }
     case 'save-view': {
-      saveView(projectPath, String(body.artifact), {
+      saveView(workspacePath, String(body.artifact), {
         name: String(body.name ?? ''),
         items: Array.isArray(body.items) ? body.items.map(String) : [],
       });
       return {};
     }
     case 'rename-view': {
-      renameView(projectPath, String(body.artifact), String(body.from ?? ''), String(body.to ?? ''));
+      renameView(workspacePath, String(body.artifact), String(body.from ?? ''), String(body.to ?? ''));
       return {};
     }
     case 'delete-view': {
-      deleteView(projectPath, String(body.artifact), String(body.name ?? ''));
+      deleteView(workspacePath, String(body.artifact), String(body.name ?? ''));
       return {};
     }
     case 'open': {
       const next = resolve(String(body.path ?? ''));
-      if (!isProject(next)) throw new Error(`${next} is not a project — it has no ${PROJECT_FILE}.`);
-      projectPath = next;
-      rememberProject(next);
+      if (!isWorkspace(next)) throw new Error(`${next} is not a workspace — it has no ${WORKSPACE_FILE}.`);
+      workspacePath = next;
+      rememberWorkspace(next);
       return {};
     }
     case 'init': {
-      const created = initProject(String(body.path ?? ''), String(body.name ?? ''));
-      projectPath = created;
-      rememberProject(created);
+      const created = initWorkspace(String(body.path ?? ''), String(body.name ?? ''));
+      workspacePath = created;
+      rememberWorkspace(created);
       return {};
     }
     default: throw new Error(`Unknown edit "${body.op}".`);
@@ -238,21 +238,21 @@ const server = createServer((req, res) => {
     void readBody(req).then(
       (body) => {
         try {
-          // Around every edit but the ones that change which project is open:
+          // Around every edit but the ones that change which workspace is open:
           // what the files held before, and what they hold now. The page keeps
           // the pair, and undoing writes the first back if the second still
           // stands.
           const switching = body.op === 'open' || body.op === 'init';
-          const before = switching ? {} : snapshot(projectPath);
+          const before = switching ? {} : snapshot(workspacePath);
           const result = applyEdit(body);
-          const after = switching ? {} : snapshot(projectPath);
+          const after = switching ? {} : snapshot(workspacePath);
           const touched = changed(before, after);
           const undo = touched.length === 0 || body.op === 'undo' ? undefined : {
             was: Object.fromEntries(touched.map((rel) => [rel, before[rel] ?? null])),
             expected: Object.fromEntries(touched.map((rel) => [rel, after[rel] ?? null])),
           };
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ...result, undo, ...projectJson() }));
+          res.end(JSON.stringify({ ...result, undo, ...workspaceJson() }));
         } catch (err) {
           res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: false, error: (err as Error).message }));
@@ -270,11 +270,11 @@ const server = createServer((req, res) => {
   if (url.pathname === '/api/export') {
     void (async () => {
       try {
-        const project = loadProject(projectPath);
-        const file = await workbookOf(project);
+        const workspace = loadWorkspace(workspacePath);
+        const file = await workbookOf(workspace);
         res.writeHead(200, {
           'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'content-disposition': `attachment; filename="${workbookName(project)}"`,
+          'content-disposition': `attachment; filename="${workbookName(workspace)}"`,
           'content-length': String(file.length),
         });
         res.end(file);
@@ -297,9 +297,9 @@ const server = createServer((req, res) => {
     return;
   }
 
-  if (url.pathname === '/api/project') {
+  if (url.pathname === '/api/workspace') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(projectJson()));
+    res.end(JSON.stringify(workspaceJson()));
     return;
   }
 
@@ -308,7 +308,7 @@ const server = createServer((req, res) => {
   // it last loaded; one it has missed — made while it was reloading — is
   // answered at once, and otherwise the reply waits for the next.
   if (url.pathname === '/api/changes') {
-    watchProject();
+    watchWorkspace();
     const since = Number(url.searchParams.get('since') ?? -1);
     if (version > since) {
       res.writeHead(200, { 'content-type': 'application/json' });
@@ -350,5 +350,5 @@ const server = createServer((req, res) => {
 });
 
 server.listen(port, () => {
-  console.log(`${APP_NAME}  ->  http://localhost:${port}   project: ${projectPath}`);
+  console.log(`${APP_NAME}  ->  http://localhost:${port}   workspace: ${workspacePath}`);
 });

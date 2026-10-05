@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { APP_KEY } from './app.ts';
 
 /** App configuration, kept in the user's config directory and never inside a
- *  project. A project folder stays portable: nothing about which projects this
+ *  workspace. A workspace folder stays portable: nothing about which workspaces this
  *  machine has opened belongs in it. */
 const CONFIG_DIR = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), APP_KEY);
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');
@@ -28,8 +28,8 @@ export function writeConfig(config: AppConfig): void {
   writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
 }
 
-/** Record a project as current, keeping the most recent ten that still exist. */
-export function rememberProject(path: string): AppConfig {
+/** Record a workspace as current, keeping the most recent ten that still exist. */
+export function rememberWorkspace(path: string): AppConfig {
   const config = readConfig();
   const recent = [path, ...config.recent.filter((p) => p !== path)]
     .filter((p) => existsSync(p))

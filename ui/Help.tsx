@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Project } from '../src/core/types.ts';
+import type { Workspace } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 
 /** The help page: a short walk through the chain for someone new, then how-tos
@@ -89,7 +89,7 @@ const START: How = {
       'Open **Tests**, press **New Test**, and under **Verifies** add that requirement. Write how it is checked in words, or press **Gherkin** for **Given** the situation, **When** something is done, **Then** what must follow.',
     'Open **Traceability**. Your stakeholder, need, requirement and test now read across the page as one chain.',
   ],
-  note: 'Everything is written to markdown files in the project folder as you go; there is nothing to save.',
+  note: 'Everything is written to markdown files in the workspace folder as you go; there is nothing to save.',
 };
 
 const HOWTOS: How[] = [
@@ -202,18 +202,18 @@ const HOWTOS: How[] = [
   {
     title: 'Give the requirements to someone who will not open this',
     steps: [
-      'Press the project card at the foot of the sidebar and choose **Export workbook**.',
+      'Press the workspace card at the foot of the sidebar and choose **Export workbook**.',
       'One xlsx file comes down: a sheet per artifact, a sheet per trade-off analysis, every link as a row, and a traceability matrix — a row per trace path, from the stakeholder to what came of their need, with the gaps shaded.',
-      'From a terminal, `npm run export` writes the same file into the project folder.',
+      'From a terminal, `npm run export` writes the same file into the workspace folder.',
     ],
     note: 'It is an export, not a round trip: editing the workbook changes nothing here.',
   },
   {
     title: 'Work on the files directly',
     steps: [
-      'Everything lives in the project folder: one markdown file per artifact, such as `requirements.md`, plus `.pma/` for the project file, diagram layouts and saved views.',
+      'Everything lives in the workspace folder: one markdown file per artifact, such as `requirements.md`, plus `.pma/` for the workspace file, diagram layouts and saved views.',
       'Edit a file in any editor and the app follows it as you save.',
-      'Run `npm run check ./your-project` to see the same problems from a terminal.',
+      'Run `npm run check ./your-workspace` to see the same problems from a terminal.',
     ],
   },
 ];
@@ -225,7 +225,7 @@ const PARTS: Part[] = [
   { name: 'Tag', what: 'Your own name for an item — letters, digits and underscores. Unique within its artifact, and how prose names it: @stakeholder.skp.' },
   { name: 'Trace link', what: 'A link between artifacts — a requirement to the needs it meets. It is what the traceability view draws, and what coverage is counted from.' },
   { name: 'Relation', what: 'A link between two concepts — is a kind of, consists of. It describes the domain and is drawn on the diagram; it is not traceability.' },
-  { name: 'View', what: 'A saved subset of a diagram. Sorting, hidden columns and the theme are remembered in your browser, never in the project.' },
+  { name: 'View', what: 'A saved subset of a diagram. Sorting, hidden columns and the theme are remembered in your browser, never in the workspace.' },
 ];
 
 /** The little markup the help text uses: **what to press** and `what to type`. */
@@ -239,7 +239,7 @@ const marked = (text: string, key: string) =>
 const matches = (how: How, needle: string) =>
   !needle || `${how.title} ${how.steps.join(' ')} ${how.note ?? ''}`.toLowerCase().includes(needle);
 
-export function Help({ project, onGo }: { project: Project; onGo: (artifact: string) => void }) {
+export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifact: string) => void }) {
   const [search, setSearch] = useState('');
   const needle = search.trim().toLowerCase();
   const hows = HOWTOS.filter((h) => matches(h, needle));
@@ -248,9 +248,9 @@ export function Help({ project, onGo }: { project: Project; onGo: (artifact: str
   return (
     <div className="help">
       <div className="help-head">
-        <h2>How to use {project.name ? 'this' : 'the tool'}</h2>
+        <h2>How to use {workspace.name ? 'this' : 'the tool'}</h2>
         <p>
-          A project is a folder of markdown files. This page walks through the chain once,
+          A workspace is a folder of markdown files. This page walks through the chain once,
           then answers the questions that come up along the way.
         </p>
         <label className="search help-search">
@@ -298,7 +298,7 @@ export function Help({ project, onGo }: { project: Project; onGo: (artifact: str
           <h3 className="help-section">The artifacts</h3>
           <div className="help-grid">
             {ABOUT.map((about) => {
-              const def = project.schema.artifacts[about.key];
+              const def = workspace.schema.artifacts[about.key];
               if (!def) return null;
               const kinds = def.kinds?.map((k) => k.label).join(' · ') ?? def.label;
               return (

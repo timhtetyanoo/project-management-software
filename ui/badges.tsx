@@ -1,5 +1,5 @@
 /** Badge colours say what a value means — good, firm, stale, cool, warn, bad —
- *  so a project can add enum values without the UI needing to know them, and
+ *  so a workspace can add enum values without the UI needing to know them, and
  *  both themes light them the same way.
  */
 /** Tones are prefixed, so a badge's colour never picks up the styling of a

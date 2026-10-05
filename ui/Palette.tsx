@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Item, Project } from '../src/core/types.ts';
+import type { Item, Workspace } from '../src/core/types.ts';
 import { summaryOf } from '../src/core/sections.ts';
 import { plainRefs } from '../src/core/refs.ts';
 import { Icon } from './icons.tsx';
@@ -39,8 +39,8 @@ function score(needle: string, id: string, name: string, extra: string): number 
 /** Jump to anything: every item by id, tag or title, and every page, from one
  *  box. Opened with ⌘K — the shortcut people already try — and worked with the
  *  keyboard alone: type, arrow, Enter. */
-export function Palette({ project, onJump, onClose }: {
-  project: Project; onJump: (jump: Jump) => void; onClose: () => void;
+export function Palette({ workspace, onJump, onClose }: {
+  workspace: Workspace; onJump: (jump: Jump) => void; onClose: () => void;
 }) {
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState(0);
@@ -56,7 +56,7 @@ export function Palette({ project, onJump, onClose }: {
   }, [onClose]);
 
   const pages: Row[] = [
-    ...Object.values(project.schema.artifacts).flatMap((def): Row[] => (
+    ...Object.values(workspace.schema.artifacts).flatMap((def): Row[] => (
       def.kinds?.length
         ? def.kinds.map((kind) => ({
           key: `go:${def.key}:${kind.key}`,
@@ -80,14 +80,14 @@ export function Palette({ project, onJump, onClose }: {
     { key: 'go:help', icon: 'book', name: 'Help', jump: { page: 'help' }, score: score(needle, '', 'Help', 'how to guide tutorial') },
   ];
 
-  const items: Row[] = project.items.map((item) => {
-    const def = project.schema.artifacts[item.artifact];
+  const items: Row[] = workspace.items.map((item) => {
+    const def = workspace.schema.artifacts[item.artifact];
     return {
       key: item.id,
       icon: def?.icon ?? 'item',
       name: item.title,
       mark: item.id,
-      hint: item.tag || plainRefs(summaryOf(item.description, def), project.items).replace(/\s+/g, ' ').trim(),
+      hint: item.tag || plainRefs(summaryOf(item.description, def), workspace.items).replace(/\s+/g, ' ').trim(),
       jump: { item },
       score: score(needle, item.id, item.title, `${item.tag} ${def?.name ?? ''} ${item.description}`),
     };

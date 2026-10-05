@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './icons.tsx';
 import { APP_DIR } from '../src/core/app.ts';
 
-interface Entry { name: string; path: string; isProject: boolean }
-interface Listing { path: string; parent: string | null; isProject: boolean; entries: Entry[] }
+interface Entry { name: string; path: string; isWorkspace: boolean }
+interface Listing { path: string; parent: string | null; isWorkspace: boolean; entries: Entry[] }
 
-/** The popover over the project card: where you are, and the two ways out. */
-export function ProjectMenu({ path, onOpen, onNew, onClose }: {
+/** The popover over the workspace card: where you are, and the two ways out. */
+export function WorkspaceMenu({ path, onOpen, onNew, onClose }: {
   path: string; onOpen: () => void; onNew: () => void; onClose: () => void;
 }) {
   useEffect(() => {
@@ -18,10 +18,10 @@ export function ProjectMenu({ path, onOpen, onNew, onClose }: {
   return (
     <>
       <div className="menu-scrim" onClick={onClose} />
-      <div className="projmenu">
+      <div className="wsmenu">
         <div className="path">{path}</div>
-        <button onClick={onOpen}><Icon name="folder" size={16} /> Open project…</button>
-        <button onClick={onNew}><Icon name="plus" size={16} /> New project…</button>
+        <button onClick={onOpen}><Icon name="folder" size={16} /> Open workspace…</button>
+        <button onClick={onNew}><Icon name="plus" size={16} /> New workspace…</button>
         {/* Made from what is on disk and handed over as a download; nothing
             comes back from it. */}
         <button onClick={() => { window.location.href = '/api/export'; onClose(); }}>
@@ -58,14 +58,14 @@ export function FolderPicker({ mode, start, onPick, onClose }: {
   }, [onClose]);
 
   const here = listing?.path ?? '';
-  const hereIsProject = listing?.isProject ?? false;
+  const hereIsWorkspace = listing?.isWorkspace ?? false;
 
   return (
     <>
       <div className="scrim" onClick={onClose} />
       <div className="modal">
         <div className="head">
-          <span className="kind">{mode === 'open' ? 'Open project' : 'New project'}</span>
+          <span className="kind">{mode === 'open' ? 'Open workspace' : 'New workspace'}</span>
           <span className="spacer" />
           <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>
         </div>
@@ -85,11 +85,11 @@ export function FolderPicker({ mode, start, onPick, onClose }: {
             {listing?.entries.length === 0 && <div className="emptystate">No folders here.</div>}
             {listing?.entries.map((entry) => (
               <button key={entry.path} className="browse-row"
-                onClick={() => (mode === 'open' && entry.isProject ? onPick(entry.path) : void load(entry.path))}
+                onClick={() => (mode === 'open' && entry.isWorkspace ? onPick(entry.path) : void load(entry.path))}
                 onDoubleClick={() => void load(entry.path)}>
-                <Icon name={entry.isProject ? 'mark' : 'folder'} size={14} />
+                <Icon name={entry.isWorkspace ? 'mark' : 'folder'} size={14} />
                 <span className="name">{entry.name}</span>
-                {entry.isProject && <span className="badge project">project</span>}
+                {entry.isWorkspace && <span className="badge workspace">workspace</span>}
               </button>
             ))}
           </div>
@@ -97,28 +97,28 @@ export function FolderPicker({ mode, start, onPick, onClose }: {
           {mode === 'open' ? (
             <div className="modal-foot">
               <span className="modal-hint">
-                {hereIsProject ? 'This folder is a project.' : 'Pick a folder marked as a project, or browse into one.'}
+                {hereIsWorkspace ? 'This folder is a workspace.' : 'Pick a folder marked as a workspace, or browse into one.'}
               </span>
-              <button className="primary" disabled={!hereIsProject} onClick={() => onPick(here)}>
+              <button className="primary" disabled={!hereIsWorkspace} onClick={() => onPick(here)}>
                 Open this folder
               </button>
             </div>
           ) : (
             <>
               <div className="modal-label">Name</div>
-              <div className="newproj">
-                <input placeholder="Project name" value={name} autoFocus
+              <div className="newws">
+                <input placeholder="Workspace name" value={name} autoFocus
                   onChange={(e) => setName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && name.trim() && !hereIsProject) onPick(here, name.trim()); }} />
-                <button className="primary" disabled={!name.trim() || hereIsProject}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && name.trim() && !hereIsWorkspace) onPick(here, name.trim()); }} />
+                <button className="primary" disabled={!name.trim() || hereIsWorkspace}
                   onClick={() => onPick(here, name.trim())}>
                   <Icon name="plus" size={15} /> Create
                 </button>
               </div>
               <div className="modal-hint">
-                {hereIsProject
-                  ? 'This folder is already a project — browse somewhere else.'
-                  : <>Creates <code>{APP_DIR}/project.yaml</code> here. Each artifact's file is written the first time it has something in it.</>}
+                {hereIsWorkspace
+                  ? 'This folder is already a workspace — browse somewhere else.'
+                  : <>Creates <code>{APP_DIR}/workspace.yaml</code> here. Each artifact's file is written the first time it has something in it.</>}
               </div>
             </>
           )}

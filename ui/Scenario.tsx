@@ -61,7 +61,7 @@ export function ScenarioField({ item, save, onEditing, prose }: {
       <div className="field">
         <label>Description{switcher}</label>
         <RichText value={held.prose}
-          project={prose.project} onOpenItem={prose.onOpenItem}
+          workspace={prose.workspace} onOpenItem={prose.onOpenItem}
           onSave={(next) => {
             const now = readScenario(item.description);
             const body = writeScenario(item.title, now.scenario, next, now.notes);
@@ -106,7 +106,7 @@ export function ScenarioField({ item, save, onEditing, prose }: {
               {STEPS.flatMap((step) => stored[step].map((line, i) => (
                 <span className="gherkin-line" key={`${step}${i}`}>
                   <span className="gherkin-kw">{i === 0 ? STEP_KEYWORDS[step] : 'And'}</span>{' '}
-                  <RefText text={line} project={prose.project} onOpenItem={prose.onOpenItem} />
+                  <RefText text={line} workspace={prose.workspace} onOpenItem={prose.onOpenItem} />
                 </span>
               )))}
             </span>
@@ -126,7 +126,7 @@ function NotesField({ item, save, prose }: { item: Item; save: Save; prose: Pros
     <div className="field">
       <label>Notes</label>
       <RichText value={readScenario(item.description).notes}
-        project={prose.project} onOpenItem={prose.onOpenItem}
+        workspace={prose.workspace} onOpenItem={prose.onOpenItem}
         onSave={(notes) => {
           const held = readScenario(item.description);
           const next = writeScenario(item.title, held.scenario, held.prose, notes);
@@ -142,7 +142,7 @@ function StepBox({ value, placeholder, autoFocus, prose, onChange, onLeave }: {
   onChange: (text: string) => void; onLeave: () => void;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
-  const at = useAtPicker({ project: prose.project, area, value, setValue: onChange });
+  const at = useAtPicker({ workspace: prose.workspace, area, value, setValue: onChange });
   return (
     <div className="withat">
       <textarea ref={area} value={value} placeholder={placeholder} autoFocus={autoFocus}

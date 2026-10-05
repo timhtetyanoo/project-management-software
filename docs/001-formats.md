@@ -11,7 +11,7 @@ machinery. One file *per artifact* deletes all of it.
 
 ```
 demo/
-  .pma/project.yaml            what the project is called
+  .pma/workspace.yaml          what the workspace is called
   .pma/layouts/  .pma/views/   how its diagrams are drawn
   stakeholders.md              one module per artifact
   needs.md
@@ -19,8 +19,8 @@ demo/
 ```
 
 **The format is the tool's.** Which artifacts exist, what their items hold and how
-they link is defined once, in `src/core/definitions.ts`, and every project follows
-it. A project's files say only what is *in* it. One markdown file — a **module** —
+they link is defined once, in `src/core/definitions.ts`, and every workspace follows
+it. A workspace's files say only what is *in* it. One markdown file — a **module** —
 per artifact, named by the tool; every **item** is a `##` section in it.
 
 ## A module
@@ -85,7 +85,7 @@ what a single-target trace link is.
 
 **Concept** — `id`, title, `attributes`, description.
 
-A term in the project's domain vocabulary. Its `attributes` are a UML class's: a
+A term in the workspace's domain vocabulary. Its `attributes` are a UML class's: a
 list of names, each with an optional type, written as a yaml map in the order
 they are listed:
 
@@ -282,7 +282,7 @@ links — an artifact's column is its distance from the scope artifact
   requirement that raises no concern is fine, so `requirements` does not cover.
 
 What is shown is remembered in the browser, like a table's sort; nothing about it
-is written to the project.
+is written to the workspace.
 
 The same goes for the theme: the sidebar's header cycles light, dark and the
 system's own, and the choice is kept in the browser.
@@ -333,7 +333,7 @@ a reference reads as the title it names, without a link.
 
 An id is allocated once and never changes — not on retitle, not on reorder, not
 when an earlier item is deleted — and a number is never reused. Delete `N-8` and
-the next need is `N-9`, because `.pma/project.yaml` remembers what has been given
+the next need is `N-9`, because `.pma/workspace.yaml` remembers what has been given
 out. `N-2` stays `N-2`, so a retitle is a one-line change to a heading and
 touches no other file.
 
@@ -434,26 +434,31 @@ A relation's own page reads from wherever it was opened. From Gate it says
 Gate**; from the diagram, the way it is stored. The source and target pickers
 below always show the stored direction, since that is what they edit.
 
-## `.pma/project.yaml`
+## `.pma/workspace.yaml`
 
-All a project says about itself:
+All a workspace says about itself:
 
 ```yaml
-format: 1
+format: 2
 name: Tuevaart Pound Lock
 numbers:
   N: 8
   FR: 5
 ```
 
-Its presence is what makes a folder a project. `format` is the version of the
-tool's format the project was written in, so a later change to the format can tell
-which projects to bring forward. `numbers` is the highest number ever given out
+Its presence is what makes a folder a workspace. `format` is the version of the
+tool's format the workspace was written in, so a later change to the format can tell
+which workspaces to bring forward. `numbers` is the highest number ever given out
 under each id label, so numbering carries on past a deletion rather than handing
-a dead item's number to a new one; it is written as items are made, and a project
-without it counts from what its files hold. A new project is this file and nothing else: each
+a dead item's number to a new one; it is written as items are made, and a workspace
+without it counts from what its files hold. A new workspace is this file and nothing else: each
 module is written the first time its artifact has something in it, and a missing
 module simply means none of that artifact yet.
+
+Format 1 called this file `.pma/project.yaml`, from when a workspace was called
+a project — the word now belongs to one of the two halves the artifacts are
+split into. A folder still holding the old name opens and reads as it did, and
+is rewritten under the new one the first time anything is written to it.
 
 ## The definitions
 
@@ -479,8 +484,8 @@ An attribute or a relation may carry a `description`: a sentence or two on what 
 means, shown behind an (i) beside it. Written only where the name does not say
 enough — which way a relation reads, what separates two enum values.
 
-(Until format 1 each project declared its own artifacts in a `.pma/schema.yaml`.
-Every project in fact wanted the same ones, and a project-level copy of the tool's
+(Until format 1 each workspace declared its own artifacts in a `.pma/schema.yaml`.
+Every workspace in fact wanted the same ones, and a workspace-level copy of the tool's
 vocabulary only let them drift apart, so the definitions moved into the tool.)
 
 ## Deliberately not doing
@@ -512,12 +517,12 @@ and a single file would have to namespace them anyway. The directory also leaves
 room for several diagrams of the same type later
 (`.pma/layouts/concept/<name>.yaml`) without moving what is already there.
 
-Kept out of the modules on purpose. Positions are **project** data — an
+Kept out of the modules on purpose. Positions are **workspace** data — an
 arrangement you made should come back, and travel with the repo — but they are
 not part of the **model**: an item means the same thing wherever it sits. Keeping
 them out of the yaml blocks also stops them becoming attributes, and so columns.
 
-An item with no entry is placed on a grid, so a project that has never been
+An item with no entry is placed on a grid, so a workspace that has never been
 arranged still opens as a readable diagram. Deleting an item forgets its
 position.
 
@@ -565,13 +570,13 @@ saved: it is everything, always.
 A view holds no positions. Move a box and every view moves with it, because where
 things sit is the layout's business and what you are looking at is this file's.
 Nor does it touch the model: taking something out of a view removes it from a
-diagram, never from the project.
+diagram, never from the workspace.
 
 An entry naming something since deleted is skipped on display and dropped the
 next time that view is saved, so deleting an item need not reach into every view
 — and undoing the delete brings it straight back into the views that had it.
 
-Project data, like the layout — a way of looking at a model is worth keeping and
+Workspace data, like the layout — a way of looking at a model is worth keeping and
 worth sharing, unlike which column a table is sorted by, which stays in the
 browser.
 

@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { loadProject, ProjectError } from './core/index.ts';
+import { loadWorkspace, WorkspaceError } from './core/index.ts';
 import { APP_KEY } from './core/app.ts';
 import { workbookName, workbookOf } from './export.ts';
 
@@ -13,33 +13,33 @@ if (command !== 'check' && command !== 'export') {
 
 if (command === 'export') {
   try {
-    const project = loadProject(path);
-    const file = into ? resolve(into) : join(resolve(path), workbookName(project));
-    writeFileSync(file, await workbookOf(project));
-    console.log(`${project.name} — ${project.items.length} items to ${relative(process.cwd(), file) || file}`);
+    const workspace = loadWorkspace(path);
+    const file = into ? resolve(into) : join(resolve(path), workbookName(workspace));
+    writeFileSync(file, await workbookOf(workspace));
+    console.log(`${workspace.name} — ${workspace.items.length} items to ${relative(process.cwd(), file) || file}`);
     process.exit(0);
   } catch (err) {
-    console.error(err instanceof ProjectError ? err.message : err);
+    console.error(err instanceof WorkspaceError ? err.message : err);
     process.exit(2);
   }
 }
 
 try {
-  const project = loadProject(path);
-  const errors = project.diagnostics.filter((d) => d.severity === 'error');
-  const warnings = project.diagnostics.filter((d) => d.severity === 'warning');
+  const workspace = loadWorkspace(path);
+  const errors = workspace.diagnostics.filter((d) => d.severity === 'error');
+  const warnings = workspace.diagnostics.filter((d) => d.severity === 'warning');
   const where = relative(process.cwd(), resolve(path)) || '.';
 
-  console.log(`${project.name} — ${project.items.length} items in ${where}`);
+  console.log(`${workspace.name} — ${workspace.items.length} items in ${where}`);
 
   for (const d of [...errors, ...warnings]) {
     const at = [d.module, d.line].filter(Boolean).join(':');
     console.log(`  ${d.severity === 'error' ? 'error' : 'warn '}  ${at ? at + '  ' : ''}${d.message}`);
   }
 
-  if (project.diagnostics.length === 0) console.log('  no problems found');
+  if (workspace.diagnostics.length === 0) console.log('  no problems found');
   process.exit(errors.length > 0 ? 1 : 0);
 } catch (err) {
-  console.error(err instanceof ProjectError ? err.message : err);
+  console.error(err instanceof WorkspaceError ? err.message : err);
   process.exit(2);
 }

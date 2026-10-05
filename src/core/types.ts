@@ -359,7 +359,7 @@ export type Severity = 'error' | 'warning';
 export interface Diagnostic {
   severity: Severity;
   message: string;
-  /** Module file the problem is in, relative to the project root. */
+  /** Module file the problem is in, relative to the workspace root. */
   module?: string;
   line?: number;
   itemId?: string;
@@ -372,9 +372,9 @@ export interface IncomingLink {
   from: string;
 }
 
-export interface Project {
+export interface Workspace {
   root: string;
-  /** From `.pma/project.yaml` — all a project says about itself. */
+  /** From `.pma/workspace.yaml` — all a workspace says about itself. */
   name: string;
   /** The tool's format, sent along so the screens read their rules from it. */
   schema: Schema;

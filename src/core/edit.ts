@@ -4,7 +4,7 @@ import { SCHEMA } from './definitions.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
-import { readProjectFile, writeProjectFile } from './projectfile.ts';
+import { readWorkspaceFile, writeWorkspaceFile } from './workspacefile.ts';
 import type { Item, Multiplicity, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
@@ -194,7 +194,7 @@ export function moveRelation(
 }
 
 /** The next number for a label: above the highest any item with it holds, and
- *  above the highest ever given out — which the project file remembers, so a
+ *  above the highest ever given out — which the workspace file remembers, so a
  *  deleted item's number is never handed to another item. */
 function nextRef(items: Item[], label: string, everGiven = 0): number {
   const here = items.filter((i) => i.id.startsWith(`${label}-`)).reduce((max, i) => Math.max(max, i.ref), 0);
@@ -213,10 +213,10 @@ export function createItem(rootPath: string, artifactKey: string, afterId?: stri
   // the item's id from the start: there is no placeholder to replace once it
   // has a title.
   const label = labelFor(artifactDef, kindDef?.key);
-  const info = readProjectFile(root);
+  const info = readWorkspaceFile(root);
   const ref = nextRef(entry.parsed.items, label, info.numbers?.[label] ?? 0);
   const id = `${label}-${ref}`;
-  writeProjectFile(root, { ...info, numbers: { ...info.numbers, [label]: ref } });
+  writeWorkspaceFile(root, { ...info, numbers: { ...info.numbers, [label]: ref } });
 
   const item: Item = {
     id, artifact: artifactKey, ...(kindDef ? { kind: kindDef.key } : {}), title: 'New item', description: '',

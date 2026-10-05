@@ -180,13 +180,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .nav button[aria-current="true"] { background: var(--panel); color: var(--ink); font-weight: 500; }
 .nav .count { margin-left: auto; font: 400 11.5px var(--mono); color: var(--faint); }
 
-.projcard {
+.wscard {
   display: flex; align-items: center; gap: 10px;
   padding: 14px 18px; border-top: 1px solid rgba(var(--line), 0.08);
 }
-.projcard .swatch { width: 22px; height: 22px; border-radius: 6px; background: var(--accent-bg); flex: none; }
-.projcard .name { font: 500 12.5px var(--sans); }
-.projcard .meta { font: 400 10.5px var(--mono); color: var(--ter); }
+.wscard .swatch { width: 22px; height: 22px; border-radius: 6px; background: var(--accent-bg); flex: none; }
+.wscard .name { font: 500 12.5px var(--sans); }
+.wscard .meta { font: 400 10.5px var(--mono); color: var(--ter); }
 
 /* ── main ────────────────────────────────────────────────── */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -363,10 +363,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 
 
-/* ── project switcher ────────────────────────────────────── */
-.projcard { width: 100%; text-align: left; cursor: pointer; }
-.projcard:hover { background: rgba(var(--line), 0.035); }
-.projcard .chev { margin-left: auto; color: var(--ter); }
+/* ── workspace switcher ────────────────────────────────────── */
+.wscard { width: 100%; text-align: left; cursor: pointer; }
+.wscard:hover { background: rgba(var(--line), 0.035); }
+.wscard .chev { margin-left: auto; color: var(--ter); }
 
 .modal {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -410,15 +410,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 400 11px var(--mono); color: var(--ter); margin-left: auto;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%;
 }
-.badge.project { background: var(--accent-bg); color: var(--accent-ink); margin-left: auto; }
+.badge.workspace { background: var(--accent-bg); color: var(--accent-ink); margin-left: auto; }
 .badge.current { background: var(--good-bg); color: var(--good-ink); }
 
-.newproj { display: flex; gap: 9px; }
-.newproj input {
+.newws { display: flex; gap: 9px; }
+.newws input {
   flex: 1; padding: 8px 11px; border: 1px solid rgba(var(--line), 0.12);
   border-radius: 8px; outline: none; background: var(--surface); font: 400 13px var(--sans);
 }
-.newproj input:focus { border-color: var(--focus); }
+.newws input:focus { border-color: var(--focus); }
 .primary:disabled { opacity: 0.35; cursor: default; }
 .modal-hint { margin-top: 8px; font: 400 11.5px var(--sans); color: var(--ter); }
 .modal-hint code { font: 400 11px var(--mono); }
@@ -427,9 +427,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--bad-bg); color: var(--bad); font: 400 12.5px var(--sans);
 }
 
-/* ── project menu popover ────────────────────────────────── */
+/* ── workspace menu popover ────────────────────────────────── */
 .menu-scrim { position: fixed; inset: 0; z-index: 30; }
-.projmenu {
+.wsmenu {
   /* Anchored to the viewport, not the sidebar: the popover renders at the app
      root so the scrim can sit above the whole window. */
   position: fixed; bottom: 68px; left: 10px; width: 215px;
@@ -437,21 +437,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border-radius: 12px; box-shadow: 0 10px 30px rgba(var(--shade), 0.14);
   padding: 6px; z-index: 31; animation: fade 0.12s ease;
 }
-.projmenu .path {
+.wsmenu .path {
   font: 400 11px/1.45 var(--mono); color: var(--ter);
   padding: 9px 10px 10px; word-break: break-all;
   border-bottom: 1px solid rgba(var(--line), 0.07); margin-bottom: 5px;
 }
-.projmenu button {
+.wsmenu button {
   display: flex; align-items: center; gap: 10px; width: 100%;
   padding: 8px 10px; border-radius: 8px;
   font: 400 13px var(--sans); color: var(--ink);
 }
-.projmenu button:hover { background: rgba(var(--line), 0.05); }
-.projmenu button svg { color: var(--sub); }
+.wsmenu button:hover { background: rgba(var(--line), 0.05); }
+.wsmenu button svg { color: var(--sub); }
 
 .sidebar { position: relative; }
-.projcard .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wscard .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .modal-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .modal-foot .modal-hint { flex: 1; margin: 0; }
@@ -903,10 +903,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ── traceability ─────────────────────────────────────────── */
 /* The artifacts list sizes to its content and the views sit right under it; the
-   empty space goes below both, above the project card. */
+   empty space goes below both, above the workspace card. */
 .nav { flex: none; }
 .nav-section { margin: 8px 10px 0; padding: 10px 0 4px; border-top: 1px solid rgba(var(--line), 0.07); }
-/* The empty space goes below the sections, above the project card. */
+/* The empty space goes below the sections, above the workspace card. */
 .nav-fill { flex: 1; }
 
 .trace { flex: 1; overflow: auto; padding: 18px 26px 48px; }

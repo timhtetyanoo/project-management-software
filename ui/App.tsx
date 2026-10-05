@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Project, TraceLinkDef } from '../src/core/types.ts';
+import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Workspace, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { Confirm } from './confirm.tsx';
@@ -8,7 +8,7 @@ import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
 import { ScenarioField } from './Scenario.tsx';
 import { RichText } from './RichText.tsx';
-import { FolderPicker, ProjectMenu } from './ProjectSwitcher.tsx';
+import { FolderPicker, WorkspaceMenu } from './WorkspaceSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
@@ -22,7 +22,7 @@ import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
-  | { ok: true; project: Project; path: string; recent: string[] }
+  | { ok: true; workspace: Workspace; path: string; recent: string[] }
   | { ok: false; error: string; path: string; recent: string[] };
 /** What it takes to put one edit back: the files as they were, and as they
  *  were left. The second is checked before writing the first, so an undo never
@@ -81,11 +81,11 @@ const sameRelation = (a: Relation, b: Relation) =>
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** An item's icon, from its artifact's definition. */
-const iconOf = (project: Project, artifact: string | undefined) =>
-  project.schema.artifacts[artifact ?? '']?.icon ?? 'item';
+const iconOf = (workspace: Workspace, artifact: string | undefined) =>
+  workspace.schema.artifacts[artifact ?? '']?.icon ?? 'item';
 
 /** How each table is being looked at — sort, hidden columns, filters — is a
- *  per-viewer convenience, not project data, so it stays in the browser and
+ *  per-viewer convenience, not workspace data, so it stays in the browser and
  *  never reaches a file. Reads and writes are guarded: storage can be blocked
  *  or cleared. */
 const VIEWS_KEY = `${APP_KEY}.views`;
@@ -116,7 +116,7 @@ function saveViews(views: Record<string, View>): void {
 }
 
 
-/** Browsing starts one level up from the open project, so its siblings show. */
+/** Browsing starts one level up from the open workspace, so its siblings show. */
 const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
 
 export function App() {
@@ -165,17 +165,17 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
 
   // Light, dark, or whatever the system says. Kept in the browser, like every
-  // other way of looking at things, and never written to the project.
+  // other way of looking at things, and never written to the workspace.
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = theme;
     try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage can be blocked */ }
   }, [theme]);
 
-  /** The change count of the project as last loaded, for the change poll. */
+  /** The change count of the workspace as last loaded, for the change poll. */
   const seen = useRef(-1);
   const reload = useCallback(async () => {
-    const body = await (await fetch('/api/project')).json();
+    const body = await (await fetch('/api/workspace')).json();
     if (typeof body.version === 'number') seen.current = body.version;
     setPayload(body);
   }, []);
@@ -200,7 +200,7 @@ export function App() {
     const body = await (await fetch('/api/edit', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(op),
     })).json();
-    if (!body.project) { setError(body.error ?? 'Edit failed.'); return; }
+    if (!body.workspace) { setError(body.error ?? 'Edit failed.'); return; }
     setError(null);
     if (body.undo) {
       const step: Step = { label: label ?? WORD[op.op] ?? 'edit', undo: body.undo as Undoable };
@@ -268,9 +268,9 @@ export function App() {
     return (
       <>
         <div className="fatal">
-          <h2>Could not load the project</h2>
+          <h2>Could not load the workspace</h2>
           <pre>{payload.error}</pre>
-          <button className="primary" onClick={() => setPicker('open')}>Open another project</button>
+          <button className="primary" onClick={() => setPicker('open')}>Open another workspace</button>
         </div>
         {picker === 'open' && (
           <FolderPicker mode="open" start={parentOf(payload.path)}
@@ -281,30 +281,30 @@ export function App() {
     );
   }
 
-  const project = payload.project;
-  const types = Object.values(project.schema.artifacts);
-  const type = (artifactKey && project.schema.artifacts[artifactKey]) || types[0];
-  const chain = chainArtifacts(project.schema);
+  const workspace = payload.workspace;
+  const types = Object.values(workspace.schema.artifacts);
+  const type = (artifactKey && workspace.schema.artifacts[artifactKey]) || types[0];
+  const chain = chainArtifacts(workspace.schema);
   const artifactGroups = [types.filter((t) => chain.has(t.key)), types.filter((t) => !chain.has(t.key))]
     .filter((g) => g.length > 0);
   const kind = type?.kinds?.find((k) => k.key === kindKey) ?? type?.kinds?.[0];
-  const all = project.items.filter((i) => i.artifact === type?.key && (!kind || i.kind === kind.key));
+  const all = workspace.items.filter((i) => i.artifact === type?.key && (!kind || i.kind === kind.key));
   const needle = search.trim().toLowerCase();
   const items = needle
     ? all.filter((i) => `${i.id} ${i.tag} ${i.title} ${i.description}`.toLowerCase().includes(needle))
     : all;
-  const open = project.items.find((i) => i.id === openId) ?? null;
+  const open = workspace.items.find((i) => i.id === openId) ?? null;
 
   // Problems are shown where they are: Checks lists the ones on this page, the
   // sidebar marks the tables that have any, and the row itself carries a flag.
   // Nothing counts them in the topbar — three sayings of one thing is two too
   // many. Traceability, across all, lists them all.
-  const byItem = new Map(project.items.map((i) => [i.id, i]));
+  const byItem = new Map(workspace.items.map((i) => [i.id, i]));
   const onPage = (i: Item) => i.artifact === type?.key && (!kind || i.kind === kind.key);
-  const pageDiagnostics = page === 'trace' ? project.diagnostics
-    : project.diagnostics.filter((d) => !d.itemId || (byItem.has(d.itemId) && onPage(byItem.get(d.itemId)!)));
+  const pageDiagnostics = page === 'trace' ? workspace.diagnostics
+    : workspace.diagnostics.filter((d) => !d.itemId || (byItem.has(d.itemId) && onPage(byItem.get(d.itemId)!)));
   const flagged = (inTable: (i: Item) => boolean) =>
-    project.diagnostics.some((d) => d.severity === 'error' && d.itemId && byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!));
+    workspace.diagnostics.some((d) => d.severity === 'error' && d.itemId && byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!));
   const flag = <span className="nav-warn" title="Has errors"><Icon name="warn" size={12} /></span>;
 
   // Each kind is its own table, so remembers its own sort and columns.
@@ -341,7 +341,7 @@ export function App() {
                     <Icon name={t.icon} size={16} />
                     {t.plural}
                     {flagged((i) => i.artifact === t.key) && flag}
-                    <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
+                    <span className="count">{workspace.items.filter((i) => i.artifact === t.key).length}</span>
                   </div>
                   {t.kinds.map((k) => (
                     <button key={k.key} className="nav-child"
@@ -350,7 +350,7 @@ export function App() {
                       <span className="nav-label">{k.label}</span>
                       {k.short}
                       {flagged((i) => i.artifact === t.key && i.kind === k.key) && flag}
-                      <span className="count">{project.items.filter((i) => i.artifact === t.key && i.kind === k.key).length}</span>
+                      <span className="count">{workspace.items.filter((i) => i.artifact === t.key && i.kind === k.key).length}</span>
                     </button>
                   ))}
                 </Fragment>
@@ -360,7 +360,7 @@ export function App() {
                   <Icon name={t.icon} size={16} />
                   {t.plural}
                   {flagged((i) => i.artifact === t.key) && flag}
-                  <span className="count">{project.items.filter((i) => i.artifact === t.key).length}</span>
+                  <span className="count">{workspace.items.filter((i) => i.artifact === t.key).length}</span>
                 </button>
               ))}
             </nav>
@@ -381,10 +381,10 @@ export function App() {
           </button>
         </nav>
         <span className="nav-fill" />
-        <button className="projcard" onClick={() => setPicker('menu')} title={payload.path}>
+        <button className="wscard" onClick={() => setPicker('menu')} title={payload.path}>
           <span className="swatch" />
           <span style={{ minWidth: 0 }}>
-            <div className="name">{project.name}</div>
+            <div className="name">{workspace.name}</div>
             <div className="meta">local files</div>
           </span>
           <span className="chev"><Icon name="swap" size={15} /></span>
@@ -397,7 +397,7 @@ export function App() {
             <header className="topbar">
               <h1>Help</h1>
             </header>
-            <Help project={project} onGo={(artifact) => { setTypeKey(artifact); setPage('artifact'); }} />
+            <Help workspace={workspace} onGo={(artifact) => { setTypeKey(artifact); setPage('artifact'); }} />
           </>
         ) : page === 'trace' ? (
           <>
@@ -406,7 +406,7 @@ export function App() {
               <span className="spacer" />
               {error && <span className="pill bad">{error}</span>}
             </header>
-            <Traceability project={project} onOpen={(id) => goFresh({ item: id })} />
+            <Traceability workspace={workspace} onOpen={(id) => goFresh({ item: id })} />
           </>
         ) : (<>
         <header className="topbar">
@@ -432,8 +432,8 @@ export function App() {
           {/* A diagram makes items with the palette's own tool, so the topbar
               is free for the views the palette's filter feeds. */}
           {view.mode === 'diagram' && type?.diagram ? (
-            <Views artifact={type} saved={project.views[type.key] ?? []}
-              project={project} all={all}
+            <Views artifact={type} saved={workspace.views[type.key] ?? []}
+              workspace={workspace} all={all}
               filter={filter} setFilter={setFilter} edit={edit} />
           ) : (
             <button className="primary"
@@ -444,12 +444,12 @@ export function App() {
         </header>
 
         {view.mode === 'diagram' && type?.diagram ? (
-          <Diagram project={project} type={type} items={items}
+          <Diagram workspace={workspace} type={type} items={items}
             selected={onCanvas} onSelect={setOnCanvas} onOpen={(id) => goFresh({ item: id })}
             onOpenRelation={(rel) => goFresh({ rel })} filter={filter} setFilter={setFilter} edit={edit}
             remember={rememberFilter} undo={() => void undo()} canUndo={steps.length > 0} />
         ) : (
-          <Table project={project} type={type} kind={kind?.key} items={items}
+          <Table workspace={workspace} type={type} kind={kind?.key} items={items}
             view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />
         )}
         </>)}
@@ -459,18 +459,18 @@ export function App() {
 
       {openRel ? (
         <RelationDrawer key={`${openRel.from}/${openRel.role}/${openRel.to}`}
-          relation={openRel} project={project} edit={edit}
+          relation={openRel} workspace={workspace} edit={edit}
           onRetarget={(rel) => setTrail((was) => [...was.slice(0, -1), { rel }])}
           onOpenItem={(id) => goTo({ item: id })}
           onBack={canGoBack ? goBack : undefined}
           onClose={() => setTrail([])} />
-      ) : open && tradeoffOpen && project.schema.artifacts[open.artifact] ? (
-        <TradeoffDrawer key={`${open.id}/tradeoff`} item={open} artifactDef={project.schema.artifacts[open.artifact]}
+      ) : open && tradeoffOpen && workspace.schema.artifacts[open.artifact] ? (
+        <TradeoffDrawer key={`${open.id}/tradeoff`} item={open} artifactDef={workspace.schema.artifacts[open.artifact]}
           save={(patch) => void edit({ op: 'update', id: open.id, patch })}
           onBack={goBack}
           onClose={() => setTrail([])} />
       ) : open ? (
-        <Drawer key={open.id} item={open} project={project} edit={edit}
+        <Drawer key={open.id} item={open} workspace={workspace} edit={edit}
           canRelate={!(view.mode === 'diagram' && type?.diagram && type.key === open.artifact)}
           onOpenRelation={(rel) => goTo({ rel })} onOpenTradeoff={() => goTo({ tradeoff: open.id })}
           onOpenItem={(id) => goTo({ item: id })}
@@ -489,7 +489,7 @@ export function App() {
       )}
 
       {jumping && (
-        <Palette project={project} onClose={() => setJumping(false)}
+        <Palette workspace={workspace} onClose={() => setJumping(false)}
           onJump={(jump) => {
             if ('item' in jump) { setTrail([{ item: jump.item.id }]); return; }
             setTrail([]);
@@ -502,7 +502,7 @@ export function App() {
       )}
 
       {picker === 'menu' && (
-        <ProjectMenu path={payload.path}
+        <WorkspaceMenu path={payload.path}
           onOpen={() => setPicker('open')}
           onNew={() => setPicker('new')}
           onClose={() => setPicker(null)} />
@@ -585,10 +585,10 @@ function MembersEditor({ value, onCommit }: { value: Member[]; onCommit: (list: 
 /** Saving, switching and deleting the diagram's views. In the topbar, where
  *  the New button would be in a list: on a canvas you make items by drawing
  *  them, so that button has nothing to do here. */
-function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
+function Views({ artifact, saved, workspace, all, filter, setFilter, edit }: {
   artifact: ArtifactDef;
   saved: DiagramViewRef[];
-  project: Project;
+  workspace: Workspace;
   /** Every item of the artifact, unfiltered — what a view is a subset of. */
   all: Item[];
   filter: DiagramFilter;
@@ -698,8 +698,8 @@ function Views({ artifact, saved, project, all, filter, setFilter, edit }: {
   );
 }
 
-function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenItem, canRelate, onBack, onClose }: {
-  item: Item; project: Project; edit: (op: EditOp) => Promise<unknown>;
+function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenItem, canRelate, onBack, onClose }: {
+  item: Item; workspace: Workspace; edit: (op: EditOp) => Promise<unknown>;
   onOpenRelation: (rel: OpenRelation) => void;
   onOpenTradeoff: () => void;
   /** Open another item, followed from a link on this one. */
@@ -710,8 +710,8 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   onBack?: () => void;
   onClose: () => void;
 }) {
-  const artifactDef = project.schema.artifacts[item.artifact];
-  const problems = problemsByItem(project.diagnostics).get(item.id) ?? [];
+  const artifactDef = workspace.schema.artifacts[item.artifact];
+  const problems = problemsByItem(workspace.diagnostics).get(item.id) ?? [];
   const [title, setTitle] = useState(item.title);
   const [tag, setTag] = useState(item.tag);
   const [tagIssue, setTagIssue] = useState<string | null>(null);
@@ -745,21 +745,21 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   // belongs with — one target, so it is a field like any other. A relation is a
   // statement about this artifact's own model, and there may be many, so each
   // gets a row of its own and a page behind it.
-  const traceLinks = Object.values(project.schema.traceLinks)
+  const traceLinks = Object.values(workspace.schema.traceLinks)
     .filter((l) => acceptsFrom(l, item.artifact) && !isStandalone(artifactDef, item.kind));
-  const relations = Object.values(project.schema.relations).filter((r) => r.on === item.artifact);
+  const relations = Object.values(workspace.schema.relations).filter((r) => r.on === item.artifact);
   /** Which relation the Add row is set to, and what it could point at: any
    *  other item of this artifact not already related that way. */
   const [relating, setRelating] = useState('');
   const relatingRole = relating || relations[0]?.key;
-  const relatable = project.items.filter((c) => c.artifact === item.artifact && c.id !== item.id
+  const relatable = workspace.items.filter((c) => c.artifact === item.artifact && c.id !== item.id
     && !item.links.some((l) => l.role === relatingRole && l.to === c.id));
 
   /** Computed on load: every link that points *at* this item. */
-  const incoming = project.incoming[item.id] ?? [];
+  const incoming = workspace.incoming[item.id] ?? [];
 
   /** What every part of the page needs to name other items in its prose. */
-  const prose = { project, onOpenItem };
+  const prose = { workspace, onOpenItem };
 
   /** One attribute's field, by its type. */
   const attrField = (name: string, def: AttributeDef) => {
@@ -806,7 +806,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   const pageEntry = (entry: string) => {
     const attr = artifactDef?.attributes[entry];
     if (attr) return attrField(entry, attr);
-    const trace = project.schema.traceLinks[entry];
+    const trace = workspace.schema.traceLinks[entry];
     if (trace && acceptsFrom(trace, item.artifact) && !isStandalone(artifactDef, item.kind)) return traceField(trace);
     const sections = artifactDef?.sections ?? [];
     if (artifactDef && sections.some((x) => x.part === entry)) {
@@ -824,11 +824,11 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
   /** One trace link's editor. */
   const traceField = (trace: TraceLinkDef) => {
     const mine = yamlLinks.filter((l) => l.role === trace.key);
-    const candidates = project.items.filter((c) => acceptsTo(trace, c.artifact));
+    const candidates = workspace.items.filter((c) => acceptsTo(trace, c.artifact));
     if (trace.cardinality === 'one') {
       // One target: a plain field, the same as any other field on the item,
       // with a way through to the item it names.
-      const to = mine[0] && project.items.find((c) => c.id === mine[0].to);
+      const to = mine[0] && workspace.items.find((c) => c.id === mine[0].to);
       return (
         <div className="field" key={trace.key}>
           <FieldLabel missing={trace.required && !mine[0]}>{trace.name}</FieldLabel>
@@ -861,14 +861,14 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
         {mine.length > 0 && (
           <div className="rel-list">
             {mine.map((l) => {
-              const target = project.items.find((c) => c.id === l.to);
+              const target = workspace.items.find((c) => c.id === l.to);
               return (
                 <div className="rel-row linked" key={l.to}>
                   <button className="rel-open" disabled={!target}
                     title={target ? `Open ${target.id}` : undefined}
                     onClick={() => target && onOpenItem(target.id)}>
                     <span className="rel-mark">
-                      <Icon name={iconOf(project, target?.artifact)} size={16} />
+                      <Icon name={iconOf(workspace, target?.artifact)} size={16} />
                     </span>
                     <span className="rel-num">{target?.id ?? '—'}</span>
                     <span className="rel-title">{target?.title ?? l.to}</span>
@@ -888,7 +888,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
             op: 'link', from: item.id, role: trace.key, to: e.target.value,
           })}>
           <option value="">
-            {open.length === 0 ? 'Nothing left to add' : `Add ${(project.schema.artifacts[trace.to[0]]?.name ?? trace.name).toLowerCase()}…`}
+            {open.length === 0 ? 'Nothing left to add' : `Add ${(workspace.schema.artifacts[trace.to[0]]?.name ?? trace.name).toLowerCase()}…`}
           </option>
           {open.map((c) => <option key={c.id} value={c.id}>{c.id} — {c.title}</option>)}
         </select>
@@ -904,7 +904,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           {onBack && (
             <button className="iconbtn" title="Back" onClick={onBack}><Icon name="left" size={15} /></button>
           )}
-          <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(project, item.artifact)} size={16} /></span>
+          <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(workspace, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>
           <span className="sep" />
           <span className="kind">{kindDef?.name ?? artifactDef?.name ?? item.artifact}</span>
@@ -935,7 +935,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
                 if (next === item.tag) return;
                 // Checked here as well as on save, so a clash is said beside
                 // the field rather than as an error at the top of the page.
-                const problem = tagProblem(next, item, project.items);
+                const problem = tagProblem(next, item, workspace.items);
                 if (problem) setTagIssue(problem); else save({ tag: next });
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
@@ -984,7 +984,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
           </>) : (
             <div className="field">
               <label>Description</label>
-              <RichText value={description} project={project}
+              <RichText value={description} workspace={workspace}
                 onSave={(text) => { setDescription(text); save({ description: text }); }}
                 onOpenItem={onOpenItem} />
             </div>
@@ -1014,7 +1014,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
                 <div className="rel-list">
                   {ends.map((e) => (
                     <RelationRow key={`${e.from}:${e.to}`} notation={relation.notation}
-                      target={project.items.find((c) => c.id === e.id)} fallback={e.id}
+                      target={workspace.items.find((c) => c.id === e.id)} fallback={e.id}
                       onClick={() => onOpenRelation({ from: e.from, role: relation.key, to: e.to, viewpoint: item.id })} />
                   ))}
                 </div>
@@ -1097,7 +1097,7 @@ function Drawer({ item, project, edit, onOpenRelation, onOpenTradeoff, onOpenIte
 
 
       {confirming && (() => {
-        const pointing = project.items.filter((i) => i.links.some((l) => l.where === 'yaml' && l.to === item.id));
+        const pointing = workspace.items.filter((i) => i.links.some((l) => l.where === 'yaml' && l.to === item.id));
         const ids = pointing.map((i) => i.id);
         const list = ids.length > 1 ? `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}` : ids[0];
         const also = ids.length === 0 ? ' This can be undone.'
@@ -1167,19 +1167,19 @@ function Mult({ end, relation, link, disabled, edit }: {
 /** The detail view for a single relation. A relation has no record of its own —
  *  it is a role between two items — so everything here reads from the ends and
  *  the schema, and every edit is an unlink and a link. */
-function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBack, onClose }: {
+function RelationDrawer({ relation, workspace, edit, onRetarget, onOpenItem, onBack, onClose }: {
   relation: OpenRelation;
-  project: Project;
+  workspace: Workspace;
   edit: (op: EditOp) => Promise<unknown>;
   onRetarget: (rel: OpenRelation) => void;
   onOpenItem: (id: string) => void;
   onBack?: () => void;
   onClose: () => void;
 }) {
-  const byId = (id: string) => project.items.find((i) => i.id === id);
+  const byId = (id: string) => workspace.items.find((i) => i.id === id);
   const from = byId(relation.from);
   const to = byId(relation.to);
-  const def: RelationDef | undefined = project.schema.relations[relation.role];
+  const def: RelationDef | undefined = workspace.schema.relations[relation.role];
 
   const gone = !from || !to || !def;
 
@@ -1208,7 +1208,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
 
   /** The other kinds of relation this artifact's model offers. A relation never
    *  leaves its artifact, so this is every relation declared on it. */
-  const kinds = Object.values(project.schema.relations).filter((r) => from && r.on === from.artifact);
+  const kinds = Object.values(workspace.schema.relations).filter((r) => from && r.on === from.artifact);
 
   /** Every change is a move: drop the old relation, make the new one. Order
    *  matters — unlinking first keeps a cardinality-one role from briefly
@@ -1224,7 +1224,7 @@ function RelationDrawer({ relation, project, edit, onRetarget, onOpenItem, onBac
 
   /** Either end may be any item of the artifact the relation is on, except
    *  the one at the other end — nothing relates to itself. */
-  const ends = def ? project.items.filter((c) => c.artifact === def.on) : [];
+  const ends = def ? workspace.items.filter((c) => c.artifact === def.on) : [];
   const sources = ends.filter((c) => c.id !== relation.to);
   const targets = ends.filter((c) => c.id !== relation.from);
 

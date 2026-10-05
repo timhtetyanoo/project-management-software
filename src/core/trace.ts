@@ -1,4 +1,4 @@
-import type { Item, Project, Schema } from './types.ts';
+import type { Item, Workspace, Schema } from './types.ts';
 import { isStandalone } from './types.ts';
 
 // ---------------------------------------------------------------------------
@@ -19,18 +19,18 @@ export interface TraceGraph {
   byId: Map<string, Item>;
 }
 
-export function traceGraph(project: Project): TraceGraph {
+export function traceGraph(workspace: Workspace): TraceGraph {
   const up = new Map<string, string[]>();
   const down = new Map<string, string[]>();
-  const byId = new Map(project.items.map((i) => [i.id, i]));
+  const byId = new Map(workspace.items.map((i) => [i.id, i]));
   const add = (map: Map<string, string[]>, from: string, to: string) => {
     const list = map.get(from) ?? [];
     if (!list.includes(to)) list.push(to);
     map.set(from, list);
   };
-  for (const item of project.items) {
+  for (const item of workspace.items) {
     for (const link of item.links) {
-      if (!project.schema.traceLinks[link.role] || !byId.has(link.to)) continue;
+      if (!workspace.schema.traceLinks[link.role] || !byId.has(link.to)) continue;
       add(up, item.id, link.to);
       add(down, link.to, item.id);
     }
@@ -131,11 +131,11 @@ export function chainArtifacts(schema: Schema): Set<string> {
 /** What an item is missing from below: each artifact whose trace link to this
  *  item's artifact `covers`, and of which nothing traces to it — a need no
  *  requirement meets, a concern no decision addresses. */
-export function coverageGaps(project: Project, g: TraceGraph, item: Item): string[] {
+export function coverageGaps(workspace: Workspace, g: TraceGraph, item: Item): string[] {
   const gaps: string[] = [];
   // Nothing is asked to cover what stands alone.
-  if (isStandalone(project.schema.artifacts[item.artifact], item.kind)) return gaps;
-  for (const link of Object.values(project.schema.traceLinks)) {
+  if (isStandalone(workspace.schema.artifacts[item.artifact], item.kind)) return gaps;
+  for (const link of Object.values(workspace.schema.traceLinks)) {
     if (!link.covers || !link.to.includes(item.artifact)) continue;
     for (const from of link.from) {
       const covered = (g.down.get(item.id) ?? []).some((d) => g.byId.get(d)?.artifact === from);
