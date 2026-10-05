@@ -69,6 +69,58 @@ export const SCHEMA: Schema = {
   },
 
   artifacts: {
+    // ── Project ──────────────────────────────────────────────
+    // Declared, and no more than declared. Each one is a page and a module of
+    // its own; what goes inside is still to be designed, and is not assumed to
+    // look like the product half. Nothing here traces anywhere yet: the product
+    // artifacts form one chain because each really does come from the last,
+    // which is not true of a risk and an activity.
+    party: {
+      key: 'party',
+      // Stored as parties — named people and organisations, as against the
+      // classes of interest the product half calls stakeholders — and shown
+      // with the familiar word beside it, since a stakeholder register is what
+      // a reader is looking for.
+      name: 'Party',
+      plural: 'Parties (Stakeholders)',
+      category: 'project',
+      module: 'parties.md',
+      label: 'P',
+      icon: 'party',
+      attributes: {},
+    },
+    risk: {
+      key: 'risk',
+      name: 'Risk',
+      plural: 'Risks',
+      category: 'project',
+      module: 'risks.md',
+      label: 'R',
+      icon: 'risk',
+      attributes: {},
+    },
+    activity: {
+      key: 'activity',
+      name: 'Activity',
+      plural: 'Activities',
+      category: 'project',
+      module: 'activities.md',
+      label: 'A',
+      icon: 'activity',
+      attributes: {},
+    },
+    deliverable: {
+      key: 'deliverable',
+      name: 'Deliverable',
+      plural: 'Deliverables',
+      category: 'project',
+      module: 'deliverables.md',
+      label: 'D',
+      icon: 'deliverable',
+      attributes: {},
+    },
+
+    // ── Product ──────────────────────────────────────────────
     stakeholder: {
       key: 'stakeholder',
       name: 'Stakeholder',

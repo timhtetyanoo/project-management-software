@@ -479,7 +479,18 @@ that are never merged:
 
 A category is a tab at the top of the sidebar, holding its own artifacts and the
 traceability view of its own chain. They are shown in the order declared, and the
-app opens on the first one that has an artifact in it. It reaches no file: which half an artifact is
+app opens on the first one that has an artifact in it.
+
+The project half holds four artifacts — Parties (Stakeholders), Risks, Activities
+and Deliverables — **declared and nothing more**: a name, a module, a label, an
+icon, and no attributes. What each holds, and what its page looks like, is still
+to be designed, and is not assumed to follow the product half. The product
+artifacts form one chain because each really does come from the last; a risk and
+an activity do not stand in that relation, so no trace link joins any of these
+yet, and a page there may want more than a list of items — a stakeholder map, a
+communication plan, a timeline — which the format does not yet have a way to say.
+Until then each is an ordinary module: its items as `##` sections, written the
+first time there is one. It reaches no file: which half an artifact is
 in is the tool's, like the artifact itself, so nothing in a workspace records it
 and no module moves when one is added.
 

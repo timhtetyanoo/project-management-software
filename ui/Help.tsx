@@ -80,6 +80,20 @@ const ABOUT: About[] = [
   },
 ];
 
+/** The project half: declared, and no further. One line each on what the
+ *  artifact is for — no "holds" and no place in a chain, because neither has
+ *  been decided, and inventing them here would be writing help for something
+ *  that does not exist. */
+const SOON: { key: string; what: string }[] = [
+  {
+    key: 'party',
+    what: 'The people and organisations involved in running the project — a sponsor, a contractor, a regulator — as against the classes of interest the product half calls stakeholders. The two overlap without being the same thing.',
+  },
+  { key: 'risk', what: 'What could go wrong, how likely it is, what it would cost, and what you mean to do about it.' },
+  { key: 'activity', what: 'The work: phases, tasks and milestones, when they happen and what they wait on.' },
+  { key: 'deliverable', what: 'What gets handed over: when it is due, and who accepts it.' },
+];
+
 const START: How = {
   title: 'Start here: from a stakeholder to a test',
   steps: [
@@ -220,7 +234,7 @@ const HOWTOS: How[] = [
 
 const PARTS: Part[] = [
   { name: 'Category', what: 'The two halves of a workspace: Project, how the work is run, and Product, what that work builds. The tabs at the top of the sidebar switch between them, and each holds its own artifacts.' },
-  { name: 'Artifact', what: 'One kind of thing, one file, one page: Stakeholders, Needs, Requirements, Concerns, Decisions, Tests, Concepts.' },
+  { name: 'Artifact', what: 'One kind of thing, one file, one page — Needs, Requirements, Risks. Each tab lists its own down the side.' },
   { name: 'Item', what: 'One entry in an artifact, with an id such as N-3 that never changes, even when you rename or reorder it.' },
   { name: 'Kind', what: 'Requirements come in three: functional (FR), quality (QR) and constraint (CR). The id says which, and it is fixed when you make it.' },
   { name: 'Tag', what: 'Your own name for an item — letters, digits and underscores. Unique within its artifact, and how prose names it: @stakeholder.skp.' },
@@ -253,9 +267,9 @@ export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifac
         <p>
           A workspace is a folder of markdown files, in two halves: <strong>Project</strong>,
           how the work is run, and <strong>Product</strong>, what that work builds. The tabs
-          at the top of the sidebar switch between them; everything below is the product
-          half. This page walks through its chain once, then answers the questions that
-          come up along the way.
+          at the top of the sidebar switch between them. The product half is the finished
+          one; this page walks through its chain once, then answers the questions that come
+          up along the way.
         </p>
         <label className="search help-search">
           <Icon name="search" size={15} />
@@ -299,7 +313,7 @@ export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifac
 
       {!needle && (
         <section>
-          <h3 className="help-section">The artifacts</h3>
+          <h3 className="help-section">The product artifacts</h3>
           <div className="help-grid">
             {ABOUT.map((about) => {
               const def = workspace.schema.artifacts[about.key];
@@ -319,6 +333,35 @@ export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifac
                     <dt>For example</dt><dd>{about.example}</dd>
                   </dl>
                   <button className="help-go" onClick={() => onGo(about.key)}>
+                    Open {def.plural} <Icon name="right" size={14} />
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {!needle && (
+        <section>
+          <h3 className="help-section">The project artifacts</h3>
+          <p className="help-note">
+            Declared, and empty. What each one holds, and how its page is laid out, comes next —
+            they are not expected to look like the product half.
+          </p>
+          <div className="help-grid">
+            {SOON.map((soon) => {
+              const def = workspace.schema.artifacts[soon.key];
+              if (!def) return null;
+              return (
+                <article className="help-card about" key={soon.key}>
+                  <h4>
+                    <span className="about-icon"><Icon name={def.icon} size={15} /></span>
+                    {def.plural}
+                    <span className="about-label">{def.label}</span>
+                  </h4>
+                  <p>{soon.what}</p>
+                  <button className="help-go" onClick={() => onGo(soon.key)}>
                     Open {def.plural} <Icon name="right" size={14} />
                   </button>
                 </article>

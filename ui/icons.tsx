@@ -5,6 +5,17 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
   switch (name) {
     case 'stakeholder':
       return <svg {...p}><circle cx="10" cy="6.5" r="3" /><path d="M4 16.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8" /></svg>;
+    // The project half. A party is people rather than a person, a risk is the
+    // sign it wears everywhere, an activity is bars on a timeline, and a
+    // deliverable is the box that gets handed over.
+    case 'party':
+      return <svg {...p}><circle cx="8" cy="7" r="2.6" /><path d="M2.8 16.2c0-2.7 2.3-4.3 5.2-4.3s5.2 1.6 5.2 4.3" /><path d="M13.4 5.2a2.6 2.6 0 0 1 0 5" /><path d="M14.6 12.1c1.6.5 2.6 1.9 2.6 4.1" /></svg>;
+    case 'risk':
+      return <svg {...p}><path d="M8.6 4.2 2.9 14.4a1.6 1.6 0 0 0 1.4 2.4h11.4a1.6 1.6 0 0 0 1.4-2.4L11.4 4.2a1.6 1.6 0 0 0-2.8 0Z" /><path d="M10 8.8v3.1M10 14.4v.1" /></svg>;
+    case 'activity':
+      return <svg {...p}><rect x="3" y="4" width="7.5" height="3.4" rx="1.4" /><rect x="6.5" y="8.3" width="9" height="3.4" rx="1.4" /><rect x="4.5" y="12.6" width="6.5" height="3.4" rx="1.4" /></svg>;
+    case 'deliverable':
+      return <svg {...p}><path d="M10 3.1 16.6 6.7v6.6L10 16.9 3.4 13.3V6.7Z" /><path d="M3.4 6.7 10 10.3l6.6-3.6M10 10.3v6.6" /></svg>;
     case 'need':
       return <svg {...p}><circle cx="10" cy="10" r="6.2" /></svg>;
     case 'concept':
