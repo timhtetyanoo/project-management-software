@@ -362,6 +362,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* Text fields fit their text: a few lines to start, growing as it does. */
 .field textarea { min-height: 4.8em; field-sizing: content; line-height: 1.55; resize: none; }
 
+/* Prose that is read until it is clicked, from RichText. Read and being
+   written, it is the same box of the same size in the same place: clicking
+   into it moves nothing, and an empty one still looks like the field it is
+   rather than disappearing. `pre-wrap` so the line breaks read as they were
+   typed. */
+.richtext {
+  width: 100%; min-height: 4.8em; padding: 8px 11px;
+  border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
+  background: var(--surface); outline: none;
+  font: 400 13px/1.55 var(--sans); color: var(--ink);
+  white-space: pre-wrap; cursor: text;
+}
+.richtext:hover { border-color: rgba(var(--line), 0.2); }
+.richtext:focus-visible { border-color: var(--focus); }
+/* A line in a list — a log entry — rather than a field of its own. */
+.richtext.compact { min-height: 0; padding: 6px 9px; font-size: 12.5px; line-height: 1.45; }
+
 /* ── checks ──────────────────────────────────────────────── */
 .checks { flex: none; border-top: 1px solid rgba(var(--line), 0.08); background: var(--surface); max-height: 26vh; overflow-y: auto; }
 .checks .head {
