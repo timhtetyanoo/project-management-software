@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { Item, Workspace } from '../src/core/types.ts';
 import { refOf, resolveRef, splitRefs } from '../src/core/refs.ts';
 import { Icon } from './icons.tsx';
@@ -27,84 +28,199 @@ export function RefText({ text, workspace, onOpenItem }: {
   );
 }
 
-/** Typing `@` in a text box offers the items that can be named — the tagged
- *  ones — narrowing as the word is typed. Arrows move, Enter or Tab or a click
- *  writes the reference, Escape gives up on it.
+/** The icon of each artifact as markup, for chips made outside React. */
+const iconMarkup = new Map<string, string>();
+function iconHtml(name: string): string {
+  if (!iconMarkup.has(name)) iconMarkup.set(name, renderToStaticMarkup(<Icon name={name} size={12} />));
+  return iconMarkup.get(name)!;
+}
+
+/** A reference as it sits in a box being written: the item's title in a chip,
+ *  one piece that the caret steps over and Backspace takes whole. The reference
+ *  itself rides along on the chip, and is what the box gives back. */
+function chip(item: Item, workspace: Workspace): HTMLElement {
+  const el = document.createElement('span');
+  el.className = 'ref';
+  el.contentEditable = 'false';
+  el.dataset.ref = refOf(item);
+  el.title = `${item.id} — ${item.title}`;
+  el.innerHTML = iconHtml(workspace.schema.artifacts[item.artifact]?.icon ?? 'item');
+  el.append(item.title);
+  return el;
+}
+
+/** The box's contents for some prose: text as text, each reference as a chip.
+ *  One that names nothing stays as written, so it can be seen and mended. */
+function nodesFor(text: string, workspace: Workspace): Node[] {
+  return splitRefs(text).map((piece) => {
+    if ('text' in piece) return document.createTextNode(piece.text);
+    const target = resolveRef(workspace.items, piece.ref);
+    return target ? chip(target, workspace) : document.createTextNode(piece.raw);
+  });
+}
+
+/** The prose a box holds: its text, with every chip read back as the
+ *  reference it stands for. Line breaks may arrive as text, as <br> or as a
+ *  block, depending on how they were typed; all read as one newline. */
+function textOf(box: HTMLElement): string {
+  let out = '';
+  const walk = (node: Node) => {
+    node.childNodes.forEach((child, i) => {
+      if (child.nodeType === Node.TEXT_NODE) { out += (child as Text).data; return; }
+      if (!(child instanceof HTMLElement)) return;
+      if (child.dataset.ref) { out += child.dataset.ref; return; }
+      if (child.tagName === 'BR') {
+        // The browser keeps a <br> at the very end so an empty last line has
+        // height; it is not a line of its own.
+        if (!(node === box && i === node.childNodes.length - 1)) out += '\n';
+        return;
+      }
+      const block = child.tagName === 'DIV' || child.tagName === 'P';
+      if (block && out && !out.endsWith('\n')) out += '\n';
+      walk(child);
+    });
+  };
+  walk(box);
+  return out;
+}
+
+/** A text box that names other items the way a chat does: typing `@` lists
+ *  the items that can be named, by name, narrowing as the word is typed; Enter,
+ *  Tab or a click puts the item in as a chip with its title. What the box gives
+ *  back is the prose as the file holds it, with `@artifact.tag` in place of
+ *  each chip — the reference is never shown while writing.
  *
- *  Returned as handlers to spread over the box and a list to render beside it,
- *  so every place prose is written works the same way. */
-export function useAtPicker({ workspace, area, value, setValue }: {
-  workspace: Workspace;
-  area: RefObject<HTMLTextAreaElement | null>;
+ *  `onKeyDown` sees a key only when the list has not taken it; a handler that
+ *  calls preventDefault keeps it from the box. */
+export const MentionBox = forwardRef<HTMLDivElement, {
   value: string;
-  setValue: (text: string) => void;
-}) {
-  /** Where the @ being typed starts, and what has been typed after it. */
-  const [picking, setPicking] = useState<{ at: number; query: string } | null>(null);
+  onChange: (text: string) => void;
+  workspace: Workspace;
+  placeholder?: string;
+  autoFocus?: boolean;
+  className?: string;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  onBlur?: () => void;
+}>(function MentionBox({ value, onChange, workspace, placeholder, autoFocus, className, onKeyDown, onBlur }, ref) {
+  const box = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => box.current!);
+  /** What the box last showed or gave back. A value that matches it is the
+   *  box's own echo and leaves the contents, and so the caret, alone. */
+  const shown = useRef<string | null>(null);
+  /** The @ word being typed: the text node it is in, where the @ sits, and
+   *  what follows it. */
+  const [picking, setPicking] = useState<{ node: Text; at: number; caret: number; query: string } | null>(null);
   const [chosen, setChosen] = useState(0);
 
-  /** The @ word the caret is in, if any: from the last @ up to a space. */
-  const findPicking = (text: string, caret: number) => {
-    const before = text.slice(0, caret);
-    const at = before.lastIndexOf('@');
-    if (at < 0) return null;
-    const word = before.slice(at + 1);
-    if (/[\s@]/.test(word)) return null;
-    // Once the reference is whole it is a reference, not a search.
-    if (/^[a-z][a-z0-9_]*\.[A-Za-z0-9][A-Za-z0-9_]*$/.test(word)) return null;
-    return { at, query: word };
+  useLayoutEffect(() => {
+    if (!box.current || value === shown.current) return;
+    box.current.replaceChildren(...nodesFor(value, workspace));
+    shown.current = value;
+  }, [value, workspace]);
+
+  useLayoutEffect(() => {
+    if (!autoFocus || !box.current) return;
+    box.current.focus();
+    // The caret goes after what is there rather than before it.
+    const range = document.createRange();
+    range.selectNodeContents(box.current);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  }, [autoFocus]);
+
+  const emit = () => {
+    const text = textOf(box.current!);
+    shown.current = text;
+    onChange(text);
   };
 
-  const needle = (picking?.query ?? '').toLowerCase().replace(/\./g, ' ');
+  /** The @ word the caret is in, if any: from the last @ up to a space. */
+  const seek = () => {
+    const sel = window.getSelection();
+    const node = sel?.anchorNode;
+    if (!sel?.isCollapsed || !(node instanceof Text) || !box.current?.contains(node)) { setPicking(null); return; }
+    const before = node.data.slice(0, sel.anchorOffset);
+    const at = before.lastIndexOf('@');
+    const word = before.slice(at + 1);
+    if (at < 0 || /[\s@]/.test(word)) { setPicking(null); return; }
+    setPicking({ node, at, caret: sel.anchorOffset, query: word });
+  };
+
+  const needle = (picking?.query ?? '').toLowerCase();
   // Only a tagged item can be named: the reference is its tag.
   const offers = picking
     ? workspace.items
       .filter((i) => i.tag)
-      .filter((i) => !needle || `${i.artifact} ${i.tag} ${i.title}`.toLowerCase().includes(needle))
+      .filter((i) => {
+        if (!needle) return true;
+        const kind = workspace.schema.artifacts[i.artifact]?.name ?? i.artifact;
+        return `${i.title} ${i.tag} ${kind}`.toLowerCase().includes(needle);
+      })
       .slice(0, 8)
     : [];
 
   useLayoutEffect(() => { setChosen(0); }, [picking?.query]);
 
   const put = (item: Item) => {
-    const el = area.current!;
-    const caret = el.selectionStart;
-    const ref = refOf(item);
-    setValue(`${value.slice(0, picking!.at)}${ref} ${value.slice(caret)}`);
+    const { node, at, caret } = picking!;
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, Math.min(caret, node.length));
+    range.deleteContents();
+    const space = document.createTextNode(' ');
+    range.insertNode(space);
+    range.insertNode(chip(item, workspace));
+    range.setStart(space, 1);
+    range.collapse(true);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
     setPicking(null);
-    requestAnimationFrame(() => {
-      el.focus();
-      const to = picking!.at + ref.length + 1;
-      el.setSelectionRange(to, to);
-    });
+    emit();
   };
 
-  return {
-    open: !!picking && offers.length > 0,
-    /** Called with the box after it changes, to catch an @ being typed. */
-    seek: (el: HTMLTextAreaElement) => setPicking(findPicking(el.value, el.selectionStart)),
-    forget: () => setPicking(null),
-    /** Returns true when the key was the picker's, so the box ignores it. */
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (!picking || offers.length === 0) return false;
-      if (e.key === 'ArrowDown') { e.preventDefault(); setChosen((n) => (n + 1) % offers.length); return true; }
-      if (e.key === 'ArrowUp') { e.preventDefault(); setChosen((n) => (n - 1 + offers.length) % offers.length); return true; }
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); put(offers[chosen]); return true; }
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPicking(null); return true; }
-      return false;
-    },
-    list: picking && offers.length > 0 ? (
-      <div className="atlist">
-        {offers.map((item, n) => (
-          <button key={item.id} className={`atrow${n === chosen ? ' on' : ''}`}
-            onMouseDown={(e) => { e.preventDefault(); put(item); }}
-            onMouseEnter={() => setChosen(n)}>
-            <Icon name={workspace.schema.artifacts[item.artifact]?.icon ?? 'item'} size={14} />
-            <span className="atref">{item.artifact}.{item.tag}</span>
-            <span className="attitle">{item.title}</span>
-          </button>
-        ))}
-      </div>
-    ) : null,
-  };
-}
+  const open = !!picking && offers.length > 0;
+
+  return (
+    <div className="mention-wrap">
+      <div ref={box} className={`mention${value ? '' : ' empty'}${className ? ` ${className}` : ''}`}
+        contentEditable="plaintext-only" suppressContentEditableWarning
+        role="textbox" aria-multiline="true" data-placeholder={placeholder}
+        onInput={() => { emit(); seek(); }}
+        onKeyUp={(e) => { if (e.key.startsWith('Arrow') && !open) seek(); }}
+        onClick={seek}
+        onKeyDown={(e) => {
+          if (open) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setChosen((n) => (n + 1) % offers.length); return; }
+            if (e.key === 'ArrowUp') { e.preventDefault(); setChosen((n) => (n - 1 + offers.length) % offers.length); return; }
+            if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); put(offers[chosen]); return; }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPicking(null); return; }
+          }
+          onKeyDown?.(e);
+        }}
+        onBlur={() => {
+          // Losing the box to the list is not leaving it.
+          setTimeout(() => {
+            if (box.current && document.activeElement === box.current) return;
+            setPicking(null);
+            onBlur?.();
+          }, 120);
+        }} />
+      {open && (
+        <div className="atlist" role="listbox">
+          {offers.map((item, n) => (
+            <button key={item.id} className={`atrow${n === chosen ? ' on' : ''}`} role="option" aria-selected={n === chosen}
+              onMouseDown={(e) => { e.preventDefault(); put(item); }}
+              onMouseEnter={() => setChosen(n)}>
+              <Icon name={workspace.schema.artifacts[item.artifact]?.icon ?? 'item'} size={14} />
+              <span className="attitle">{item.title}</span>
+              <span className="atkind">{workspace.schema.artifacts[item.artifact]?.name ?? item.artifact}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});

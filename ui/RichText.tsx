@@ -1,13 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Workspace } from '../src/core/types.ts';
-import { RefText, useAtPicker } from './atpicker.tsx';
+import { MentionBox, RefText } from './atpicker.tsx';
 
 /** Prose that can name other items — `@stakeholder.skp` — written with an @
  *  picker and read as links.
  *
  *  Read, the references are buttons into the items they name. Clicking the
- *  text opens it for editing, where typing `@` offers the items to name;
- *  leaving it writes, and Escape gives up on the change. */
+ *  text opens it for editing, where typing `@` offers the items to name and
+ *  puts each in as a chip; leaving it writes, and Escape gives up on the
+ *  change. */
 export function RichText({ value, workspace, onSave, onOpenItem, placeholder, compact, autoFocus }: {
   value: string;
   workspace: Workspace;
@@ -20,20 +21,10 @@ export function RichText({ value, workspace, onSave, onOpenItem, placeholder, co
 }) {
   const [editing, setEditing] = useState(!!autoFocus);
   const [text, setText] = useState(value);
-  const area = useRef<HTMLTextAreaElement>(null);
   /** Set when Escape leaves the box, so the blur behind it writes nothing. */
   const dropped = useRef(false);
-  const at = useAtPicker({ workspace, area, value: text, setValue: setText });
 
   const open = () => { setText(value); dropped.current = false; setEditing(true); };
-  const close = () => { at.forget(); setEditing(false); };
-
-  // Opening puts the caret after the text rather than before it.
-  useLayoutEffect(() => {
-    if (!editing || !area.current) return;
-    const end = area.current.value.length;
-    area.current.setSelectionRange(end, end);
-  }, [editing]);
 
   if (!editing) {
     return (
@@ -46,24 +37,16 @@ export function RichText({ value, workspace, onSave, onOpenItem, placeholder, co
 
   return (
     <div className={`richtext-edit${compact ? ' compact' : ''}`}>
-      <textarea ref={area} value={text} autoFocus placeholder={placeholder}
-        rows={compact ? 1 : undefined}
-        onChange={(e) => { setText(e.target.value); at.seek(e.target); }}
+      <MentionBox value={text} onChange={setText} workspace={workspace} placeholder={placeholder} autoFocus
         onKeyDown={(e) => {
-          if (at.onKeyDown(e)) return;
-          if (e.key === 'Escape') { e.stopPropagation(); dropped.current = true; close(); }
+          if (e.key === 'Escape') { e.stopPropagation(); dropped.current = true; (e.target as HTMLElement).blur(); }
           // One line to a log entry: Enter finishes it rather than growing it.
-          if (e.key === 'Enter' && compact) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); }
+          if (e.key === 'Enter' && compact) { e.preventDefault(); (e.target as HTMLElement).blur(); }
         }}
         onBlur={() => {
-          // Losing the box to the picker is not leaving the field.
-          setTimeout(() => {
-            if (area.current && document.activeElement === area.current) return;
-            if (!dropped.current && text.trim() !== value.trim()) onSave(text);
-            close();
-          }, 120);
+          if (!dropped.current && text.trim() !== value.trim()) onSave(text);
+          setEditing(false);
         }} />
-      {at.list}
     </div>
   );
 }

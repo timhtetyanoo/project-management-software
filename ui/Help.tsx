@@ -164,7 +164,7 @@ const HOWTOS: How[] = [
     steps: [
       'Give the item you want to name a **Tag** on its page: a short word such as `skp`.',
       'In any prose — a description, a story box, a rationale, a log entry, a scenario step — type **@** and then part of its name.',
-      'Pick it from the list. It reads back as the item, and clicking it opens that item.',
+      'Pick it from the list. It goes in as a chip with the item\'s name, and clicking it opens that item.',
     ],
     note: 'Renaming a tag rewrites every reference to it. Removing the tag or the item leaves the references flagged as naming nothing.',
   },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ArtifactDef, Item, Workspace } from '../src/core/types.ts';
 import { setSection, splitSections, storyOf } from '../src/core/sections.ts';
 import { readTradeoff, writeTradeoff } from '../src/core/tradeoff.ts';
@@ -6,7 +6,7 @@ import { readLog, readLogIntro, writeLog, type LogEntry } from '../src/core/log.
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { TradeoffSummary } from './Tradeoff.tsx';
-import { RefText, useAtPicker } from './atpicker.tsx';
+import { MentionBox, RefText } from './atpicker.tsx';
 import { RichText } from './RichText.tsx';
 
 type Save = (patch: Record<string, unknown>) => void;
@@ -21,15 +21,13 @@ export interface Prose {
  *  on the way out, so an edit elsewhere in the description is kept. A section
  *  that holds a trade-off analysis edits only its prose; the table is kept as
  *  it is. */
-function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFocus, prose }: {
-  item: Item; artifactDef: ArtifactDef; index: number; save: Save; rows: number;
+function SectionText({ item, artifactDef, index, save, placeholder, autoFocus, prose }: {
+  item: Item; artifactDef: ArtifactDef; index: number; save: Save;
   placeholder?: string; autoFocus?: boolean; prose: Prose;
 }) {
   const section = artifactDef.sections![index];
   const read = (text: string) => (section.tradeoff ? readTradeoff(text).prose : text);
   const [text, setText] = useState(() => read(splitSections(item.description, artifactDef)[index]));
-  const area = useRef<HTMLTextAreaElement>(null);
-  const at = useAtPicker({ workspace: prose.workspace, area, value: text, setValue: setText });
 
   const commit = () => {
     const current = splitSections(item.description, artifactDef)[index];
@@ -40,15 +38,8 @@ function SectionText({ item, artifactDef, index, save, rows, placeholder, autoFo
 
   return (
     <div className="withat">
-      <textarea ref={area} value={text} rows={rows} placeholder={placeholder} autoFocus={autoFocus}
-        onChange={(e) => { setText(e.target.value); at.seek(e.target); }}
-        onKeyDown={(e) => { at.onKeyDown(e); }}
-        onBlur={() => setTimeout(() => {
-          if (area.current && document.activeElement === area.current) return;
-          at.forget();
-          commit();
-        }, 120)} />
-      {at.list}
+      <MentionBox value={text} onChange={setText} workspace={prose.workspace}
+        placeholder={placeholder} autoFocus={autoFocus} onBlur={commit} />
     </div>
   );
 }
@@ -78,7 +69,7 @@ export function StoryPart({ item, artifactDef, part, save, onEditing, prose }: {
             {sections.map(({ s, i }, n) => (
               <div className="story-cell" key={s.title}>
                 <span className="story-lead">{s.lead ?? s.title}</span>
-                <SectionText item={item} artifactDef={artifactDef} index={i} save={save} rows={5}
+                <SectionText item={item} artifactDef={artifactDef} index={i} save={save}
                   placeholder={s.placeholder ?? s.title.toLowerCase()} autoFocus={n === 0} prose={prose} />
               </div>
             ))}

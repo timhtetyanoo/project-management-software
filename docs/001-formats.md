@@ -319,9 +319,11 @@ A @stakeholder.skp should not need a second pair of hands.
 ```
 
 The page reads a reference as a link into the item it names, and typing `@`
-offers the tagged items to choose from, narrowing as the word is typed; Enter or
-a click writes it. A reference that names nothing is shown as written and
-marked. Unlike a trace link it is only a mention: it says nothing about
+offers the tagged items by name, narrowing as the word is typed; Enter, Tab or a
+click puts the item in. While writing, a reference is a chip showing the item's
+title, which the caret steps over and Backspace removes whole, as a mention in a
+chat does; the `@artifact.tag` form is what the file holds and is not shown. A
+reference that names nothing is shown as written and marked. Unlike a trace link it is only a mention: it says nothing about
 coverage, and the traceability graph never sees it.
 
 References can be written wherever prose can: the item description, a decision's

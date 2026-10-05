@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Item } from '../src/core/types.ts';
 import { readScenario, STEP_KEYWORDS, writeScenario, type Scenario } from '../src/core/gherkin.ts';
 import { Icon } from './icons.tsx';
-import { RefText, useAtPicker } from './atpicker.tsx';
+import { MentionBox, RefText } from './atpicker.tsx';
 import { RichText } from './RichText.tsx';
 import type { Prose } from './Story.tsx';
 
@@ -141,19 +141,10 @@ function StepBox({ value, placeholder, autoFocus, prose, onChange, onLeave }: {
   value: string; placeholder?: string; autoFocus?: boolean; prose: Prose;
   onChange: (text: string) => void; onLeave: () => void;
 }) {
-  const area = useRef<HTMLTextAreaElement>(null);
-  const at = useAtPicker({ workspace: prose.workspace, area, value, setValue: onChange });
   return (
     <div className="withat">
-      <textarea ref={area} value={value} placeholder={placeholder} autoFocus={autoFocus}
-        onChange={(e) => { onChange(e.target.value); at.seek(e.target); }}
-        onKeyDown={(e) => { at.onKeyDown(e); }}
-        onBlur={() => setTimeout(() => {
-          if (area.current && document.activeElement === area.current) return;
-          at.forget();
-          onLeave();
-        }, 120)} />
-      {at.list}
+      <MentionBox value={value} onChange={onChange} workspace={prose.workspace}
+        placeholder={placeholder} autoFocus={autoFocus} onBlur={onLeave} />
     </div>
   );
 }

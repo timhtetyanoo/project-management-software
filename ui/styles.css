@@ -351,16 +351,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .field > label .hint { text-transform: none; letter-spacing: 0; color: var(--faint); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
-.field input, .field select, .field textarea {
+.field input, .field select, .field textarea, .field .mention {
   width: 100%; padding: 8px 11px;
   border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
-  outline: none; background: var(--surface);
+  outline: none; background-color: var(--surface);
   font: 400 13px var(--sans); color: var(--ink);
 }
 .field input.mono { font-family: var(--mono); }
-.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--focus); }
+.field input:focus, .field select:focus, .field textarea:focus, .field .mention:focus { border-color: var(--focus); }
 /* Text fields fit their text: a few lines to start, growing as it does. */
-.field textarea { min-height: 4.8em; field-sizing: content; line-height: 1.55; resize: none; }
+.field textarea, .field .mention { min-height: 4.8em; field-sizing: content; line-height: 1.55; resize: none; }
 
 /* Prose that is read until it is clicked, from RichText. Read and being
    written, it is the same box of the same size in the same place: clicking
@@ -370,7 +370,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .richtext {
   width: 100%; min-height: 4.8em; padding: 8px 11px;
   border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
-  background: var(--surface); outline: none;
+  background-color: var(--surface); outline: none;
   font: 400 13px/1.55 var(--sans); color: var(--ink);
   white-space: pre-wrap; cursor: text;
 }
@@ -378,6 +378,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .richtext:focus-visible { border-color: var(--focus); }
 /* A line in a list — a log entry — rather than a field of its own. */
 .richtext.compact { min-height: 0; padding: 6px 9px; font-size: 12.5px; line-height: 1.45; }
+
 
 /* ── checks ──────────────────────────────────────────────── */
 .checks { flex: none; border-top: 1px solid rgba(var(--line), 0.08); background: var(--surface); max-height: 26vh; overflow-y: auto; }
@@ -854,7 +855,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .views select {
   padding: 7px 10px; max-width: 190px;
   border: 1px solid rgba(var(--line), 0.12); border-radius: 8px;
-  background: var(--surface); outline: none;
+  background-color: var(--surface); outline: none;
   font: 400 12.5px var(--sans); color: var(--ink);
 }
 .views select:focus { border-color: var(--focus); }
@@ -1036,7 +1037,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .story-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .story-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .story-lead { font: 500 12.5px var(--sans); color: var(--sub); }
-.field .story-cell textarea { min-height: 7.5em; field-sizing: content; padding: 8px 11px; font-size: 13px; line-height: 1.5; resize: none; }
+.field .story-cell textarea, .field .story-cell .mention { min-height: 7.5em; field-sizing: content; padding: 8px 11px; font-size: 13px; line-height: 1.5; resize: none; }
 .field .story-cell textarea::placeholder, .section-field textarea::placeholder { color: var(--faint); }
 .section-field .to-summary, .section-field .member-add { margin-top: 8px; }
 @media (max-width: 520px) { .story-grid { grid-template-columns: 1fr; } }
@@ -1075,7 +1076,7 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .tradeoff .to-add { width: 34px; }
 .tradeoff input, .tradeoff select {
   width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 6px;
-  background: none; font: inherit; color: var(--ink); outline: none;
+  background-color: transparent; font: inherit; color: var(--ink); outline: none;
 }
 .tradeoff input:hover, .tradeoff select:hover { border-color: rgba(var(--line), 0.12); }
 .tradeoff input:focus, .tradeoff select:focus { border-color: var(--focus); background-color: var(--surface); }
@@ -1097,13 +1098,13 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .tradeoff .to-total { font: 600 13px var(--mono); }
 .tradeoff td.to-total.best, .tradeoff th.best input { color: var(--good-ink); }
 /* A standalone section fits its text rather than filling the drawer. */
-.field.section-field textarea { min-height: 4.8em; field-sizing: content; resize: none; }
+.field.section-field textarea, .field.section-field .mention { min-height: 4.8em; field-sizing: content; resize: none; }
 
 /* A log: a date, then what happened, one row per entry. */
 .log { display: flex; flex-direction: column; gap: 6px; }
 .log-row { display: flex; align-items: flex-start; gap: 6px; }
-.field .log-row input, .field .log-row textarea { padding: 6px 9px; font-size: 12.5px; line-height: 1.45; }
-.field .log-row textarea { min-height: 0; field-sizing: content; resize: none; }
+.field .log-row input, .field .log-row textarea, .field .log-row .mention { padding: 6px 9px; font-size: 12.5px; line-height: 1.45; }
+.field .log-row textarea, .field .log-row .mention { min-height: 0; field-sizing: content; resize: none; }
 .log-row .iconbtn { margin-top: 2px; }
 .field .log-row .log-date { flex: none; width: 140px; font-family: var(--mono); }
 .field .log-row .richtext, .field .log-row .richtext-edit { flex: 1; min-width: 0; }
@@ -1166,7 +1167,7 @@ table.tradeoff { border-collapse: collapse; font: 400 12.5px var(--sans); color:
 .scenario-edit { display: flex; flex-direction: column; gap: 10px; }
 .scenario-step { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: start; }
 .scenario-kw { padding-top: 8px; font: 600 13px var(--sans); color: var(--ink); }
-.field .scenario-step textarea { min-height: 3.4em; }
+.field .scenario-step textarea, .field .scenario-step .mention { min-height: 3.4em; }
 
 /* Light, dark or the system's own, cycled from the sidebar's header. */
 .brand .theme { margin-left: auto; }
@@ -1183,5 +1184,155 @@ select {
   background-size: 11px 11px;
 }
 select:disabled { opacity: 0.6; }
+/* Rules that size a select by the padding shorthand take the arrow's room
+   back; give it back to them. */
+.field select, .views select, .field .submult select { padding-right: 30px; }
 /* A score cell is narrow, so its arrow sits closer in. */
 .tradeoff select { padding-right: 18px; background-position: right 5px center; background-size: 9px 9px; }
+
+/* Prose that can name other items: read as links, written with an @ picker.
+   The box itself is .richtext, with the fields. */
+.ref {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: baseline;
+  padding: 1px 6px; margin: 0 1px; border-radius: 6px; cursor: pointer;
+  background: var(--flat-bg); color: var(--ink); font: 500 12.5px var(--sans);
+}
+.ref:hover { background: var(--firm-bg); }
+.ref.gone { background: var(--bad-bg); color: var(--bad-ink); cursor: default; font-family: var(--mono); font-size: 12px; }
+.richtext-edit { position: relative; }
+.atlist {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+  background: var(--surface); border: 1px solid rgba(var(--line), 0.12); border-radius: 9px;
+  box-shadow: 0 10px 30px rgba(var(--shade), 0.16); padding: 4px; max-height: 232px; overflow-y: auto;
+}
+.atrow {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+  border-radius: 7px; cursor: pointer; text-align: left; color: var(--sub);
+}
+.atrow.on { background: var(--accent-bg); color: var(--ink); }
+.attitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.atkind { flex: none; font: 400 11.5px var(--sans); color: var(--ter); }
+
+/* A box being written that can hold references as chips: a textarea in all
+   but name, so each place sizes it with its textarea rules. The placeholder
+   sits where the first character will. */
+.mention-wrap { position: relative; }
+.mention { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; outline: none; }
+.mention.empty::before {
+  content: attr(data-placeholder); position: absolute;
+  color: var(--faint); pointer-events: none;
+}
+.mention .ref { cursor: default; user-select: all; }
+.mention .ref svg { flex: none; }
+
+/* A text box with the @ picker over it. */
+.withat { position: relative; display: flex; flex-direction: column; }
+.richtext-edit.compact { flex: 1; }
+.field .richtext-edit.compact textarea, .field .richtext-edit.compact .mention { min-height: 0; field-sizing: content; padding: 6px 9px; font-size: 12.5px; }
+.log-row .richtext, .log-row .richtext-edit { min-width: 0; }
+
+/* ── help ────────────────────────────────────────────────── */
+.help { flex: 1; overflow-y: auto; padding: 4px 26px 56px; }
+.help-head { max-width: 640px; margin-bottom: 26px; }
+.help-head h2 { margin: 0 0 8px; font: 600 20px var(--sans); letter-spacing: -0.01em; color: var(--ink); }
+.help-head p { margin: 0 0 14px; font: 400 13.5px/1.6 var(--sans); color: var(--sub); }
+.help-search { width: 100%; max-width: 340px; }
+.help-section { margin: 30px 0 12px; font: 600 15px var(--sans); color: var(--ink); }
+.help-start {
+  max-width: 720px; padding: 18px 20px; border-radius: 12px;
+  border: 1px solid rgba(var(--line), 0.1); background: var(--surface);
+}
+.help-start h3 { margin: 0 0 10px; font: 600 15px var(--sans); color: var(--ink); }
+.help ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+.help li { font: 400 13px/1.55 var(--sans); color: var(--sub); }
+.help li strong { color: var(--ink); font-weight: 500; }
+.help-note { margin: 12px 0 0; font: 400 12.5px/1.5 var(--sans); color: var(--ter); }
+.help-start .primary { margin-top: 16px; }
+.help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.help-card {
+  padding: 16px 18px; border-radius: 12px;
+  border: 1px solid rgba(var(--line), 0.09); background: var(--surface);
+}
+.help-card h4 { margin: 0 0 10px; font: 600 13.5px var(--sans); color: var(--ink); }
+.help-parts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px 24px; }
+.help-parts dt { font: 600 13px var(--sans); color: var(--ink); margin-bottom: 3px; }
+.help-parts dd { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--sub); }
+.help-none { font: 400 13px var(--sans); color: var(--ter); }
+.help-card.about h4 { display: flex; align-items: center; gap: 7px; }
+.about-icon { display: flex; color: var(--sub); }
+.about-label { margin-left: auto; font: 500 10.5px var(--mono); color: var(--ter); }
+.help-card.about p { margin: 0 0 12px; font: 400 13px/1.55 var(--sans); color: var(--sub); }
+.help-card.about dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; }
+.help-card.about dt { font: 500 10.5px var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ter); padding-top: 2px; white-space: nowrap; }
+.help-card.about dd { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--sub); }
+.help-go {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; padding: 5px 10px;
+  border-radius: 7px; border: 1px solid rgba(var(--line), 0.14);
+  font: 500 12px var(--sans); color: var(--sub); cursor: pointer;
+}
+.help-go:hover { color: var(--ink); background: rgba(var(--line), 0.05); }
+.help code { font: 400 12px var(--mono); background: var(--flat-bg); padding: 1px 5px; border-radius: 5px; }
+/* Making a relation where there is nothing to draw on: what kind, and to what. */
+.relate { display: flex; gap: 8px; }
+.relate select:first-child { flex: none; width: 40%; }
+.relate select:last-child { flex: 1; min-width: 0; }
+
+/* ── jump to anything (⌘K) ───────────────────────────────── */
+.cmdk {
+  position: fixed; left: 50%; top: 14vh; transform: translateX(-50%);
+  width: 560px; max-width: 92vw; max-height: 62vh; z-index: 51;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid rgba(var(--line), 0.1); border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(var(--shade), 0.22); animation: fade 0.14s ease;
+}
+.cmdk-search { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid rgba(var(--line), 0.08); color: var(--ter); }
+.cmdk-search input { flex: 1; border: 0; outline: 0; background: none; font: 400 14.5px var(--sans); color: var(--ink); }
+.cmdk-list { overflow-y: auto; padding: 6px; }
+.cmdk-row {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; border-radius: 8px; text-align: left; cursor: pointer;
+}
+.cmdk-row.on { background: var(--accent-bg); }
+.cmdk-icon { display: flex; color: var(--sub); flex: none; }
+.cmdk-mark { font: 500 11.5px var(--mono); color: var(--ter); flex: none; min-width: 34px; }
+.cmdk-name { font: 400 13.5px var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 55%; }
+.cmdk-hint { font: 400 12px var(--sans); color: var(--ter); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-none { padding: 14px 12px; font: 400 13px var(--sans); color: var(--ter); }
+
+/* A part of an item's page that stands apart from its fields. */
+.subsection { margin-top: 10px; padding-top: 18px; border-top: 1px solid rgba(var(--line), 0.08); }
+.subsection-head {
+  margin-bottom: 12px; font: 500 10px var(--mono); letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ter);
+}
+/* Two shapes for one field: which one it is written in, as a switch rather
+   than a word with a box drawn round it. */
+.field > label .shape {
+  display: inline-flex; gap: 2px; margin-left: 10px; padding: 2px; vertical-align: -3px;
+  background: var(--panel); border-radius: 7px;
+}
+.shape button {
+  padding: 2px 8px; border-radius: 5px; cursor: pointer;
+  font: 400 11px var(--sans); letter-spacing: 0; text-transform: none; color: var(--sub);
+}
+.shape button:hover { color: var(--ink); }
+.shape button[aria-current="true"] {
+  background: var(--surface); color: var(--ink); font-weight: 500;
+  box-shadow: 0 1px 2px rgba(var(--shade), 0.08);
+}
+
+/* The last delete, offered back. Low and out of the way, since most of the
+   time it is not wanted — and Cmd-Z does the same thing without it. */
+.undobar {
+  position: fixed; left: 24px; bottom: 24px; z-index: 45;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px 10px 16px; border-radius: 10px;
+  background: var(--ink); color: var(--surface);
+  box-shadow: 0 10px 30px rgba(var(--shade), 0.24);
+  font: 400 13px var(--sans); animation: fade 0.16s ease;
+}
+.undobar button { color: var(--surface); font: 500 13px var(--sans); cursor: pointer; }
+.undobar > button:first-of-type { padding: 3px 10px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); }
+.undobar > button:first-of-type:hover { background: rgba(255, 255, 255, 0.24); }
+.undobar .iconbtn { width: 22px; height: 22px; color: var(--surface); opacity: 0.6; }
+.undobar .iconbtn:hover { opacity: 1; background: rgba(255, 255, 255, 0.14); color: var(--surface); }
