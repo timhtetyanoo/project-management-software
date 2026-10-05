@@ -8,7 +8,8 @@ DOORS, Jama, Polarion or SysML should recognise what things are called.
 
 | Term | Meaning | Where it's from |
 |------|---------|-----------------|
-| **Artifact** | A class of item, declared in the schema: Stakeholders, Needs, Concepts. One artifact is one module, and one tab in the UI. | RUP/SAFe work products; Jama and Polarion would say "item type" |
+| **Category** | One of the two halves every artifact belongs to: **Product**, the system being built, and **Project**, the running of the work that builds it. One tab at the top of the sidebar. | PMBOK's product scope vs. project scope |
+| **Artifact** | A class of item, declared in the schema: Stakeholders, Needs, Concepts. One artifact is one module, and one page in the UI. | RUP/SAFe work products; Jama and Polarion would say "item type" |
 | **Item** | A single stakeholder, need, requirement, test — one entry inside an artifact. The unit of identity and linking. | Jama "items", Polarion "work items" |
 | **Module** | The `.md` file an artifact is written in, holding its items in order. | DOORS module |
 | **Attribute** | A typed field on an item (`priority`, `source`). | DOORS, universal in RM |
@@ -16,6 +17,11 @@ DOORS, Jama, Polarion or SysML should recognise what things are called.
 | **Relation** | A typed link *within one artifact* — a concept is a kind of another concept. A statement about the domain that artifact models, drawn on its diagram. | UML/SysML association |
 | **Multiplicity** | How many take part at one end of a relation: one of `1`, `0..1`, `*`, `1..*`, `0..*`. Per relation, not per kind. | UML association end |
 | **Baseline** | A recorded snapshot of what an item said at a point in time. | universal |
+
+A category is about subject, not about time or who writes it: a stakeholder's
+need is product whenever it is recorded, and a risk to the schedule is project.
+Say **workspace** for the folder the whole lot lives in — never "project", which
+now means one half of what is in it.
 
 **Artifact** and **module** are two views of one thing: the artifact is what it
 holds and what the tab is called, the module is the file it lives in. Say

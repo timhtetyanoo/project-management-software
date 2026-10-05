@@ -170,6 +170,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .brand .name { font: 600 15px var(--sans); letter-spacing: -0.01em; }
 
+/* The two halves, as one segmented control the width of the sidebar. The same
+   shape as the list/diagram switch, since it does the same job a level up. */
+.cats {
+  display: flex; gap: 2px; margin: 2px 10px 6px; padding: 2px; flex: none;
+  background: var(--panel); border-radius: 9px;
+}
+.cats button {
+  flex: 1; padding: 6px 8px; border-radius: 7px; text-align: center;
+  font: 500 12.5px var(--sans); color: var(--sub);
+}
+.cats button:hover { color: var(--ink); }
+.cats button[aria-current="true"] {
+  background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(var(--shade), 0.08);
+}
+
 .nav { padding: 4px 10px; flex: 1; overflow-y: auto; }
 .nav button {
   display: flex; align-items: center; gap: 11px; width: 100%;
@@ -190,6 +205,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ── main ────────────────────────────────────────────────── */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* A tab with nothing in it yet: what it is for, where its first table would be. */
+.cat-empty { padding: 4px 26px; max-width: 520px; }
+.cat-empty p { margin: 0 0 10px; font: 400 14px/1.6 var(--sans); color: var(--sub); }
+.cat-empty .hint { font: 400 13px var(--sans); color: var(--faint); }
 
 .topbar { display: flex; align-items: center; gap: 12px; padding: 14px 26px; flex: none; min-width: 0; flex-wrap: wrap; row-gap: 9px; }
 .topbar h1 { margin: 0; font: 600 23px var(--sans); letter-spacing: -0.02em; white-space: nowrap; }

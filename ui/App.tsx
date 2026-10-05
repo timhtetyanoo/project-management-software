@@ -121,6 +121,8 @@ const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
 
 export function App() {
   const [payload, setPayload] = useState<Payload | null>(null);
+  /** Which half of the workspace is on screen — Product or Project. */
+  const [categoryKey, setCategoryKey] = useState<string | null>(null);
   const [artifactKey, setTypeKey] = useState<string | null>(null);
   /** An artifact's own page, or the traceability view across them. */
   const [page, setPage] = useState<'artifact' | 'trace' | 'help'>('artifact');
@@ -282,11 +284,32 @@ export function App() {
   }
 
   const workspace = payload.workspace;
-  const types = Object.values(workspace.schema.artifacts);
-  const type = (artifactKey && workspace.schema.artifacts[artifactKey]) || types[0];
+  const categories = Object.values(workspace.schema.categories);
+  const category = (categoryKey && workspace.schema.categories[categoryKey]) || categories[0];
+  const types = Object.values(workspace.schema.artifacts).filter((t) => t.category === category?.key);
+  // The artifact last picked, if this tab is the one holding it: switching tabs
+  // and switching back comes back to where you were rather than to the top.
+  const remembered = artifactKey ? workspace.schema.artifacts[artifactKey] : undefined;
+  const type = (remembered?.category === category?.key ? remembered : undefined) ?? types[0];
   const chain = chainArtifacts(workspace.schema);
   const artifactGroups = [types.filter((t) => chain.has(t.key)), types.filter((t) => !chain.has(t.key))]
     .filter((g) => g.length > 0);
+  /** Traceability is a view of one chain, so it sits in the tab that chain is
+   *  in; Help is the tool's own and sits outside the tabs altogether. */
+  const traceCategory = workspace.schema.artifacts[workspace.schema.traceability.scope]?.category;
+  const showTrace = traceCategory === category?.key;
+  /** Show an artifact wherever it is, bringing its tab with it. */
+  const showArtifact = (artifact: string, kind?: string) => {
+    setCategoryKey(workspace.schema.artifacts[artifact]?.category ?? null);
+    setTypeKey(artifact);
+    if (kind) setKindKey(kind);
+    setSearch('');
+    setPage('artifact');
+  };
+
+  /** The page as shown. A tab that does not hold the traceability view falls
+   *  back to its own first table rather than showing another tab's. */
+  const on = page === 'trace' && !showTrace ? 'artifact' : page;
   const kind = type?.kinds?.find((k) => k.key === kindKey) ?? type?.kinds?.[0];
   const all = workspace.items.filter((i) => i.artifact === type?.key && (!kind || i.kind === kind.key));
   const needle = search.trim().toLowerCase();
@@ -301,7 +324,7 @@ export function App() {
   // many. Traceability, across all, lists them all.
   const byItem = new Map(workspace.items.map((i) => [i.id, i]));
   const onPage = (i: Item) => i.artifact === type?.key && (!kind || i.kind === kind.key);
-  const pageDiagnostics = page === 'trace' ? workspace.diagnostics
+  const pageDiagnostics = on === 'trace' ? workspace.diagnostics
     : workspace.diagnostics.filter((d) => !d.itemId || (byItem.has(d.itemId) && onPage(byItem.get(d.itemId)!)));
   const flagged = (inTable: (i: Item) => boolean) =>
     workspace.diagnostics.some((d) => d.severity === 'error' && d.itemId && byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!));
@@ -327,6 +350,16 @@ export function App() {
             <Icon name={THEME_ICON[theme]} size={15} />
           </button>
         </div>
+        {/* The two halves of the workspace. Everything below follows the tab:
+            its artifacts, and the traceability view if its chain is in here. */}
+        <div className="cats">
+          {categories.map((c) => (
+            <button key={c.key} aria-current={c.key === category?.key}
+              onClick={() => { setCategoryKey(c.key); setSearch(''); setPage('artifact'); }}>
+              {c.name}
+            </button>
+          ))}
+        </div>
         {/* Artifacts in the traceability chain first, then Traceability, then
             the artifacts outside the chain — a model of the domain rather than
             a link in it — as their own section. Read from the definitions, so
@@ -345,7 +378,7 @@ export function App() {
                   </div>
                   {t.kinds.map((k) => (
                     <button key={k.key} className="nav-child"
-                      aria-current={page === 'artifact' && t.key === type?.key && k.key === kind?.key}
+                      aria-current={on === 'artifact' && t.key === type?.key && k.key === kind?.key}
                       onClick={() => { setTypeKey(t.key); setKindKey(k.key); setSearch(''); setPage('artifact'); }}>
                       <span className="nav-label">{k.label}</span>
                       {k.short}
@@ -355,7 +388,7 @@ export function App() {
                   ))}
                 </Fragment>
               ) : (
-                <button key={t.key} aria-current={page === 'artifact' && t.key === type?.key}
+                <button key={t.key} aria-current={on === 'artifact' && t.key === type?.key}
                   onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
                   <Icon name={t.icon} size={16} />
                   {t.plural}
@@ -364,9 +397,9 @@ export function App() {
                 </button>
               ))}
             </nav>
-            {n === 0 && (
+            {n === 0 && showTrace && (
               <nav className="nav nav-section">
-                <button aria-current={page === 'trace'} onClick={() => setPage('trace')}>
+                <button aria-current={on === 'trace'} onClick={() => setPage('trace')}>
                   <Icon name="trace" size={16} />
                   Traceability
                 </button>
@@ -375,7 +408,7 @@ export function App() {
           </Fragment>
         ))}
         <nav className="nav nav-section">
-          <button aria-current={page === 'help'} onClick={() => setPage('help')}>
+          <button aria-current={on === 'help'} onClick={() => setPage('help')}>
             <Icon name="book" size={16} />
             Help
           </button>
@@ -392,14 +425,14 @@ export function App() {
       </aside>
 
       <main className="main">
-        {page === 'help' ? (
+        {on === 'help' ? (
           <>
             <header className="topbar">
               <h1>Help</h1>
             </header>
-            <Help workspace={workspace} onGo={(artifact) => { setTypeKey(artifact); setPage('artifact'); }} />
+            <Help workspace={workspace} onGo={showArtifact} />
           </>
-        ) : page === 'trace' ? (
+        ) : on === 'trace' ? (
           <>
             <header className="topbar">
               <h1>Traceability</h1>
@@ -407,6 +440,18 @@ export function App() {
               {error && <span className="pill bad">{error}</span>}
             </header>
             <Traceability workspace={workspace} onOpen={(id) => goFresh({ item: id })} />
+          </>
+        ) : !type ? (
+          // A tab with no artifacts in it yet. It says what it is for rather
+          // than showing an empty table of nothing.
+          <>
+            <header className="topbar">
+              <h1>{category?.name}</h1>
+            </header>
+            <div className="cat-empty">
+              <p>{category?.lead}</p>
+              <p className="hint">Nothing in here yet.</p>
+            </div>
           </>
         ) : (<>
         <header className="topbar">
@@ -494,10 +539,7 @@ export function App() {
             if ('item' in jump) { setTrail([{ item: jump.item.id }]); return; }
             setTrail([]);
             if ('page' in jump) { setPage(jump.page); return; }
-            setTypeKey(jump.artifact);
-            if (jump.kind) setKindKey(jump.kind);
-            setSearch('');
-            setPage('artifact');
+            showArtifact(jump.artifact, jump.kind);
           }} />
       )}
 

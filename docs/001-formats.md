@@ -462,9 +462,11 @@ is rewritten under the new one the first time anything is written to it.
 
 ## The definitions
 
-`src/core/definitions.ts` declares every artifact — its name, file, label, icon,
-attributes and whether it has a diagram — and every link between them, in two
-registries that are never merged:
+`src/core/definitions.ts` declares the two **categories** — `product`, the system
+being built, and `project`, the running of the work that builds it — then every
+artifact: which category it is under, its name, file, label, icon, attributes and
+whether it has a diagram. Then every link between artifacts, in two registries
+that are never merged:
 
 - **Trace links** join two artifacts. That is the traceability graph, and a
   missing required one is a gap in coverage. Directed, and the only kind that can
@@ -474,6 +476,11 @@ registries that are never merged:
   artifact describes, drawn rather than traced: made on the diagram by drawing
   the line, and on the item's page — where there is nothing to draw on — with
   the **Add relation** row.
+
+A category is a tab at the top of the sidebar, holding its own artifacts and the
+traceability view of its own chain. It reaches no file: which half an artifact is
+in is the tool's, like the artifact itself, so nothing in a workspace records it
+and no module moves when one is added.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool` ·
 `members` (an ordered list of names with optional types, as a UML class's

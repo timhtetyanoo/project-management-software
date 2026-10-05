@@ -52,11 +52,27 @@ const ISO_25010: Record<string, { description: string; covers: string[]; formerl
 };
 
 export const SCHEMA: Schema = {
+  // The two halves of running a project with a system in it: what is being
+  // built, and the building of it. Everything else hangs off one or the other.
+  categories: {
+    product: {
+      key: 'product',
+      name: 'Product',
+      lead: 'What is being built and why: who wants it, what it has to do, how it hangs together, and what proves it works.',
+    },
+    project: {
+      key: 'project',
+      name: 'Project',
+      lead: 'How the work is run: who is involved, what could go wrong, what there is to do and when it happens.',
+    },
+  },
+
   artifacts: {
     stakeholder: {
       key: 'stakeholder',
       name: 'Stakeholder',
       plural: 'Stakeholders',
+      category: 'product',
       module: 'stakeholders.md',
       label: 'SH',
       icon: 'stakeholder',
@@ -73,6 +89,7 @@ export const SCHEMA: Schema = {
       key: 'need',
       name: 'Need',
       plural: 'Needs',
+      category: 'product',
       module: 'needs.md',
       label: 'N',
       icon: 'need',
@@ -87,6 +104,7 @@ export const SCHEMA: Schema = {
       key: 'concept',
       name: 'Concept',
       plural: 'Concepts',
+      category: 'product',
       module: 'concepts.md',
       label: 'C',
       icon: 'concept',
@@ -101,6 +119,7 @@ export const SCHEMA: Schema = {
       key: 'requirement',
       name: 'Requirement',
       plural: 'Requirements',
+      category: 'product',
       module: 'requirements.md',
       label: 'R',
       icon: 'requirement',
@@ -135,6 +154,7 @@ export const SCHEMA: Schema = {
       key: 'concern',
       name: 'Concern',
       plural: 'Concerns',
+      category: 'product',
       module: 'concerns.md',
       label: 'AC',
       icon: 'concern',
@@ -151,6 +171,7 @@ export const SCHEMA: Schema = {
       key: 'decision',
       name: 'Decision',
       plural: 'Decisions',
+      category: 'product',
       module: 'decisions.md',
       label: 'AD',
       icon: 'decision',
@@ -178,6 +199,7 @@ export const SCHEMA: Schema = {
       key: 'test',
       name: 'Test',
       plural: 'Tests',
+      category: 'product',
       module: 'tests.md',
       label: 'T',
       icon: 'test',

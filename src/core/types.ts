@@ -142,10 +142,26 @@ export interface KindDef {
   standalone?: boolean;
 }
 
+/** One of the two halves everything is split into: **Product** — the system
+ *  being built and the reasoning behind it — and **Project** — the running of
+ *  the work that builds it. Each is a tab at the top of the sidebar, holding
+ *  its own artifacts and nothing else.
+ *
+ *  The split is about subject, not about time: a stakeholder's need is product
+ *  whenever it is written, and a risk to the schedule is project. */
+export interface CategoryDef {
+  key: string;
+  name: string;
+  /** One line on what belongs in it, in its own words. */
+  lead: string;
+}
+
 export interface ArtifactDef {
   key: string;
   name: string;
   plural: string;
+  /** Which category's tab it is under: a key of the schema's `categories`. */
+  category: string;
   module: string;
   label: string;
   /** Name of the icon it is shown with. */
@@ -265,6 +281,8 @@ export interface RelationDef {
 
 /** The tool's format, as a whole: see definitions.ts. */
 export interface Schema {
+  /** The top-level split, in the order the tabs are shown. */
+  categories: Record<string, CategoryDef>;
   artifacts: Record<string, ArtifactDef>;
   /** Between artifacts. */
   traceLinks: Record<string, TraceLinkDef>;
