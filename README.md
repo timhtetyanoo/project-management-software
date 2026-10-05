@@ -51,13 +51,22 @@ belongs in `src/core/`.
 
 - A workspace is a folder with `.pma/workspace.yaml` — its name, nothing more. Modules
   appear as artifacts gain items.
-- Stakeholders, Needs and Concepts, each as a sortable, filterable table; Concepts
-  also as a UML-style diagram with drawing, relations, multiplicity, zoom, pan and
-  saved views.
-- Items have fixed numbers (`N-1`, `C-3`) as their identity; nothing renumbers.
+- **Product:** Stakeholders, Needs, Requirements (functional, quality, constraint),
+  Concerns, Decisions, Tests and Concepts, each as a sortable, filterable table, with
+  a traceability view across the chain. Concepts also as a UML-style diagram with
+  drawing, relations, multiplicity, zoom, pan and saved views.
+- Items have fixed numbers (`N-1`, `C-3`) as their identity; nothing renumbers, and a
+  number is never given out twice.
 - Trace links (a need's stakeholder) and relations (between concepts) are checked
   against the definitions; relations read from either end.
+- Tags and `@artifact.tag` references in prose, project-wide undo, ⌘K to jump to
+  anything, light and dark, and an xlsx export.
 
 ## Not built yet
 
-Suspect links and the baseline, and artifacts beyond the three above.
+**Project:** its four artifacts — Parties (Stakeholders), Risks, Activities,
+Deliverables — are declared and empty. What each holds and how its page is laid out
+is the next piece of design, and is not expected to copy the product half; see
+[`docs/003-later.md`](docs/003-later.md).
+
+Then suspect links and the baseline.
