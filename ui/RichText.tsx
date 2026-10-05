@@ -28,7 +28,15 @@ export function RichText({ value, workspace, onSave, onOpenItem, placeholder, co
 
   if (!editing) {
     return (
-      <div className={`richtext${compact ? ' compact' : ''}`} onClick={open} onFocus={open}
+      <div className={`richtext${compact ? ' compact' : ''}`}
+        // A press on a reference belongs to the reference, never to the box.
+        // Both guards matter: focus bubbles, so a reference taking it would
+        // swap the box for the editor between the press and the release and
+        // the reference would never be clicked; and a press that slides a
+        // pixel off the reference fires no click on it at all, which would
+        // otherwise open the editor instead of doing nothing.
+        onClick={(e) => { if (!(e.target as HTMLElement).closest('.ref')) open(); }}
+        onFocus={(e) => { if (e.target === e.currentTarget) open(); }}
         role="textbox" tabIndex={0} title="Click to edit">
         {value.trim() && <RefText text={value} workspace={workspace} onOpenItem={onOpenItem} />}
       </div>
