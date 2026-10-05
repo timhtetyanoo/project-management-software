@@ -448,7 +448,7 @@ numbers:
   FR: 5
 ```
 
-Its presence is what makes a folder a workspace. `format` is the version of the
+Its `name` is the only part a person sets, from **Rename workspace…** on the workspace card or by editing the file; nothing inside the workspace is named after it. Its presence is what makes a folder a workspace. `format` is the version of the
 tool's format the workspace was written in, so a later change to the format can tell
 which workspaces to bring forward. `numbers` is the highest number ever given out
 under each id label, so numbering carries on past a deletion rather than handing

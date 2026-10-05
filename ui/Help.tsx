@@ -223,6 +223,14 @@ const HOWTOS: How[] = [
     note: 'It is an export, not a round trip: editing the workbook changes nothing here.',
   },
   {
+    title: 'Rename the workspace',
+    steps: [
+      'Press the workspace card at the foot of the sidebar and choose **Rename workspace…**.',
+      'Type the new name and press **Enter**.',
+    ],
+    note: 'Only the label on the folder. Ids, modules and links are not named after it, so nothing inside changes — and ⌘Z takes the rename back like any other edit.',
+  },
+  {
     title: 'Work on the files directly',
     steps: [
       'Everything lives in the workspace folder: one markdown file per artifact, such as `requirements.md`, plus `.pma/` for the workspace file, diagram layouts and saved views.',

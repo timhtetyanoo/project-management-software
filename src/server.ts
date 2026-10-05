@@ -5,7 +5,7 @@ import {
   APP_DIR, APP_NAME, WORKSPACE_FILE,
   addLink, browse, createItem, deleteItem, deleteView, forgetNode, initWorkspace, isWorkspace, loadWorkspace,
   readLayout,
-  moveRelation, readConfig, removeLink, rememberWorkspace, renameView, restoreItem, saveView, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
+  moveRelation, readConfig, removeLink, rememberWorkspace, renameView, renameWorkspace, restoreItem, saveView, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
 import { workbookName, workbookOf } from './export.ts';
 import { API_PORT } from './ports.ts';
@@ -213,6 +213,10 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     }
     case 'delete-view': {
       deleteView(workspacePath, String(body.artifact), String(body.name ?? ''));
+      return {};
+    }
+    case 'rename': {
+      renameWorkspace(workspacePath, String(body.name ?? ''));
       return {};
     }
     case 'open': {

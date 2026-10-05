@@ -8,7 +8,7 @@ import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
 import { ScenarioField } from './Scenario.tsx';
 import { RichText } from './RichText.tsx';
-import { FolderPicker, WorkspaceMenu } from './WorkspaceSwitcher.tsx';
+import { FolderPicker, RenameWorkspace, WorkspaceMenu } from './WorkspaceSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
@@ -39,7 +39,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore',
+  restore: 'restore', rename: 'rename',
 };
 
 type EditOp =
@@ -58,7 +58,8 @@ type EditOp =
   | { op: 'restore'; removed: unknown; box?: { x: number; y: number; w?: number; h?: number } }
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }
-  | { op: 'init'; path: string; name: string };
+  | { op: 'init'; path: string; name: string }
+  | { op: 'rename'; name: string };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -146,7 +147,7 @@ export function App() {
   trailRef.current = trail;
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<'menu' | 'open' | 'new' | null>(null);
+  const [picker, setPicker] = useState<'menu' | 'open' | 'new' | 'rename' | null>(null);
   /** What is selected on the canvas — several at once, with a modifier. */
   const [onCanvas, setOnCanvas] = useState<string[]>([]);
   /** What the diagram is showing. Here rather than inside the Diagram because
@@ -549,8 +550,15 @@ export function App() {
 
       {picker === 'menu' && (
         <WorkspaceMenu path={payload.path}
+          onRename={() => setPicker('rename')}
           onOpen={() => setPicker('open')}
           onNew={() => setPicker('new')}
+          onClose={() => setPicker(null)} />
+      )}
+
+      {picker === 'rename' && (
+        <RenameWorkspace name={workspace.name}
+          onRename={(name) => { setPicker(null); void edit({ op: 'rename', name }); }}
           onClose={() => setPicker(null)} />
       )}
 

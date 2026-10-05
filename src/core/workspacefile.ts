@@ -61,6 +61,16 @@ export function readWorkspaceFile(root: string): WorkspaceInfo {
   };
 }
 
+/** Give the workspace another name, keeping everything else it says about
+ *  itself. Nothing inside it is named after it — an id, a module and a link
+ *  all stand on their own — so this is only ever the label on the folder. */
+export function renameWorkspace(root: string, name: string): void {
+  const held = readWorkspaceFile(root);
+  const next = name.trim();
+  if (!next) throw new WorkspaceError('A workspace needs a name.');
+  if (next !== held.name) writeWorkspaceFile(root, { ...held, name: next });
+}
+
 export function writeWorkspaceFile(root: string, info: WorkspaceInfo): void {
   const out: Record<string, unknown> = { format: FORMAT, name: info.name };
   // Sorted, so the file reads the same however the numbers were handed out.

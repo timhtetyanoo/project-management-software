@@ -5,9 +5,9 @@ import { APP_DIR } from '../src/core/app.ts';
 interface Entry { name: string; path: string; isWorkspace: boolean }
 interface Listing { path: string; parent: string | null; isWorkspace: boolean; entries: Entry[] }
 
-/** The popover over the workspace card: where you are, and the two ways out. */
-export function WorkspaceMenu({ path, onOpen, onNew, onClose }: {
-  path: string; onOpen: () => void; onNew: () => void; onClose: () => void;
+/** The popover over the workspace card: where you are, and the ways out. */
+export function WorkspaceMenu({ path, onRename, onOpen, onNew, onClose }: {
+  path: string; onRename: () => void; onOpen: () => void; onNew: () => void; onClose: () => void;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -20,6 +20,7 @@ export function WorkspaceMenu({ path, onOpen, onNew, onClose }: {
       <div className="menu-scrim" onClick={onClose} />
       <div className="wsmenu">
         <div className="path">{path}</div>
+        <button onClick={onRename}><Icon name="rename" size={16} /> Rename workspace…</button>
         <button onClick={onOpen}><Icon name="folder" size={16} /> Open workspace…</button>
         <button onClick={onNew}><Icon name="plus" size={16} /> New workspace…</button>
         {/* Made from what is on disk and handed over as a download; nothing
@@ -27,6 +28,48 @@ export function WorkspaceMenu({ path, onOpen, onNew, onClose }: {
         <button onClick={() => { window.location.href = '/api/export'; onClose(); }}>
           <Icon name="sheet" size={16} /> Export workbook
         </button>
+      </div>
+    </>
+  );
+}
+
+/** What the workspace is called. Only the label on the folder: nothing inside
+ *  is named after it, so it can be changed whenever. */
+export function RenameWorkspace({ name, onRename, onClose }: {
+  name: string; onRename: (name: string) => void; onClose: () => void;
+}) {
+  const [text, setText] = useState(name);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const ready = !!text.trim() && text.trim() !== name;
+  const rename = () => { if (ready) onRename(text.trim()); };
+
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="modal narrow">
+        <div className="head">
+          <span className="kind">Rename workspace</span>
+          <span className="spacer" />
+          <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>
+        </div>
+        <div className="modal-body">
+          <div className="modal-label">Name</div>
+          <div className="newws">
+            <input value={text} autoFocus onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') rename(); }} />
+            <button className="primary" disabled={!ready} onClick={rename}>Rename</button>
+          </div>
+          <div className="modal-hint">
+            Written to <code>{APP_DIR}/workspace.yaml</code>. Ids, modules and links are not named
+            after the workspace, so this changes nothing but the label.
+          </div>
+        </div>
       </div>
     </>
   );

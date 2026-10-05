@@ -1,7 +1,7 @@
 export { APP_KEY, APP_NAME, APP_DIR } from './app.ts';
 export { loadWorkspace } from './workspace.ts';
 export { SCHEMA, acceptsFrom, acceptsTo, relatesOn } from './definitions.ts';
-export { WORKSPACE_FILE, WorkspaceError, readWorkspaceFile, workspaceFileOf, writeWorkspaceFile } from './workspacefile.ts';
+export { WORKSPACE_FILE, WorkspaceError, readWorkspaceFile, renameWorkspace, workspaceFileOf, writeWorkspaceFile } from './workspacefile.ts';
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule } from './serialize.ts';

@@ -417,6 +417,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   z-index: 41; display: flex; flex-direction: column;
   animation: fade 0.18s ease;
 }
+/* A dialog that asks one thing wants no more room than the question. */
+.modal.narrow { width: 420px; }
+
 .modal .head {
   flex: none; display: flex; align-items: center; gap: 9px;
   padding: 14px 18px; border-bottom: 1px solid rgba(var(--line), 0.08);
