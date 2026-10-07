@@ -382,6 +382,74 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .richtext.compact { min-height: 0; padding: 6px 9px; font-size: 12.5px; line-height: 1.45; }
 
 
+/* ── a map: items placed on a plane of two of their own numbers ─── */
+.mapview { flex: 1; overflow: auto; padding: 4px 26px 40px; }
+.map-lead { margin: 0 0 18px; max-width: 560px; font: 400 13px/1.55 var(--sans); color: var(--sub); }
+
+/* The plane, its two axis names down the side and along the foot. A square:
+   neither number means more than the other, so neither axis is longer. */
+.map-frame {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 22px;
+  gap: 6px; width: 100%; max-width: 560px;
+}
+.map-plane {
+  position: relative; grid-column: 2; grid-row: 1; aspect-ratio: 1;
+  border: 1px solid rgba(var(--line), 0.14); border-radius: 10px;
+  background: var(--surface); touch-action: none;
+}
+.map-xlab, .map-ylab {
+  display: flex; align-items: center; justify-content: center;
+  font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ter);
+}
+.map-xlab { grid-column: 2; grid-row: 2; }
+.map-ylab { grid-column: 1; grid-row: 1; }
+.map-ylab span { writing-mode: vertical-rl; transform: rotate(180deg); }
+
+/* The halves, and what each quarter is called. Faint: they name the ground,
+   they are not things on it. */
+.map-split { position: absolute; background: rgba(var(--line), 0.09); }
+.map-split.v { left: 50%; top: 0; bottom: 0; width: 1px; }
+.map-split.h { top: 50%; left: 0; right: 0; height: 1px; }
+.map-quad {
+  position: absolute; padding: 9px 11px; max-width: 46%;
+  font: 500 11px var(--sans); color: var(--faint); pointer-events: none;
+}
+.map-quad.tl { top: 0; left: 0; }
+.map-quad.tr { top: 0; right: 0; text-align: right; }
+.map-quad.bl { bottom: 0; left: 0; }
+.map-quad.br { bottom: 0; right: 0; text-align: right; }
+
+/* One item, sitting where its two numbers put it. */
+.map-dot {
+  /* Anchored on the pin, 11px in from the leading edge, so the spot is where
+     the pin is whichever way the name runs. */
+  position: absolute; transform: translate(-11px, 50%);
+  display: inline-flex; align-items: center; gap: 5px; max-width: 52%;
+  padding: 4px 9px 4px 5px; border-radius: 20px;
+  border: 1px solid rgba(var(--line), 0.14); background: var(--surface);
+  box-shadow: 0 1px 3px rgba(var(--shade), 0.1);
+  font: 500 11.5px var(--sans); color: var(--ink);
+  cursor: grab; touch-action: none; user-select: none;
+}
+.map-dot.leftward { transform: translate(calc(-100% + 11px), 50%); flex-direction: row-reverse; }
+.map-dot.leftward { padding: 4px 5px 4px 9px; }
+.map-dot:hover { border-color: rgba(var(--line), 0.3); z-index: 2; }
+.map-dot.held { cursor: grabbing; box-shadow: 0 4px 12px rgba(var(--shade), 0.18); z-index: 3; }
+.map-pin { display: flex; color: var(--ter); pointer-events: none; }
+.map-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+
+/* Everything not on the plane yet, to be put on it. */
+.map-tray { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 18px; max-width: 560px; }
+.map-tray-head {
+  font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ter);
+}
+.map-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+  border: 1px dashed rgba(var(--line), 0.22); border-radius: 20px;
+  font: 500 11.5px var(--sans); color: var(--sub); cursor: pointer;
+}
+.map-chip:hover { border-style: solid; color: var(--ink); background: var(--surface); }
+
 /* ── checks ──────────────────────────────────────────────── */
 .checks { flex: none; border-top: 1px solid rgba(var(--line), 0.08); background: var(--surface); max-height: 26vh; overflow-y: auto; }
 .checks .head {

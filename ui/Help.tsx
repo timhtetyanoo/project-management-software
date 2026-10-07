@@ -84,10 +84,12 @@ const ABOUT: About[] = [
  *  artifact is for — no "holds" and no place in a chain, because neither has
  *  been decided, and inventing them here would be writing help for something
  *  that does not exist. */
-const SOON: { key: string; what: string }[] = [
+const SOON: { key: string; what: string; holds?: string; example?: string }[] = [
   {
     key: 'party',
     what: 'The people and organisations involved in running the project — a sponsor, a contractor, a regulator — as against the classes of interest the product half calls stakeholders. The two overlap without being the same thing.',
+    holds: 'Whether it is a person or an entity, how it prefers to be reached, where it sits on the stakeholder map, and the date it entered the picture.',
+    example: 'Waterway authority · Harbourmaster · Hydraulics contractor',
   },
   { key: 'risk', what: 'What could go wrong, how likely it is, what it would cost, and what you mean to do about it.' },
   { key: 'activity', what: 'The work: phases, tasks and milestones, when they happen and what they wait on.' },
@@ -223,6 +225,15 @@ const HOWTOS: How[] = [
     note: 'It is an export, not a round trip: editing the workbook changes nothing here.',
   },
   {
+    title: 'Place the parties on the stakeholder map',
+    steps: [
+      'Open **Parties (Stakeholders)** and press **Map**.',
+      'Press a name under **Not placed** to drop it in the middle, then drag it where it belongs.',
+      'Left to right is how much the party cares; bottom to top is how much it can do about it. The quarter it lands in says how to treat it: monitor, keep informed, keep satisfied, manage closely.',
+    ],
+    note: 'Dragging writes the two numbers on the party itself, so the map is the fields seen another way — you can type them on its page instead, and clearing them takes it off the map. Unlike a diagram\u2019s layout, where a box sits where you happened to put it, here the position is the analysis, so it travels with the file.',
+  },
+  {
     title: 'Rename the workspace',
     steps: [
       'Press the workspace card at the foot of the sidebar and choose **Rename workspace…**.',
@@ -354,8 +365,8 @@ export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifac
         <section>
           <h3 className="help-section">The project artifacts</h3>
           <p className="help-note">
-            Declared, and empty. What each one holds, and how its page is laid out, comes next —
-            they are not expected to look like the product half.
+            Parties is the one built so far. What the rest hold, and how their pages are laid out,
+            comes next — they are not expected to look like the product half.
           </p>
           <div className="help-grid">
             {SOON.map((soon) => {
@@ -369,6 +380,12 @@ export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifac
                     <span className="about-label">{def.label}</span>
                   </h4>
                   <p>{soon.what}</p>
+                  {soon.holds ? (
+                    <dl>
+                      <dt>Holds</dt><dd>{soon.holds}</dd>
+                      <dt>For example</dt><dd>{soon.example}</dd>
+                    </dl>
+                  ) : <p className="help-note">Declared, and empty.</p>}
                   <button className="help-go" onClick={() => onGo(soon.key)}>
                     Open {def.plural} <Icon name="right" size={14} />
                   </button>

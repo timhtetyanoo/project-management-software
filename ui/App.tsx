@@ -10,6 +10,7 @@ import { ScenarioField } from './Scenario.tsx';
 import { RichText } from './RichText.tsx';
 import { FolderPicker, RenameWorkspace, WorkspaceMenu } from './WorkspaceSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
+import { MapView } from './Map.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
 import { Palette } from './Palette.tsx';
@@ -39,7 +40,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename',
+  restore: 'restore', rename: 'rename', place: 'place',
 };
 
 type EditOp =
@@ -335,9 +336,21 @@ export function App() {
     workspace.diagnostics.some((d) => d.severity === 'error' && d.itemId && byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!));
   const flag = <span className="nav-warn" title="Has errors"><Icon name="warn" size={12} /></span>;
 
+  // Every way of looking at this artifact: the list, and whatever else it
+  // declares. A view kind is the tool's — List, Diagram, Map, Plan — while
+  // which of them an artifact has, and what goes in them, is the schema's.
+  const modes: { key: View['mode']; name: string; icon: string }[] = [
+    { key: 'list', name: 'List', icon: 'list' },
+    ...(type?.diagram ? [{ key: 'diagram' as const, name: 'Diagram', icon: 'diagram' }] : []),
+    ...(type?.map ? [{ key: 'map' as const, name: 'Map', icon: 'map' }] : []),
+  ];
+
   // Each kind is its own table, so remembers its own sort and columns.
   const viewKey = `${type?.key ?? ''}${kind ? `:${kind.key}` : ''}`;
   const view = views[viewKey] ?? DEFAULT_VIEW;
+  /** What is actually on screen. A mode remembered for another artifact, or
+   *  one since taken away, falls back to the list rather than a blank page. */
+  const mode = modes.some((m) => m.key === view.mode) ? view.mode : 'list';
   const setView = (next: View) => {
     const updated = { ...views, [viewKey]: next };
     setViews(updated);
@@ -467,21 +480,21 @@ export function App() {
             <Icon name="search" size={15} />
             <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          {type?.diagram && (
+          {modes.length > 1 && (
             <div className="switch">
-              <button aria-current={view.mode !== 'diagram'} onClick={() => setView({ ...view, mode: 'list' })}>
-                <Icon name="list" size={14} /> List
-              </button>
-              <button aria-current={view.mode === 'diagram'} onClick={() => setView({ ...view, mode: 'diagram' })}>
-                <Icon name="diagram" size={14} /> Diagram
-              </button>
+              {modes.map((m) => (
+                <button key={m.key} aria-current={mode === m.key}
+                  onClick={() => setView({ ...view, mode: m.key })}>
+                  <Icon name={m.icon} size={14} /> {m.name}
+                </button>
+              ))}
             </div>
           )}
-          {view.mode !== 'diagram' && <TableControls type={type} kind={kind?.key} view={view} setView={setView} />}
+          {mode === 'list' && <TableControls type={type} kind={kind?.key} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
           {/* A diagram makes items with the palette's own tool, so the topbar
               is free for the views the palette's filter feeds. */}
-          {view.mode === 'diagram' && type?.diagram ? (
+          {mode === 'diagram' && type?.diagram ? (
             <Views artifact={type} saved={workspace.views[type.key] ?? []}
               workspace={workspace} all={all}
               filter={filter} setFilter={setFilter} edit={edit} />
@@ -493,11 +506,16 @@ export function App() {
           )}
         </header>
 
-        {view.mode === 'diagram' && type?.diagram ? (
+        {mode === 'diagram' && type?.diagram ? (
           <Diagram workspace={workspace} type={type} items={items}
             selected={onCanvas} onSelect={setOnCanvas} onOpen={(id) => goFresh({ item: id })}
             onOpenRelation={(rel) => goFresh({ rel })} filter={filter} setFilter={setFilter} edit={edit}
             remember={rememberFilter} undo={() => void undo()} canUndo={steps.length > 0} />
+        ) : mode === 'map' && type?.map ? (
+          <MapView type={type} items={items} map={type.map}
+            onOpen={(id) => goFresh({ item: id })}
+            onPlace={(id, x, y) => void edit({ op: 'update', id,
+              patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')} />
         ) : (
           <Table workspace={workspace} type={type} kind={kind?.key} items={items}
             view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />
@@ -521,7 +539,7 @@ export function App() {
           onClose={() => setTrail([])} />
       ) : open ? (
         <Drawer key={open.id} item={open} workspace={workspace} edit={edit}
-          canRelate={!(view.mode === 'diagram' && type?.diagram && type.key === open.artifact)}
+          canRelate={!(mode === 'diagram' && type?.diagram && type.key === open.artifact)}
           onOpenRelation={(rel) => goTo({ rel })} onOpenTradeoff={() => goTo({ tradeoff: open.id })}
           onOpenItem={(id) => goTo({ item: id })}
           onBack={canGoBack ? goBack : undefined}

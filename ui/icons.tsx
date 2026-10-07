@@ -16,6 +16,8 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><rect x="3" y="4" width="7.5" height="3.4" rx="1.4" /><rect x="6.5" y="8.3" width="9" height="3.4" rx="1.4" /><rect x="4.5" y="12.6" width="6.5" height="3.4" rx="1.4" /></svg>;
     case 'deliverable':
       return <svg {...p}><path d="M10 3.1 16.6 6.7v6.6L10 16.9 3.4 13.3V6.7Z" /><path d="M3.4 6.7 10 10.3l6.6-3.6M10 10.3v6.6" /></svg>;
+    case 'map':
+      return <svg {...p}><path d="M3.5 16.5V5.2L8 3.4v11.3zM8 14.7l4-1.3V2.6L8 3.4zM12 13.4l4.5 1.8V3.9L12 2.6z" /></svg>;
     case 'need':
       return <svg {...p}><circle cx="10" cy="10" r="6.2" /></svg>;
     case 'concept':

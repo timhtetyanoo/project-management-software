@@ -94,7 +94,25 @@ export const SCHEMA: Schema = {
         // How this one is best reached. A line in the communication plan
         // starts from it, and may say otherwise.
         channel: { type: 'enum', values: ['email', 'phone', 'chat', 'video call', 'meeting', 'letter'] },
+        // Where the party sits on the map, 0 to 100 on each axis. Set by
+        // dragging it there, and shown here so it can be typed exactly or
+        // cleared to take the party off again.
+        interest: { type: 'number' },
+        power: { type: 'number' },
         registered: { type: 'date', required: true },
+      },
+      // Mendelow's grid: what to do about a party follows from how much it
+      // cares and how much it can do about it.
+      map: {
+        lead: 'Where each party sits on interest and power. Drag one to move it; the quarter it lands in says how to treat it.',
+        x: 'interest',
+        y: 'power',
+        quadrants: {
+          'low-low': 'Monitor',
+          'high-low': 'Keep informed',
+          'low-high': 'Keep satisfied',
+          'high-high': 'Manage closely',
+        },
       },
     },
     risk: {

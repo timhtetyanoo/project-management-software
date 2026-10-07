@@ -159,6 +159,26 @@ export interface CategoryDef {
   lead: string;
 }
 
+/** A plane the items are placed on, two of their own number attributes as its
+ *  axes, each read 0 to 100, and a name for each quarter of it.
+ *
+ *  Where an item sits *is* the analysis — a stakeholder in the top right is
+ *  being told something about — which is what separates this from a diagram's
+ *  layout, where position is only how you happened to arrange the boxes. So it
+ *  is stored on the item, in the module, and travels with it; `.pma/layouts`
+ *  never hears about it. An item with neither axis set is simply not on the
+ *  map yet. */
+export interface MapDef {
+  /** What this map is, in a line above it. */
+  lead: string;
+  /** The attribute each axis reads and writes. */
+  x: string;
+  y: string;
+  /** What each quarter of the plane means, keyed by which half of each axis it
+   *  is in: `<x>-<y>`. */
+  quadrants: Record<'low-low' | 'high-low' | 'low-high' | 'high-high', string>;
+}
+
 export interface ArtifactDef {
   key: string;
   name: string;
@@ -172,6 +192,8 @@ export interface ArtifactDef {
   /** Whether this artifact can be laid out on a canvas as well as listed.
    *  Off unless said. */
   diagram?: boolean;
+  /** A plane its items can be placed on, beside the list. */
+  map?: MapDef;
   attributes: Record<string, AttributeDef>;
   /** Kinds of item within it, each with its own label. Without any, every
    *  item takes the artifact's own label. */

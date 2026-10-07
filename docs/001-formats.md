@@ -471,12 +471,43 @@ a project — the word now belongs to one of the two halves the artifacts are
 split into. A folder still holding the old name opens and reads as it did, and
 is rewritten under the new one the first time anything is written to it.
 
+## A map
+
+An artifact may declare a **map**: a plane its items are placed on, with two of
+their own `number` attributes as its axes, each read 0 to 100.
+
+```ts
+map: {
+  lead: 'Where each party sits on interest and power…',
+  x: 'interest',
+  y: 'power',
+  quadrants: {
+    'low-low': 'Monitor',        'high-low': 'Keep informed',
+    'low-high': 'Keep satisfied', 'high-high': 'Manage closely',
+  },
+},
+```
+
+Dragging an item writes those two attributes, so the map and the fields on the
+item's page are one thing seen two ways — type the numbers, or drag; clear them
+and the item comes off the map, into the strip of unplaced ones below it. The
+quarter an item lands in is read from the two halves, which divide at the middle;
+the middle itself counts as the low side, so nothing is called decided that
+nobody has moved.
+
+**Where an item sits is in the module, not in `.pma/layouts`.** The two look
+alike and are not. A box on a concept diagram sits where someone dragged it and
+means nothing by it, which is why that is kept out of the model; a party at the
+top right of the stakeholder map is being *said something about*, and that is as
+much the analysis as any other field. So it is an attribute like the rest, in the
+item's own yaml block, and it travels with the file.
+
 ## The definitions
 
 `src/core/definitions.ts` declares the two **categories** — `project`, the running
 of the work, and `product`, the system that work builds — then every artifact:
-which category it is under, its name, file, label, icon, attributes and whether it
-has a diagram. Then every link between artifacts, in two registries
+which category it is under, its name, file, label, icon, attributes, and which
+ways of looking at it it offers beyond the list — a `diagram`, a `map`. Then every link between artifacts, in two registries
 that are never merged:
 
 - **Trace links** join two artifacts. That is the traceability graph, and a
