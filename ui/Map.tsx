@@ -12,10 +12,15 @@ interface Hold {
   at: { x: number; y: number };
   moved: boolean;
   leftward: boolean;
-  /** How far the item may go each way and still sit inside the plane, in the
-   *  plane's own numbers. Worked out once, from the size the item is. */
-  within: { x: [number, number]; y: [number, number] };
+  /** The item's own size as a share of the plane, measured when it was picked
+   *  up. What it may not cross follows from this and from which way its name
+   *  runs, which can change mid-drag. */
+  size: Size;
 }
+
+/** An item's measurements in the plane's own numbers: how wide it is, how far
+ *  in its pin sits, half its height, and how far off the border to stay. */
+interface Size { w: number; pin: number; half: number; margin: { x: number; y: number } }
 
 /** Clear of the edge, in pixels, so nothing ever touches the border. */
 const MARGIN = 7;
@@ -28,6 +33,23 @@ const PIN = 11;
  *  them, halfway, which is the best an oversized item can do. */
 const between = (n: number, [low, high]: [number, number]) =>
   (low > high ? (low + high) / 2 : Math.min(high, Math.max(low, n)));
+
+/** Which way a name runs off its pin at a given place: inwards, so it is the
+ *  plane it stays on rather than the pin it hangs from. */
+const runsLeft = (x: number) => x > 62;
+
+/** How far an item may go each way with its name running that way, so all of
+ *  it stays on the plane and clear of the border. Which way it runs matters:
+ *  a name running right cannot reach the right-hand border, and the same item
+ *  with its name running left can. */
+function within(size: Size, leftward: boolean): { x: [number, number]; y: [number, number] } {
+  const lead = leftward ? size.w - size.pin : size.pin;
+  const trail = leftward ? size.pin : size.w - size.pin;
+  return {
+    x: [size.margin.x + lead, 100 - size.margin.x - trail],
+    y: [size.margin.y + size.half, 100 - size.margin.y - size.half],
+  };
+}
 
 /** Pointer capture throws once the pointer is gone, and it is a convenience
  *  rather than a precondition — the gesture runs either way. */
@@ -83,7 +105,7 @@ export function MapView({ type, items, map, onPlace }: {
    *  dragged, and then where it was put until the file says the same. Letting
    *  go of it at the drop would snap the dot back to where it came from for
    *  the few frames the write takes. */
-  const [live, setLive] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [live, setLive] = useState<{ id: string; x: number; y: number; leftward: boolean } | null>(null);
 
   const placed = items.map((item) => ({ item, spot: spotOf(item, map) }));
   const on = placed.filter((p) => p.spot) as { item: Item; spot: { x: number; y: number } }[];
@@ -104,23 +126,19 @@ export function MapView({ type, items, map, onPlace }: {
     e.preventDefault();
     capture(e.currentTarget, e.pointerId);
     const p = pointIn(e);
-    const leftward = spot.x > 62;
-    // How much of the item hangs off its pin, as a share of the plane, so the
-    // whole of it can be kept inside however long its name is. The pointer may
-    // leave the plane — capture keeps the gesture — and the item does not
-    // follow it out.
+    const leftward = runsLeft(spot.x);
+    // How big the item is, as a share of the plane, so the whole of it can be
+    // kept inside however long its name is. The pointer may leave the plane —
+    // capture keeps the gesture — and the item does not follow it out.
     const box = e.currentTarget.getBoundingClientRect();
     const plan = plane.current?.getBoundingClientRect();
     const asX = (px: number) => (plan ? (px / plan.width) * 100 : 0);
     const asY = (px: number) => (plan ? (px / plan.height) * 100 : 0);
-    const lead = asX(leftward ? box.width - PIN : PIN);
-    const trail = asX(leftward ? PIN : box.width - PIN);
-    const half = asY(box.height / 2);
     gesture.current = {
       id: item.id,
-      within: {
-        x: [asX(MARGIN) + lead, 100 - asX(MARGIN) - trail],
-        y: [asY(MARGIN) + half, 100 - asY(MARGIN) - half],
+      size: {
+        w: asX(box.width), pin: asX(PIN), half: asY(box.height / 2),
+        margin: { x: asX(MARGIN), y: asY(MARGIN) },
       },
       // What the pointer holds, so the dot moves with it rather than jumping
       // its pin under it.
@@ -128,11 +146,9 @@ export function MapView({ type, items, map, onPlace }: {
       from: { x: e.clientX, y: e.clientY },
       at: spot,
       moved: false,
-      // Frozen for the gesture: a name that flipped sides halfway across
-      // would jump out from under the pointer.
       leftward,
     };
-    setLive({ id: item.id, ...spot });
+    setLive({ id: item.id, ...spot, leftward });
   };
 
   const drag = useCallback((e: React.PointerEvent) => {
@@ -142,8 +158,15 @@ export function MapView({ type, items, map, onPlace }: {
     // press opens what was pressed.
     if (Math.abs(e.clientX - g.from.x) > 2 || Math.abs(e.clientY - g.from.y) > 2) g.moved = true;
     const p = pointIn(e);
-    g.at = { x: between(p.x - g.hold.x, g.within.x), y: between(p.y - g.hold.y, g.within.y) };
-    setLive({ id: g.id, ...g.at });
+    // Which way the name runs follows the place the pointer is asking for, and
+    // the bounds follow from that — otherwise an item picked up on the left
+    // keeps its name running right and stops short of the right-hand border,
+    // by the width of its own name.
+    const wants = p.x - g.hold.x;
+    g.leftward = runsLeft(between(wants, within(g.size, runsLeft(wants)).x));
+    const edge = within(g.size, g.leftward);
+    g.at = { x: between(wants, edge.x), y: between(p.y - g.hold.y, edge.y) };
+    setLive({ id: g.id, ...g.at, leftward: g.leftward });
   }, []);
 
   const drop = useCallback((e: React.PointerEvent) => {
@@ -156,7 +179,7 @@ export function MapView({ type, items, map, onPlace }: {
     // map is for placing, and the list is where an item is opened.
     if (!g.moved) { setLive(null); return; }
     const at = { x: Math.round(g.at.x), y: Math.round(g.at.y) };
-    setLive({ id: g.id, ...at });
+    setLive({ id: g.id, ...at, leftward: runsLeft(at.x) });
     onPlace(g.id, at.x, at.y);
   }, [onPlace]);
 
@@ -191,7 +214,7 @@ export function MapView({ type, items, map, onPlace }: {
             // The pin marks the spot and the name flows off it, inwards: a
             // party out at the right edge would otherwise push its name off
             // the plane.
-            const leftward = held ? gesture.current?.leftward : where.x > 62;
+            const leftward = held ? live.leftward : runsLeft(where.x);
             return (
               <button key={item.id}
                 className={`map-dot${leftward ? ' leftward' : ''}${held ? ' held' : ''}`}
