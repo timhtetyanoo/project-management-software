@@ -432,11 +432,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* The plane, its two axis names down the side and along the foot. A square:
    neither number means more than the other, so neither axis is longer. */
+/* The plane takes the room the page gives it, in both directions: as wide as
+   the page allows, and never taller than the window, so the whole square is
+   always in view without scrolling to the bottom of it. */
 .map-frame {
   display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 22px;
-  gap: 6px; width: 100%; max-width: 560px;
+  gap: 6px; width: 100%; max-width: min(100%, calc(62vh + 28px), 720px);
 }
-/* A square at any width, and never so small that a name cannot sit on it. */
+/* A square at whatever width the page gives it, and never so small that a
+   name cannot sit on it. */
 .map-plane { min-width: 220px; }
 .map-plane {
   position: relative; grid-column: 2; grid-row: 1; aspect-ratio: 1;
@@ -480,6 +484,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .map-dot.leftward { transform: translate(calc(-100% + 11px), 50%); flex-direction: row-reverse; }
 .map-dot.leftward { padding: 4px 5px 4px 9px; }
 .map-dot:hover { border-color: rgba(var(--line), 0.3); z-index: 2; }
+/* Dragged, never opened: the list is where an item is opened from. */
 .map-dot.held { cursor: grabbing; box-shadow: 0 4px 12px rgba(var(--shade), 0.18); z-index: 3; }
 .map-pin { display: flex; color: var(--ter); pointer-events: none; }
 .map-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }

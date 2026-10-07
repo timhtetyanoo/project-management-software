@@ -228,7 +228,7 @@ const HOWTOS: How[] = [
     title: 'Place the parties on the stakeholder map',
     steps: [
       'Open **Stakeholder (party) analysis** and scroll to **Stakeholder map**.',
-      'Press a name under **Not placed** to drop it in the middle, then drag it where it belongs.',
+      'Press a name under **Not placed** to drop it in the middle, then drag it where it belongs. A dot is dragged, not opened — open a party from the list above.',
       'Left to right is how much the party cares; bottom to top is how much it can do about it. The quarter it lands in says how to treat it: monitor, keep informed, keep satisfied, manage closely.',
     ],
     note: 'Dragging writes the two numbers on the party itself, so the map is the fields seen another way — you can type them on its page instead, and clearing them takes it off the map. Unlike a diagram\u2019s layout, where a box sits where you happened to put it, here the position is the analysis, so it travels with the file.',

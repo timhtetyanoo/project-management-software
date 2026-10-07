@@ -388,7 +388,6 @@ export function App() {
       key: 'map',
       title: type.map.title,
       body: <MapView type={type} items={all} map={type.map}
-        onOpen={(id) => goFresh({ item: id })}
         onPlace={(id, x, y) => void edit({ op: 'update', id,
           patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')} />,
     }] : []),
@@ -454,7 +453,7 @@ export function App() {
                 <button key={t.key} aria-current={on === 'artifact' && t.key === type?.key}
                   onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
                   <Icon name={t.icon} size={16} />
-                  {t.pageTitle ?? t.plural}
+                  {t.short ?? t.plural}
                   {flagged((i) => i.artifact === t.key) && flag}
                   <span className="count">{workspace.items.filter((i) => i.artifact === t.key).length}</span>
                 </button>

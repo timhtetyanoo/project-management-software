@@ -216,6 +216,9 @@ export interface ArtifactDef {
    *  the parties, their map and their plan together are a stakeholder
    *  analysis. The plural still names the items themselves. */
   pageTitle?: string;
+  /** Its name in the sidebar, where the plural is not what you would look for
+   *  and the page's own name is too long for a row. */
+  short?: string;
   /** Which category's tab it is under: a key of the schema's `categories`. */
   category: string;
   module: string;

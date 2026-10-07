@@ -84,6 +84,7 @@ export const SCHEMA: Schema = {
       name: 'Party',
       plural: 'Parties',
       pageTitle: 'Stakeholder (party) analysis',
+      short: 'Stakeholder (party)',
       category: 'project',
       module: 'parties.md',
       label: 'P',

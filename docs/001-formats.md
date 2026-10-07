@@ -508,6 +508,10 @@ quarter an item lands in is read from the two halves, which divide at the middle
 the middle itself counts as the low side, so nothing is called decided that
 nobody has moved.
 
+The plane is a square of whatever width the page gives it: where an item sits is
+a proportion of it, and reads the same however large it is drawn. An item on it
+is dragged, never opened — opening one is the list's job.
+
 **Where an item sits is in the module, not in `.pma/layouts`.** The two look
 alike and are not. A box on a concept diagram sits where someone dragged it and
 means nothing by it, which is why that is kept out of the model; a party at the
