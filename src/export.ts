@@ -224,10 +224,15 @@ function traceabilitySheet(workspace: Workspace, workbook: ExcelJS.Workbook): vo
     if (at === order.length) return [chosen];
     const artifact = order[at];
     const ups = upstream(artifact);
-    const next = of(artifact).filter((item) => ups.some(({ to, link }) => {
-      const parent = chosen[order.indexOf(to)];
-      return !!parent && item.links.some((l) => l.role === link.key && l.to === parent.id);
-    }));
+    // Not down into something that stands alone. A constraint may name the
+    // need it came from, and following it there would fill the need's row and
+    // hide that the need has no requirement meeting it. The constraint gets a
+    // row of its own below, and its link is in the Requirements sheet.
+    const next = of(artifact).filter((item) => !isStandalone(schema.artifacts[artifact], item.kind)
+      && ups.some(({ to, link }) => {
+        const parent = chosen[order.indexOf(to)];
+        return !!parent && item.links.some((l) => l.role === link.key && l.to === parent.id);
+      }));
     if (next.length === 0) return paths([...chosen, null]);
     return next.flatMap((item) => paths([...chosen, item]));
   };

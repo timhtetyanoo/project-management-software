@@ -130,15 +130,22 @@ export function chainArtifacts(schema: Schema): Set<string> {
 
 /** What an item is missing from below: each artifact whose trace link to this
  *  item's artifact `covers`, and of which nothing traces to it — a need no
- *  requirement meets, a concern no decision addresses. */
+ *  requirement meets, a concern no decision addresses.
+ *
+ *  A kind that stands alone takes no part in coverage, either way round:
+ *  nothing is asked to cover it, and it covers nothing. A constraint may name
+ *  the need it came from, and that need still wants a requirement — being
+ *  limited by something is not the same as being met by it. */
 export function coverageGaps(workspace: Workspace, g: TraceGraph, item: Item): string[] {
   const gaps: string[] = [];
-  // Nothing is asked to cover what stands alone.
   if (isStandalone(workspace.schema.artifacts[item.artifact], item.kind)) return gaps;
   for (const link of Object.values(workspace.schema.traceLinks)) {
     if (!link.covers || !link.to.includes(item.artifact)) continue;
     for (const from of link.from) {
-      const covered = (g.down.get(item.id) ?? []).some((d) => g.byId.get(d)?.artifact === from);
+      const covered = (g.down.get(item.id) ?? []).some((d) => {
+        const below = g.byId.get(d);
+        return below?.artifact === from && !isStandalone(workspace.schema.artifacts[from], below.kind);
+      });
       if (!covered && !gaps.includes(from)) gaps.push(from);
     }
   }

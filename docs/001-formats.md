@@ -138,9 +138,12 @@ constraint with no `needs` is not a missing link, while a functional or quality
 requirement without one is. Nothing is asked to cover it either, so no gap is
 flagged for a constraint no test verifies.
 
-That is what `standalone` on a kind means — never demanded of, and never
-expected to be covered. It is not a bar on linking: a kind that stands alone is
-still offered every link its artifact can hold.
+That is what `standalone` on a kind means: it takes no part in coverage, either
+way round. Nothing is asked to cover it, and **it covers nothing** — a need a
+constraint names is still a need no requirement meets, because being limited by
+something is not the same as being met by it. It is not a bar on linking: a kind
+that stands alone is still offered every link its artifact can hold, and that
+link is stored, drawn and exported like any other.
 
 A quality requirement can name the `quality` it is about — one of the nine
 product quality characteristics of ISO/IEC 25010:2023: functional suitability,
