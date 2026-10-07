@@ -42,7 +42,10 @@ export function columnsFor(type?: ArtifactDef, kind?: string): Column[] {
 export interface View {
   /** Which way this artifact is being looked at. Only types whose schema sets
    *  `diagram: true` can be in 'diagram'. */
-  mode: 'list' | 'diagram' | 'map' | 'plan';
+  mode: 'list' | 'diagram';
+  /** Sections of the page rolled up, by key. A per-viewer convenience like the
+   *  sort and the hidden columns, so it stays in the browser. */
+  closed?: string[];
   sort: { key: string; dir: 'asc' | 'desc' } | null;
   hidden: string[];
   /** Enum attribute name → the values kept. An absent or empty list keeps all. */

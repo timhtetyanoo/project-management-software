@@ -169,14 +169,43 @@ export interface CategoryDef {
  *  never hears about it. An item with neither axis set is simply not on the
  *  map yet. */
 export interface MapDef {
-  /** What this map is, in a line above it. */
-  lead: string;
+  /** What this analysis is called, above it on the page. */
+  title: string;
   /** The attribute each axis reads and writes. */
   x: string;
   y: string;
   /** What each quarter of the plane means, keyed by which half of each axis it
    *  is in: `<x>-<y>`. */
   quadrants: Record<'low-low' | 'high-low' | 'low-high' | 'high-high', string>;
+}
+
+/** One row of a plan, by column key. Free text throughout: what a column may
+ *  hold is the schema's to say and the check's to enforce, not the shape's. */
+export type PlanRow = Record<string, string>;
+
+/** A table kept beside an artifact's items, in its own module: a line per
+ *  thing to be done rather than per thing that exists. A communication plan is
+ *  one — who is told what, how, and how often.
+ *
+ *  A row belongs to no single item, the way a relation belongs to neither of
+ *  its ends, so it is a list of its own rather than a field on one. */
+export interface PlanDef {
+  /** The heading its block sits under in the module, and what the view is
+   *  called above it. */
+  title: string;
+  columns: {
+    key: string;
+    name: string;
+    /** `item` is one of the artifact's own items; `enum` is a closed list;
+     *  `text` is free. */
+    type: 'item' | 'enum' | 'text';
+    /** An enum's values, where they are the plan's own. */
+    values?: string[];
+    /** An enum's values taken from this attribute of the artifact instead, so
+     *  the two cannot drift apart. A new row starts from what the item named
+     *  in the row's `item` column holds there. */
+    follows?: string;
+  }[];
 }
 
 export interface ArtifactDef {
@@ -194,6 +223,8 @@ export interface ArtifactDef {
   diagram?: boolean;
   /** A plane its items can be placed on, beside the list. */
   map?: MapDef;
+  /** A table kept beside its items, in the same module. */
+  plan?: PlanDef;
   attributes: Record<string, AttributeDef>;
   /** Kinds of item within it, each with its own label. Without any, every
    *  item takes the artifact's own label. */
@@ -428,6 +459,8 @@ export interface Workspace {
   /** Saved ways of looking at each artifact's diagram, from
    *  `.pma/views/<artifact>.yaml`. */
   views: Record<string, DiagramViewRef[]>;
+  /** Each artifact's plan, by artifact key, for the artifacts that have one. */
+  plans: Record<string, PlanRow[]>;
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;
   diagnostics: Diagnostic[];

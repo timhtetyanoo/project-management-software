@@ -182,6 +182,37 @@ function linksSheet(workspace: Workspace, workbook: ExcelJS.Workbook): void {
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
 }
 
+/** An artifact's plan, as its own sheet: the columns the schema declares, with
+ *  the item a row names written as its id and its title rather than the id
+ *  alone — the point of the export is to be read without the tool. */
+function planSheet(workspace: Workspace, def: ArtifactDef, taken: Set<string>, workbook: ExcelJS.Workbook): void {
+  const plan = def.plan!;
+  const rows = workspace.plans[def.key] ?? [];
+  const sheet = workbook.addWorksheet(sheetName(plan.title, taken));
+  const byId = new Map(workspace.items.map((i) => [i.id, i]));
+  sheet.columns = plan.columns.flatMap((column) => (column.type === 'item'
+    ? [{ header: column.name, key: column.key, width: 10 },
+       { header: 'Title', key: `${column.key}:title`, width: 30 }]
+    : [{ header: column.name, key: column.key, width: column.type === 'text' ? 44 : 16 }]));
+
+  for (const row of rows) {
+    const out: Record<string, unknown> = {};
+    for (const column of plan.columns) {
+      const value = row[column.key] ?? '';
+      out[column.key] = column.type === 'enum' ? cap(value) : value;
+      if (column.type === 'item') out[`${column.key}:title`] = byId.get(value)?.title ?? '';
+    }
+    const added = sheet.addRow(out);
+    added.alignment = { vertical: 'top', wrapText: true };
+    for (const column of plan.columns) {
+      if (column.type === 'item') added.getCell(column.key).font = { name: 'Menlo', size: 10 };
+    }
+  }
+  sheet.getRow(1).font = HEAD;
+  sheet.getRow(1).fill = HEAD_FILL;
+  sheet.views = [{ state: 'frozen', ySplit: 1 }];
+}
+
 /** The traceability matrix: one row per trace path, an artifact per column,
  *  read left to right — the stakeholder, the need they raised, the requirement
  *  that meets it, and what comes of that. A blank where something should be
@@ -307,6 +338,8 @@ export async function workbookOf(workspace: Workspace): Promise<Buffer> {
       }
     }
   }
+
+  for (const def of artifacts) if (def.plan) planSheet(workspace, def, taken, workbook);
 
   linksSheet(workspace, workbook);
   traceabilitySheet(workspace, workbook);

@@ -471,6 +471,17 @@ a project — the word now belongs to one of the two halves the artifacts are
 split into. A folder still holding the old name opens and reads as it did, and
 is rewritten under the new one the first time anything is written to it.
 
+## More than one analysis on a page
+
+An artifact's page is its items, and then whatever else the artifact declares of
+them, stacked under headings on the one page rather than hidden behind tabs —
+you came to look at the parties, and the map and the plan are two more things to
+know about the same parties. Each section rolls up, and which are rolled up is
+remembered in the browser like a sort or a hidden column.
+
+A **diagram** is the exception: it is the same items *drawn* instead of listed,
+so it replaces the list, and the topbar switches between the two.
+
 ## A map
 
 An artifact may declare a **map**: a plane its items are placed on, with two of
@@ -478,7 +489,7 @@ their own `number` attributes as its axes, each read 0 to 100.
 
 ```ts
 map: {
-  lead: 'Where each party sits on interest and power…',
+  title: 'Stakeholder map',
   x: 'interest',
   y: 'power',
   quadrants: {
@@ -501,6 +512,50 @@ means nothing by it, which is why that is kept out of the model; a party at the
 top right of the stakeholder map is being *said something about*, and that is as
 much the analysis as any other field. So it is an attribute like the rest, in the
 item's own yaml block, and it travels with the file.
+
+## A plan
+
+An artifact may also declare a **plan**: a table kept beside its items, in the
+same module, under a heading of its own.
+
+````markdown
+# Communication plan
+
+```yaml
+plan:
+  - { with: P-1, about: Progress against the baseline, how: meeting, when: monthly }
+```
+````
+
+A line per thing to be *done*, rather than per thing that exists — which is why
+it is not an artifact of its own, and why it is a list beside the items rather
+than a field on one: "a monthly progress meeting with the authority" belongs no
+more to the authority than to the meeting. The same reasoning as the Relations
+list, and the same shape on disk.
+
+The columns are the schema's:
+
+```ts
+plan: {
+  title: 'Communication plan',
+  columns: [
+    { key: 'with',  name: 'With',  type: 'item' },
+    { key: 'about', name: 'About', type: 'text' },
+    { key: 'how',   name: 'How',   type: 'enum', follows: 'channel' },
+    { key: 'when',  name: 'When',  type: 'enum', values: ['weekly', …] },
+  ],
+},
+```
+
+`item` names one of the artifact's own items. `enum` takes either its own
+`values` or, with `follows`, those of an attribute — so a plan's How cannot
+drift from the channels a party may have, and a new line starts from the channel
+that party actually prefers. A column the schema does not declare is dropped on
+read, so the file cannot grow fields the page has no way to show, and a row
+naming an item that is not there is an error like any other.
+
+A row has no identity — two lines may say the same thing — so every change
+writes the whole table. Which also means undo catches it for nothing.
 
 ## The definitions
 

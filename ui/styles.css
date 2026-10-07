@@ -382,9 +382,26 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .richtext.compact { min-height: 0; padding: 6px 9px; font-size: 12.5px; line-height: 1.45; }
 
 
+/* ── one page, a section per analysis ───────────────────────────── */
+/* The page scrolls as a whole, so the parts read one after another rather
+   than each scrolling inside its own box. */
+.sheet { flex: 1; overflow: auto; padding-bottom: 40px; }
+.sheet-part + .sheet-part { border-top: 1px solid rgba(var(--line), 0.07); margin-top: 6px; }
+.sheet-head {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 14px 26px 10px; cursor: pointer;
+  font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ter);
+}
+.sheet-head:hover { color: var(--ink); }
+.sheet-head svg { color: var(--faint); }
+.sheet-head:hover svg { color: var(--sub); }
+/* Inside the page, a part sizes to its content: the page does the scrolling. */
+.sheet .table, .sheet .mapview, .sheet .planview { flex: none; overflow: visible; }
+.sheet .table { padding-top: 0; padding-bottom: 14px; }
+.sheet .mapview, .sheet .planview { padding-top: 0; padding-bottom: 14px; }
+
 /* ── a map: items placed on a plane of two of their own numbers ─── */
-.mapview { flex: 1; overflow: auto; padding: 4px 26px 40px; }
-.map-lead { margin: 0 0 18px; max-width: 560px; font: 400 13px/1.55 var(--sans); color: var(--sub); }
+.mapview { flex: 1; overflow: auto; padding: 10px 26px 40px; }
 
 /* The plane, its two axis names down the side and along the foot. A square:
    neither number means more than the other, so neither axis is longer. */
@@ -449,6 +466,40 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 500 11.5px var(--sans); color: var(--sub); cursor: pointer;
 }
 .map-chip:hover { border-style: solid; color: var(--ink); background: var(--surface); }
+
+/* ── a plan: a line per thing to be done, beside the items ─────── */
+.planview { flex: 1; overflow: auto; padding: 10px 26px 40px; }
+.plan-note { margin: 10px 0 0; }
+
+/* Narrow panes scroll the table sideways rather than crushing About to
+   nothing; every column has a width it stops reading below. */
+.plan-scroll { overflow-x: auto; max-width: 860px; }
+.plan { border-collapse: collapse; width: 100%; min-width: 580px; }
+.plan th {
+  padding: 0 8px 7px; text-align: left; font: 500 10px var(--mono);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--ter);
+  border-bottom: 1px solid rgba(var(--line), 0.08);
+}
+.plan td { padding: 4px 8px; vertical-align: top; }
+.plan td:first-child, .plan th:first-child { padding-left: 0; }
+.plan select, .plan input {
+  width: 100%; padding: 6px 9px;
+  border: 1px solid rgba(var(--line), 0.12); border-radius: 7px;
+  background-color: var(--surface); color: var(--ink);
+  font: 400 12.5px var(--sans); outline: none;
+}
+.plan select:focus, .plan input:focus { border-color: var(--focus); }
+.plan .plan-with { display: flex; align-items: center; gap: 2px; }
+.plan .plan-with .iconbtn { flex: none; color: var(--ter); }
+.plan .plan-with .iconbtn:hover { color: var(--ink); }
+/* The text column takes the room left over; the rest sit to their content. */
+.plan th.plan-text, .plan td.plan-text { width: 40%; min-width: 150px; }
+.plan th.plan-item, .plan td.plan-item { min-width: 150px; }
+.plan th.plan-enum, .plan td.plan-enum { min-width: 115px; }
+.plan .plan-drop { width: 28px; padding-right: 0; }
+.plan .plan-drop .iconbtn { color: var(--faint); }
+.plan .plan-drop .iconbtn:hover { color: var(--bad); }
+.planview .member-add { margin-top: 12px; }
 
 /* ── checks ──────────────────────────────────────────────── */
 .checks { flex: none; border-top: 1px solid rgba(var(--line), 0.08); background: var(--surface); max-height: 26vh; overflow-y: auto; }

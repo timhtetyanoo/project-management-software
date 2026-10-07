@@ -82,8 +82,6 @@ export function MapView({ type, items, map, onOpen, onPlace }: {
 
   return (
     <div className="mapview">
-      <p className="map-lead">{map.lead}</p>
-
       <div className="map-frame">
         <div className="map-ylab"><span>{map.y}</span></div>
         <div className="map-plane" ref={plane}>

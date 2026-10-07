@@ -104,7 +104,7 @@ export const SCHEMA: Schema = {
       // Mendelow's grid: what to do about a party follows from how much it
       // cares and how much it can do about it.
       map: {
-        lead: 'Where each party sits on interest and power. Drag one to move it; the quarter it lands in says how to treat it.',
+        title: 'Stakeholder map',
         x: 'interest',
         y: 'power',
         quadrants: {
@@ -113,6 +113,17 @@ export const SCHEMA: Schema = {
           'low-high': 'Keep satisfied',
           'high-high': 'Manage closely',
         },
+      },
+      // Who hears what, how, and how often. Regular or when it comes up —
+      // "as needed" is a plan too, as long as somebody owns it.
+      plan: {
+        title: 'Communication plan',
+        columns: [
+          { key: 'with', name: 'With', type: 'item' },
+          { key: 'about', name: 'About', type: 'text' },
+          { key: 'how', name: 'How', type: 'enum', follows: 'channel' },
+          { key: 'when', name: 'When', type: 'enum', values: ['weekly', 'fortnightly', 'monthly', 'quarterly', 'at milestones', 'as needed'] },
+        ],
       },
     },
     risk: {

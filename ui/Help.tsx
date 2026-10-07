@@ -88,7 +88,7 @@ const SOON: { key: string; what: string; holds?: string; example?: string }[] = 
   {
     key: 'party',
     what: 'The people and organisations involved in running the project — a sponsor, a contractor, a regulator — as against the classes of interest the product half calls stakeholders. The two overlap without being the same thing.',
-    holds: 'Whether it is a person or an entity, how it prefers to be reached, where it sits on the stakeholder map, and the date it entered the picture.',
+    holds: 'Whether it is a person or an entity, how it prefers to be reached, where it sits on the stakeholder map, and the date it entered the picture. Its page also carries the map itself and the communication plan.',
     example: 'Waterway authority · Harbourmaster · Hydraulics contractor',
   },
   { key: 'risk', what: 'What could go wrong, how likely it is, what it would cost, and what you mean to do about it.' },
@@ -219,7 +219,7 @@ const HOWTOS: How[] = [
     title: 'Give the requirements to someone who will not open this',
     steps: [
       'Press the workspace card at the foot of the sidebar and choose **Export workbook**.',
-      'One xlsx file comes down: a sheet per artifact, a sheet per trade-off analysis, every link as a row, and a traceability matrix — a row per trace path, from the stakeholder to what came of their need, with the gaps shaded.',
+      'One xlsx file comes down: a sheet per artifact, a sheet per trade-off analysis, a sheet per plan, every link as a row, and a traceability matrix — a row per trace path, from the stakeholder to what came of their need, with the gaps shaded.',
       'From a terminal, `npm run export` writes the same file into the workspace folder.',
     ],
     note: 'It is an export, not a round trip: editing the workbook changes nothing here.',
@@ -227,11 +227,20 @@ const HOWTOS: How[] = [
   {
     title: 'Place the parties on the stakeholder map',
     steps: [
-      'Open **Parties (Stakeholders)** and press **Map**.',
+      'Open **Parties (Stakeholders)** and scroll to **Stakeholder map**.',
       'Press a name under **Not placed** to drop it in the middle, then drag it where it belongs.',
       'Left to right is how much the party cares; bottom to top is how much it can do about it. The quarter it lands in says how to treat it: monitor, keep informed, keep satisfied, manage closely.',
     ],
     note: 'Dragging writes the two numbers on the party itself, so the map is the fields seen another way — you can type them on its page instead, and clearing them takes it off the map. Unlike a diagram\u2019s layout, where a box sits where you happened to put it, here the position is the analysis, so it travels with the file.',
+  },
+  {
+    title: 'Plan who hears what, and how often',
+    steps: [
+      'Open **Parties (Stakeholders)** and scroll to **Communication plan**.',
+      'Press **+ Line**, pick who it is with, and say what it is about.',
+      '**How** starts from that party\u2019s preferred channel; change it where this particular conversation wants another. **When** is the cadence — weekly through quarterly, at milestones, or as needed.',
+    ],
+    note: 'A line per conversation to be had, regular or as it comes up. The plan lives at the foot of `parties.md`, so it travels with the parties it is about.',
   },
   {
     title: 'Rename the workspace',

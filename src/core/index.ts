@@ -5,13 +5,14 @@ export { WORKSPACE_FILE, WorkspaceError, readWorkspaceFile, renameWorkspace, wor
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule } from './serialize.ts';
-export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, setMultiplicity } from './edit.ts';
+export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, setMultiplicity, setPlan } from './edit.ts';
 export { readConfig, writeConfig, rememberWorkspace } from './config.ts';
 export { browse, isWorkspace } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, setNodes, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';
 export { initWorkspace } from './init.ts';
 export { readViews, readAllViews, saveView, renameView, deleteView, viewsPath, VIEWS_DIR } from './views.ts';
 export { readRelationsSection, relationsSection } from './relations.ts';
+export { checkPlan, planSection, planValues, readPlanSection } from './plan.ts';
 export type { ItemPatch, DeletedItem } from './edit.ts';
 export type { AppConfig } from './config.ts';
 export type { DirEntry, Listing } from './browse.ts';

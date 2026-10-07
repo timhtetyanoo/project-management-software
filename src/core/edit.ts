@@ -5,7 +5,7 @@ import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import { readWorkspaceFile, writeWorkspaceFile } from './workspacefile.ts';
-import type { Item, Multiplicity, Schema, Link } from './types.ts';
+import type { Item, Multiplicity, PlanRow, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
@@ -45,10 +45,34 @@ function write(root: string, loaded: Loaded, artifactKey: string): void {
       preamble: entry.parsed.preamble,
       items: entry.parsed.items,
       relationsNote: entry.parsed.relationsNote,
+      plan: entry.parsed.plan,
+      planNote: entry.parsed.planNote,
       schema: loaded.schema,
     }),
     'utf8',
   );
+}
+
+/** Put an artifact's plan as it now stands. The page sends the whole table
+ *  rather than one row: a row has no identity of its own — two lines of a plan
+ *  may say the same thing — so there is nothing to address a single edit to. */
+export function setPlan(rootPath: string, artifactKey: string, rows: PlanRow[]): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const artifactDef = loaded.schema.artifacts[artifactKey];
+  if (!artifactDef?.plan) throw new Error(`"${artifactKey}" has no plan.`);
+  const entry = loaded.modules.get(artifactKey);
+  if (!entry) throw new Error(`No module for artifact "${artifactKey}".`);
+  const columns = artifactDef.plan.columns;
+  entry.parsed.plan = rows.map((row) => {
+    const clean: PlanRow = {};
+    for (const column of columns) {
+      const value = row[column.key];
+      if (value != null && String(value).trim()) clean[column.key] = String(value).trim();
+    }
+    return clean;
+  });
+  write(root, loaded, artifactKey);
 }
 
 function find(loaded: Loaded, id: string): { artifactKey: string; index: number } {

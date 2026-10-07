@@ -6,7 +6,8 @@ import { readWorkspaceFile } from './workspacefile.ts';
 import { parseModule } from './parse.ts';
 import { readLayouts } from './layout.ts';
 import { readAllViews } from './views.ts';
-import type { Diagnostic, IncomingLink, Item, Workspace } from './types.ts';
+import { checkPlan } from './plan.ts';
+import type { Diagnostic, IncomingLink, Item, PlanRow, Workspace } from './types.ts';
 
 /** Load a workspace from a folder: read what it says about itself, parse each
  *  artifact's module, resolve links, compute incoming ones, and check the lot
@@ -18,6 +19,7 @@ export function loadWorkspace(path: string): Workspace {
   const items: Item[] = [];
   const diagnostics: Diagnostic[] = [];
   const moduleOf = new Map<string, string>();
+  const plans: Record<string, PlanRow[]> = {};
 
   for (const artifactDef of Object.values(SCHEMA.artifacts)) {
     // No file yet means none of this artifact yet: a new workspace starts
@@ -29,13 +31,18 @@ export function loadWorkspace(path: string): Workspace {
       moduleOf.set(item.id, artifactDef.module);
       items.push(item);
     }
+    if (artifactDef.plan) plans[artifactDef.key] = parsed.plan;
   }
 
   diagnostics.push(...check(SCHEMA, items, moduleOf));
+  // The plan is checked once the items are all in: a row may name any of them.
+  for (const artifactDef of Object.values(SCHEMA.artifacts)) {
+    if (artifactDef.plan) diagnostics.push(...checkPlan(artifactDef, artifactDef.plan, plans[artifactDef.key] ?? [], items));
+  }
 
   return {
     root, name: info.name,
-    schema: SCHEMA, items, layouts: readLayouts(root, SCHEMA),
+    schema: SCHEMA, items, plans, layouts: readLayouts(root, SCHEMA),
     views: readAllViews(root, SCHEMA),
     incoming: computeIncoming(items), diagnostics,
   };

@@ -1,6 +1,8 @@
 import { stringify } from 'yaml';
 import { membersOf, membersValue, type Item, type Schema } from './types.ts';
 import { relationsSection } from './relations.ts';
+import { planSection } from './plan.ts';
+import type { PlanRow } from './types.ts';
 import { withScenarioName } from './gherkin.ts';
 
 /** Write a module back out: its items, and nothing to say which artifact it
@@ -9,13 +11,19 @@ import { withScenarioName } from './gherkin.ts';
  *  edit produces a clean diff rather than a reshuffled file. */
 export function serializeModule(opts: {
   artifact: string; preamble: string; items: Item[]; schema: Schema; relationsNote?: string;
+  plan?: PlanRow[]; planNote?: string;
 }): string {
-  const { artifact, preamble, items, schema, relationsNote } = opts;
+  const { artifact, preamble, items, schema, relationsNote, plan, planNote } = opts;
   const parts: string[] = [];
   if (preamble) parts.push(`${preamble}\n`);
   for (const item of items) parts.push(serializeItem(item, schema));
   const relations = relationsSection(schema, artifact, items, relationsNote ?? '');
   if (relations) parts.push(relations);
+  const planDef = schema.artifacts[artifact]?.plan;
+  if (planDef) {
+    const section = planSection(planDef, plan ?? [], planNote ?? '');
+    if (section) parts.push(section);
+  }
   return parts.join('\n');
 }
 

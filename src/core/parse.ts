@@ -1,8 +1,9 @@
 import { marked, type Token, type Tokens } from 'marked';
 import { parse as parseYaml } from 'yaml';
-import type { Diagnostic, Item, ArtifactDef, Link } from './types.ts';
+import type { Diagnostic, Item, ArtifactDef, Link, PlanRow } from './types.ts';
 import { kindOfLabel, labelFor, labelsOf } from './types.ts';
 import { RELATIONS_TITLE, readRelationsSection } from './relations.ts';
+import { readPlanSection } from './plan.ts';
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 /** An item's id: its artifact's label, a dash, a number — `C-3`, `SH-12`. */
@@ -19,6 +20,9 @@ export interface ParsedModule {
    *  same reason as the preamble: writing the module back must not delete what
    *  someone wrote. */
   relationsNote: string;
+  /** The artifact's plan, where it declares one, and any prose beside it. */
+  plan: PlanRow[];
+  planNote: string;
   diagnostics: Diagnostic[];
 }
 
@@ -38,7 +42,7 @@ export function parseModule(source: string, artifactDef: ArtifactDef): ParsedMod
   const lineOffset = countLines(text.slice(0, bodyStart));
   const body = text.slice(bodyStart);
 
-  const { preamble, sections, relations } = readBlocks(body, lineOffset);
+  const { preamble, sections, relations, plan } = readBlocks(body, lineOffset, artifactDef.plan?.title);
 
   const items: Item[] = [];
   for (const section of sections) {
@@ -48,8 +52,21 @@ export function parseModule(source: string, artifactDef: ArtifactDef): ParsedMod
 
   assignRefs(items, artifactDef);
   if (relations) diagnostics.push(...readRelationsSection(relations.yaml, relations.line, artifactDef, items));
-  return { preamble, items, relationsNote: relations?.note ?? '', diagnostics };
+
+  let rows: PlanRow[] = [];
+  if (artifactDef.plan && plan) {
+    const read = readPlanSection(plan.yaml, plan.line, artifactDef, artifactDef.plan);
+    rows = read.rows;
+    diagnostics.push(...read.diagnostics);
+  }
+  return {
+    preamble, items, relationsNote: relations?.note ?? '',
+    plan: rows, planNote: plan?.note ?? '', diagnostics,
+  };
 }
+
+/** A module-level section: its yaml block, and whatever prose sits beside it. */
+interface Block { yaml: string | null; note: string; line: number }
 
 /** One item as found in the file, before its fields are read. */
 interface Section {
@@ -75,17 +92,21 @@ interface Section {
  *
  *  Each block keeps its exact source, and prose is rebuilt from that rather
  *  than re-rendered, so a file reads back byte for byte. */
-function readBlocks(body: string, lineOffset: number): {
+function readBlocks(body: string, lineOffset: number, planTitle?: string): {
   preamble: string;
   sections: Section[];
-  relations: { yaml: string | null; note: string; line: number } | null;
+  relations: Block | null;
+  plan: Block | null;
 } {
   const tokens = marked.lexer(body);
   const preamble: string[] = [];
   const sections: Section[] = [];
-  let relations: { yaml: string | null; note: string; line: number } | null = null;
+  let relations: Block | null = null;
+  let plan: Block | null = null;
 
-  let into: 'preamble' | 'item' | 'relations' = 'preamble';
+  let into: 'preamble' | 'item' | 'block' = 'preamble';
+  /** The module-level block being read, where one is. */
+  let block: Block | null = null;
   let item: { title: string; line: number; fields: string | null; parts: string[]; open: boolean } | null = null;
   const close = () => {
     if (item) sections.push({ title: item.title, line: item.line, fields: item.fields, description: item.parts.join('').trim() });
@@ -108,7 +129,15 @@ function readBlocks(body: string, lineOffset: number): {
       if (heading.depth === 1 && heading.text.trim() === RELATIONS_TITLE) {
         close();
         relations = { yaml: null, note: '', line: at };
-        into = 'relations';
+        block = relations;
+        into = 'block';
+        continue;
+      }
+      if (heading.depth === 1 && planTitle && heading.text.trim() === planTitle) {
+        close();
+        plan = { yaml: null, note: '', line: at };
+        block = plan;
+        into = 'block';
         continue;
       }
     }
@@ -128,19 +157,20 @@ function readBlocks(body: string, lineOffset: number): {
         current.open = false;
       }
       current.parts.push(token.raw);
-    } else if (into === 'relations' && relations) {
+    } else if (into === 'block' && block) {
       // The list is the section's yaml block; the first one is taken, and
       // anything else written there is kept as it was.
       const code = token as Tokens.Code;
-      if (relations.yaml === null && token.type === 'code' && /^ya?ml$/i.test(code.lang ?? '')) relations.yaml = code.text;
-      else relations.note += token.raw;
+      if (block.yaml === null && token.type === 'code' && /^ya?ml$/i.test(code.lang ?? '')) block.yaml = code.text;
+      else block.note += token.raw;
     } else {
       preamble.push(token.raw);
     }
   }
   close();
   if (relations) relations.note = relations.note.trim();
-  return { preamble: preamble.join('').trim(), sections, relations };
+  if (plan) plan.note = plan.note.trim();
+  return { preamble: preamble.join('').trim(), sections, relations, plan };
 }
 
 function readItem(

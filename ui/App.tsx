@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Workspace, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
@@ -11,6 +11,7 @@ import { RichText } from './RichText.tsx';
 import { FolderPicker, RenameWorkspace, WorkspaceMenu } from './WorkspaceSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { MapView } from './Map.tsx';
+import { PlanView } from './Plan.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
 import { Palette } from './Palette.tsx';
@@ -40,7 +41,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place',
+  restore: 'restore', rename: 'rename', place: 'place', plan: 'plan',
 };
 
 type EditOp =
@@ -60,7 +61,8 @@ type EditOp =
   | { op: 'delete'; id: string }
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string }
-  | { op: 'rename'; name: string };
+  | { op: 'rename'; name: string }
+  | { op: 'plan'; artifact: string; rows: Record<string, string>[] };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -336,13 +338,13 @@ export function App() {
     workspace.diagnostics.some((d) => d.severity === 'error' && d.itemId && byItem.has(d.itemId) && inTable(byItem.get(d.itemId)!));
   const flag = <span className="nav-warn" title="Has errors"><Icon name="warn" size={12} /></span>;
 
-  // Every way of looking at this artifact: the list, and whatever else it
-  // declares. A view kind is the tool's — List, Diagram, Map, Plan — while
-  // which of them an artifact has, and what goes in them, is the schema's.
+  // A diagram is the same items drawn instead of listed, so it replaces the
+  // list and the topbar switches between them. A map or a plan is a separate
+  // analysis of the same artifact, so it sits under the list on the one page
+  // rather than hiding it.
   const modes: { key: View['mode']; name: string; icon: string }[] = [
     { key: 'list', name: 'List', icon: 'list' },
     ...(type?.diagram ? [{ key: 'diagram' as const, name: 'Diagram', icon: 'diagram' }] : []),
-    ...(type?.map ? [{ key: 'map' as const, name: 'Map', icon: 'map' }] : []),
   ];
 
   // Each kind is its own table, so remembers its own sort and columns.
@@ -356,6 +358,32 @@ export function App() {
     setViews(updated);
     saveViews(updated);
   };
+
+  // The page's parts, in reading order: the items, then each analysis the
+  // artifact declares of them. One part alone needs no heading over it.
+  const parts: { key: string; title: string; body: ReactNode }[] = [
+    {
+      key: 'list',
+      title: kind?.plural ?? type?.plural ?? 'Items',
+      body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
+        view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />,
+    },
+    ...(type?.map ? [{
+      key: 'map',
+      title: type.map.title,
+      body: <MapView type={type} items={items} map={type.map}
+        onOpen={(id) => goFresh({ item: id })}
+        onPlace={(id, x, y) => void edit({ op: 'update', id,
+          patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')} />,
+    }] : []),
+    ...(type?.plan ? [{
+      key: 'plan',
+      title: type.plan.title,
+      body: <PlanView type={type} plan={type.plan} rows={workspace.plans[type.key] ?? []}
+        items={all} workspace={workspace} onOpen={(id) => goFresh({ item: id })}
+        onWrite={(rows) => void edit({ op: 'plan', artifact: type!.key, rows }, 'plan')} />,
+    }] : []),
+  ];
 
   return (
     <div className="app">
@@ -511,14 +539,29 @@ export function App() {
             selected={onCanvas} onSelect={setOnCanvas} onOpen={(id) => goFresh({ item: id })}
             onOpenRelation={(rel) => goFresh({ rel })} filter={filter} setFilter={setFilter} edit={edit}
             remember={rememberFilter} undo={() => void undo()} canUndo={steps.length > 0} />
-        ) : mode === 'map' && type?.map ? (
-          <MapView type={type} items={items} map={type.map}
-            onOpen={(id) => goFresh({ item: id })}
-            onPlace={(id, x, y) => void edit({ op: 'update', id,
-              patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')} />
+        ) : parts.length === 1 ? (
+          parts[0].body
         ) : (
-          <Table workspace={workspace} type={type} kind={kind?.key} items={items}
-            view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />
+          <div className="sheet">
+            {parts.map((part) => {
+              const shut = (view.closed ?? []).includes(part.key);
+              return (
+                <section className="sheet-part" key={part.key}>
+                  <button className="sheet-head" aria-expanded={!shut}
+                    onClick={() => setView({
+                      ...view,
+                      closed: shut
+                        ? (view.closed ?? []).filter((k) => k !== part.key)
+                        : [...(view.closed ?? []), part.key],
+                    })}>
+                    <Icon name={shut ? 'right' : 'down'} size={14} />
+                    {part.title}
+                  </button>
+                  {!shut && part.body}
+                </section>
+              );
+            })}
+          </div>
         )}
         </>)}
 
