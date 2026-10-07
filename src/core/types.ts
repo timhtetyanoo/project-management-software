@@ -137,8 +137,11 @@ export interface KindDef {
   /** Its name in the sidebar, under the artifact's: "Functional". */
   short: string;
   label: string;
-  /** Stands on its own: traces to nothing, and nothing is asked to cover it —
-   *  a constraint, noted for the limit it puts on the solution. */
+  /** Stands on its own in the chain: never asked to trace anywhere, and
+   *  nothing is asked to cover it — a constraint, noted for the limit it puts
+   *  on the solution. It may still hold the links its artifact can hold; a
+   *  constraint that did come from a need can say so. They are offered to it,
+   *  never demanded of it. */
   standalone?: boolean;
 }
 

@@ -105,7 +105,6 @@ function sheetFor(workspace: Workspace, def: ArtifactDef, taken: Set<string>, wo
     }
     for (const name of derived) row[`s:${name}`] = item.attributes[name] ? 'yes' : '';
     for (const link of links) {
-      if (isStandalone(def, item.kind)) continue;
       row[`l:${link.key}`] = item.links.filter((l) => l.role === link.key).map((l) => l.to).join(', ');
     }
     const added = sheet.addRow(row);

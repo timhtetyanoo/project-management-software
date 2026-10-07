@@ -181,8 +181,9 @@ export const SCHEMA: Schema = {
       kinds: [
         { key: 'functional', name: 'Functional requirement', plural: 'Functional requirements', short: 'Functional', label: 'FR' },
         { key: 'quality', name: 'Quality requirement', plural: 'Quality requirements', short: 'Quality', label: 'QR' },
-        // A limit on the solution space, noted as it is: derived from no need,
-        // with no status or priority.
+        // A limit on the solution space, noted as it is: with no status or
+        // priority, and not asked where it came from — though it may name a
+        // need if it came from one.
         { key: 'constraint', name: 'Constraint', plural: 'Constraints', short: 'Constraints', label: 'CR', standalone: true },
       ],
       attributes: {

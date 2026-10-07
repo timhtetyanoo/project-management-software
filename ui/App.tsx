@@ -800,7 +800,7 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   // statement about this artifact's own model, and there may be many, so each
   // gets a row of its own and a page behind it.
   const traceLinks = Object.values(workspace.schema.traceLinks)
-    .filter((l) => acceptsFrom(l, item.artifact) && !isStandalone(artifactDef, item.kind));
+    .filter((l) => acceptsFrom(l, item.artifact));
   const relations = Object.values(workspace.schema.relations).filter((r) => r.on === item.artifact);
   /** Which relation the Add row is set to, and what it could point at: any
    *  other item of this artifact not already related that way. */
@@ -861,7 +861,7 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
     const attr = artifactDef?.attributes[entry];
     if (attr) return attrField(entry, attr);
     const trace = workspace.schema.traceLinks[entry];
-    if (trace && acceptsFrom(trace, item.artifact) && !isStandalone(artifactDef, item.kind)) return traceField(trace);
+    if (trace && acceptsFrom(trace, item.artifact)) return traceField(trace);
     const sections = artifactDef?.sections ?? [];
     if (artifactDef && sections.some((x) => x.part === entry)) {
       return <StoryPart key={entry} item={current} artifactDef={artifactDef} part={entry} save={save}
@@ -879,13 +879,17 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   const traceField = (trace: TraceLinkDef) => {
     const mine = yamlLinks.filter((l) => l.role === trace.key);
     const candidates = workspace.items.filter((c) => acceptsTo(trace, c.artifact));
+    // Offered to everything that can hold it, asked only of what the check
+    // asks it of: a kind that stands on its own may leave it empty, and an
+    // empty one is not marked missing.
+    const demanded = trace.required && !isStandalone(artifactDef, item.kind);
     if (trace.cardinality === 'one') {
       // One target: a plain field, the same as any other field on the item,
       // with a way through to the item it names.
       const to = mine[0] && workspace.items.find((c) => c.id === mine[0].to);
       return (
         <div className="field" key={trace.key}>
-          <FieldLabel missing={trace.required && !mine[0]}>{trace.name}</FieldLabel>
+          <FieldLabel missing={demanded && !mine[0]}>{trace.name}</FieldLabel>
           <div className="withgo">
             <select value={mine[0]?.to ?? ''}
               onChange={(e) => {
@@ -908,7 +912,7 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
     const open = candidates.filter((c) => !taken.has(c.id));
     return (
       <div className="field" key={trace.key}>
-        <FieldLabel missing={trace.required && mine.length === 0}>
+        <FieldLabel missing={demanded && mine.length === 0}>
           {trace.name}
           {mine.length > 1 && <span className="hint"> · {mine.length}</span>}
         </FieldLabel>

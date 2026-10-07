@@ -130,11 +130,17 @@ trace links, checks, the traceability view — all three are requirements: a tes
 verifies a `QR-1` as it does an `FR-1`. A requirement is made in its kind's table
 and stays that kind: there is no changing it, so its id never changes.
 
-A **constraint** stands alone. It notes something that limits the solution space
-— "operated from the existing control cabin" — so it is derived from no need and
-has no `status` or `priority`: just its title, tag, dates and description. Other
-items may still trace to it, but nothing is asked to: no gap is flagged for a
-constraint no test verifies.
+A **constraint** stands alone in the chain. It notes something that limits the
+solution space — "operated from the existing control cabin" — so it has no
+`status` or `priority`: just its title, tag, dates, description, and the needs it
+came from if it came from any. Those it is offered and never asked for: a
+constraint with no `needs` is not a missing link, while a functional or quality
+requirement without one is. Nothing is asked to cover it either, so no gap is
+flagged for a constraint no test verifies.
+
+That is what `standalone` on a kind means — never demanded of, and never
+expected to be covered. It is not a bar on linking: a kind that stands alone is
+still offered every link its artifact can hold.
 
 A quality requirement can name the `quality` it is about — one of the nine
 product quality characteristics of ISO/IEC 25010:2023: functional suitability,

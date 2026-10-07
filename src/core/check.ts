@@ -88,10 +88,7 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       }
       rolesUsed.set(link.role, (rolesUsed.get(link.role) ?? 0) + 1);
 
-      if (trace && isStandalone(artifactDef, item.kind)) {
-        const kind = artifactDef.kinds?.find((k) => k.key === item.kind)?.name.toLowerCase() ?? item.kind;
-        out.push({ severity: 'error', ...where, message: `A ${kind} stands alone, so it cannot hold trace link "${link.role}".` });
-      } else if (trace && !acceptsFrom(trace, item.artifact)) {
+      if (trace && !acceptsFrom(trace, item.artifact)) {
         const allowed = trace.from.join(', ');
         out.push({ severity: 'error', ...where, message: `A ${item.artifact} cannot be the source of trace link "${link.role}" (allowed: ${allowed}).` });
       }

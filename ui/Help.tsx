@@ -46,8 +46,8 @@ const ABOUT: About[] = [
   {
     key: 'requirement',
     what: 'What the system shall do, how well it shall do it, or what limits the solution. Three kinds, each numbered and listed on its own: functional (FR), quality (QR) and constraint (CR).',
-    holds: 'Status, priority, dates, and the needs it meets. A quality requirement also names its ISO 25010 characteristic; a constraint has neither status nor priority.',
-    chain: 'A functional or quality requirement meets one or more needs and should be verified by a test. A constraint stands alone.',
+    holds: 'Status, priority, dates, and the needs it meets. A quality requirement also names its ISO 25010 characteristic; a constraint has neither status nor priority, and names its needs only if it has any.',
+    chain: 'A functional or quality requirement meets one or more needs and should be verified by a test. A constraint may name the needs it came from, and is asked for neither those nor a test.',
     example: '"A gate shall open only when the water on its two sides is within 20 mm"',
   },
   {
@@ -130,7 +130,7 @@ const HOWTOS: How[] = [
       'Open **Requirements › Constraints** and press **New Constraint**.',
       'Say what is fixed: "operated from the existing control cabin".',
     ],
-    note: 'A constraint stands alone: it comes from no need, has no status or priority, and is never flagged as uncovered.',
+    note: 'A constraint stands alone in the chain: no status, no priority, and never flagged as uncovered. Add the needs it came from if it came from any — the field is there, and leaving it empty is not a gap.',
   },
   {
     title: 'Say how well the system must do something',
