@@ -87,7 +87,15 @@ export const SCHEMA: Schema = {
       module: 'parties.md',
       label: 'P',
       icon: 'party',
-      attributes: {},
+      attributes: {
+        // A named individual, or an organisation acting as one. Both are
+        // parties to the project; only one of them answers a phone.
+        type: { type: 'enum', values: ['person', 'entity'], default: 'person', required: true },
+        // How this one is best reached. A line in the communication plan
+        // starts from it, and may say otherwise.
+        channel: { type: 'enum', values: ['email', 'phone', 'chat', 'video call', 'meeting', 'letter'] },
+        registered: { type: 'date', required: true },
+      },
     },
     risk: {
       key: 'risk',
