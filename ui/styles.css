@@ -383,25 +383,52 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 
 /* ── one page, a section per analysis ───────────────────────────── */
-/* The page scrolls as a whole, so the parts read one after another rather
-   than each scrolling inside its own box. */
-.sheet { flex: 1; overflow: auto; padding-bottom: 40px; }
-.sheet-part + .sheet-part { border-top: 1px solid rgba(var(--line), 0.07); margin-top: 6px; }
-.sheet-head {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 14px 26px 10px; cursor: pointer;
-  font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ter);
+/* One page of several parts, read one after another: the page scrolls, the
+   parts do not, and every part sits on the same gutter so the page reads as
+   one thing rather than three put side by side. */
+.sheet { flex: 1; overflow-y: auto; padding-bottom: 56px; }
+.sheet-part + .sheet-part { border-top: 1px solid rgba(var(--line), 0.08); }
+
+/* A part's own bar: its name, how many are in it, and whatever controls
+   belong to that part and no other. */
+.sheet-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; row-gap: 9px;
+  padding: 24px 26px 14px;
 }
-.sheet-head:hover { color: var(--ink); }
-.sheet-head svg { color: var(--faint); }
+.sheet-head { display: flex; align-items: baseline; gap: 9px; cursor: pointer; text-align: left; }
+.sheet-head h2 {
+  margin: 0; font: 600 16px var(--sans); letter-spacing: -0.01em; color: var(--ink);
+}
+.sheet-head .total { font: 400 12.5px var(--mono); color: var(--faint); }
+.sheet-head svg { color: var(--faint); align-self: center; }
 .sheet-head:hover svg { color: var(--sub); }
-/* Inside the page, a part sizes to its content: the page does the scrolling. */
-.sheet .table, .sheet .mapview, .sheet .planview { flex: none; overflow: visible; }
-.sheet .table { padding-top: 0; padding-bottom: 14px; }
-.sheet .mapview, .sheet .planview { padding-top: 0; padding-bottom: 14px; }
+.sheet-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; row-gap: 8px; }
+/* The search gives up its width first, so the buttons beside it keep theirs
+   and the row stays on one line for as long as it can. */
+.sheet-tools .search { flex: 1 1 130px; min-width: 110px; max-width: 260px; }
+/* Once the bar cannot hold both, the controls take a row under the heading
+   rather than squeezing it. */
+@media (max-width: 620px) {
+  .sheet-tools { margin-left: 0; flex-basis: 100%; }
+}
+
+/* Every part's body on the same gutter, sizing to its content. A part wider
+   than the pane scrolls sideways by itself, so the headings stay put. */
+/* A part too wide for the pane scrolls on its own, so the page never slides
+   sideways and the headings stay where they are. */
+.sheet-body { padding: 0 26px 26px; overflow-x: auto; }
+/* One gutter for the whole page, narrowing together as the pane does. */
+@media (max-width: 560px) {
+  .sheet-bar { padding: 20px 16px 12px; }
+  .sheet-body { padding: 0 16px 20px; }
+}
+.sheet-body > .table, .sheet-body > .mapview, .sheet-body > .planview {
+  flex: none; padding: 0; overflow: visible;
+}
 
 /* ── a map: items placed on a plane of two of their own numbers ─── */
 .mapview { flex: 1; overflow: auto; padding: 10px 26px 40px; }
+.planview .member-add, .mapview .map-tray { margin-top: 16px; }
 
 /* The plane, its two axis names down the side and along the foot. A square:
    neither number means more than the other, so neither axis is longer. */
@@ -409,6 +436,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 22px;
   gap: 6px; width: 100%; max-width: 560px;
 }
+/* A square at any width, and never so small that a name cannot sit on it. */
+.map-plane { min-width: 220px; }
 .map-plane {
   position: relative; grid-column: 2; grid-row: 1; aspect-ratio: 1;
   border: 1px solid rgba(var(--line), 0.14); border-radius: 10px;

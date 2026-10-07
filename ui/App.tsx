@@ -361,17 +361,33 @@ export function App() {
 
   // The page's parts, in reading order: the items, then each analysis the
   // artifact declares of them. One part alone needs no heading over it.
-  const parts: { key: string; title: string; body: ReactNode }[] = [
+  const parts: { key: string; title: string; count?: number; controls?: ReactNode; body: ReactNode }[] = [
     {
       key: 'list',
       title: kind?.plural ?? type?.plural ?? 'Items',
+      count: items.length,
+      controls: (
+        <>
+          <label className="search">
+            <Icon name="search" size={15} />
+            <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+          <TableControls type={type} kind={kind?.key} view={view} setView={setView} />
+          <button className="primary"
+            onClick={() => type && void edit({ op: 'create', artifact: type.key, kind: kind?.key })}>
+            <Icon name="plus" size={15} /> New {kind?.name ?? type?.name ?? 'item'}
+          </button>
+        </>
+      ),
       body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
         view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />,
     },
+    // The map and the plan read every item, not the ones a search left: the
+    // search box belongs to the list it sits in.
     ...(type?.map ? [{
       key: 'map',
       title: type.map.title,
-      body: <MapView type={type} items={items} map={type.map}
+      body: <MapView type={type} items={all} map={type.map}
         onOpen={(id) => goFresh({ item: id })}
         onPlace={(id, x, y) => void edit({ op: 'update', id,
           patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')} />,
@@ -379,6 +395,7 @@ export function App() {
     ...(type?.plan ? [{
       key: 'plan',
       title: type.plan.title,
+      count: (workspace.plans[type.key] ?? []).length,
       body: <PlanView type={type} plan={type.plan} rows={workspace.plans[type.key] ?? []}
         items={all} workspace={workspace} onOpen={(id) => goFresh({ item: id })}
         onWrite={(rows) => void edit({ op: 'plan', artifact: type!.key, rows }, 'plan')} />,
@@ -437,7 +454,7 @@ export function App() {
                 <button key={t.key} aria-current={on === 'artifact' && t.key === type?.key}
                   onClick={() => { setTypeKey(t.key); setSearch(''); setPage('artifact'); }}>
                   <Icon name={t.icon} size={16} />
-                  {t.plural}
+                  {t.pageTitle ?? t.plural}
                   {flagged((i) => i.artifact === t.key) && flag}
                   <span className="count">{workspace.items.filter((i) => i.artifact === t.key).length}</span>
                 </button>
@@ -501,13 +518,17 @@ export function App() {
           </>
         ) : (<>
         <header className="topbar">
-          <h1>{kind?.plural ?? type?.plural ?? 'Items'}</h1>
-          <span className="total">{items.length}</span>
+          <h1>{kind?.plural ?? type?.pageTitle ?? type?.plural ?? 'Items'}</h1>
+          {parts.length === 1 && <span className="total">{items.length}</span>}
           <span className="spacer" />
-          <label className="search">
-            <Icon name="search" size={15} />
-            <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
+          {/* A page of several sections keeps each section's own controls with
+              it; only the page's own belong up here. */}
+          {parts.length === 1 && (
+            <label className="search">
+              <Icon name="search" size={15} />
+              <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+          )}
           {modes.length > 1 && (
             <div className="switch">
               {modes.map((m) => (
@@ -518,7 +539,7 @@ export function App() {
               ))}
             </div>
           )}
-          {mode === 'list' && <TableControls type={type} kind={kind?.key} view={view} setView={setView} />}
+          {mode === 'list' && parts.length === 1 && <TableControls type={type} kind={kind?.key} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
           {/* A diagram makes items with the palette's own tool, so the topbar
               is free for the views the palette's filter feeds. */}
@@ -526,12 +547,12 @@ export function App() {
             <Views artifact={type} saved={workspace.views[type.key] ?? []}
               workspace={workspace} all={all}
               filter={filter} setFilter={setFilter} edit={edit} />
-          ) : (
+          ) : parts.length === 1 ? (
             <button className="primary"
               onClick={() => type && void edit({ op: 'create', artifact: type.key, kind: kind?.key })}>
               <Icon name="plus" size={15} /> New {kind?.name ?? type?.name ?? 'item'}
             </button>
-          )}
+          ) : null}
         </header>
 
         {mode === 'diagram' && type?.diagram ? (
@@ -547,17 +568,21 @@ export function App() {
               const shut = (view.closed ?? []).includes(part.key);
               return (
                 <section className="sheet-part" key={part.key}>
-                  <button className="sheet-head" aria-expanded={!shut}
-                    onClick={() => setView({
-                      ...view,
-                      closed: shut
-                        ? (view.closed ?? []).filter((k) => k !== part.key)
-                        : [...(view.closed ?? []), part.key],
-                    })}>
-                    <Icon name={shut ? 'right' : 'down'} size={14} />
-                    {part.title}
-                  </button>
-                  {!shut && part.body}
+                  <div className="sheet-bar">
+                    <button className="sheet-head" aria-expanded={!shut}
+                      onClick={() => setView({
+                        ...view,
+                        closed: shut
+                          ? (view.closed ?? []).filter((k) => k !== part.key)
+                          : [...(view.closed ?? []), part.key],
+                      })}>
+                      <Icon name={shut ? 'right' : 'down'} size={15} />
+                      <h2>{part.title}</h2>
+                      {part.count !== undefined && <span className="total">{part.count}</span>}
+                    </button>
+                    {!shut && part.controls && <div className="sheet-tools">{part.controls}</div>}
+                  </div>
+                  {!shut && <div className="sheet-body">{part.body}</div>}
                 </section>
               );
             })}

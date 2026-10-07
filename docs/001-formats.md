@@ -501,7 +501,9 @@ map: {
 
 Dragging an item writes those two attributes, so the map and the fields on the
 item's page are one thing seen two ways — type the numbers, or drag; clear them
-and the item comes off the map, into the strip of unplaced ones below it. The
+and the item comes off the map, into the strip of unplaced ones below it. An
+attribute a map reads as an axis is not a table column: a pair of numbers says
+nothing in a row, and the map is where it is read. The
 quarter an item lands in is read from the two halves, which divide at the middle;
 the middle itself counts as the low side, so nothing is called decided that
 nobody has moved.
@@ -578,18 +580,21 @@ A category is a tab at the top of the sidebar, holding its own artifacts and the
 traceability view of its own chain. They are shown in the order declared, and the
 app opens on the first one that has an artifact in it.
 
-The project half holds four artifacts — Parties (Stakeholders), Risks, Activities
-and Deliverables — **declared and nothing more**: a name, a module, a label, an
-icon, and no attributes. What each holds, and what its page looks like, is still
-to be designed, and is not assumed to follow the product half. The product
-artifacts form one chain because each really does come from the last; a risk and
-an activity do not stand in that relation, so no trace link joins any of these
-yet, and a page there may want more than a list of items — a stakeholder map, a
-communication plan, a timeline — which the format does not yet have a way to say.
-Until then each is an ordinary module: its items as `##` sections, written the
-first time there is one. It reaches no file: which half an artifact is
-in is the tool's, like the artifact itself, so nothing in a workspace records it
-and no module moves when one is added.
+A category reaches no file: which half an artifact is in is the tool's, like the
+artifact itself, so nothing in a workspace records it and no module moves when
+one is added.
+
+The project half holds four artifacts. **Parties** is built: its page is the
+register, a stakeholder map and a communication plan, three sections of one
+thing, which is why the page carries a `pageTitle` of its own — the parties, the
+map and the plan together are a stakeholder analysis, while the plural still
+names the items. **Risks**, **Activities** and **Deliverables** are declared and
+nothing more: a name, a module, a label, an icon, no attributes. What each holds
+is still to be designed, and is not assumed to follow the product half.
+
+No trace link joins any of them yet. The product artifacts form one chain because
+each really does come from the last, and a risk and an activity do not stand in
+that relation.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool` ·
 `members` (an ordered list of names with optional types, as a UML class's

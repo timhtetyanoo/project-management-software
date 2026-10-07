@@ -23,9 +23,13 @@ export function columnsFor(type?: ArtifactDef, kind?: string): Column[] {
     // them. One flexible column alone swallows all the slack and opens a gap.
     { key: 'title', label: 'Title', kind: 'title', width: 'minmax(150px, 1.4fr)' },
     // A members list does not fit a cell; it lives on the item's page and in
-    // its diagram box.
+    // its diagram box. An attribute a map reads as one of its axes is not a
+    // column either: a pair of numbers says nothing in a row, and the map is
+    // where you look at it. Its field stays on the item's page, for setting
+    // one exactly or clearing it to take the item off the map.
     ...Object.entries(type.attributes)
-      .filter(([, attr]) => !attr.hidden && attr.type !== 'members' && applies(attr, kind))
+      .filter(([name, attr]) => !attr.hidden && attr.type !== 'members' && applies(attr, kind)
+        && name !== type.map?.x && name !== type.map?.y)
       .map(([name, attr]): Column => ({
       key: name,
       label: name.charAt(0).toUpperCase() + name.slice(1),

@@ -212,6 +212,10 @@ export interface ArtifactDef {
   key: string;
   name: string;
   plural: string;
+  /** What the whole page is called, where it is more than a list of items —
+   *  the parties, their map and their plan together are a stakeholder
+   *  analysis. The plural still names the items themselves. */
+  pageTitle?: string;
   /** Which category's tab it is under: a key of the schema's `categories`. */
   category: string;
   module: string;

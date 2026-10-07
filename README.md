@@ -64,9 +64,10 @@ belongs in `src/core/`.
 
 ## Not built yet
 
-**Project:** its four artifacts — Parties (Stakeholders), Risks, Activities,
-Deliverables — are declared and empty. What each holds and how its page is laid out
-is the next piece of design, and is not expected to copy the product half; see
+**Project:** the parties are built — a register, a stakeholder map and a
+communication plan, three sections of one page. Risks, Activities and Deliverables
+are declared and empty; what each holds and how its page is laid out is the next
+piece of design, and is not expected to copy the product half; see
 [`docs/003-later.md`](docs/003-later.md).
 
 Then suspect links and the baseline.

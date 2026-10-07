@@ -82,7 +82,8 @@ export const SCHEMA: Schema = {
       // with the familiar word beside it, since a stakeholder register is what
       // a reader is looking for.
       name: 'Party',
-      plural: 'Parties (Stakeholders)',
+      plural: 'Parties',
+      pageTitle: 'Stakeholder (party) analysis',
       category: 'project',
       module: 'parties.md',
       label: 'P',

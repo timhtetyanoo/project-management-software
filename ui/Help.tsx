@@ -227,7 +227,7 @@ const HOWTOS: How[] = [
   {
     title: 'Place the parties on the stakeholder map',
     steps: [
-      'Open **Parties (Stakeholders)** and scroll to **Stakeholder map**.',
+      'Open **Stakeholder (party) analysis** and scroll to **Stakeholder map**.',
       'Press a name under **Not placed** to drop it in the middle, then drag it where it belongs.',
       'Left to right is how much the party cares; bottom to top is how much it can do about it. The quarter it lands in says how to treat it: monitor, keep informed, keep satisfied, manage closely.',
     ],
@@ -236,7 +236,7 @@ const HOWTOS: How[] = [
   {
     title: 'Plan who hears what, and how often',
     steps: [
-      'Open **Parties (Stakeholders)** and scroll to **Communication plan**.',
+      'Open **Stakeholder (party) analysis** and scroll to **Communication plan**.',
       'Press **+ Line**, pick who it is with, and say what it is about.',
       '**How** starts from that party\u2019s preferred channel; change it where this particular conversation wants another. **When** is the cadence — weekly through quarterly, at milestones, or as needed.',
     ],
