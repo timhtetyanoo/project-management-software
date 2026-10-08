@@ -5,6 +5,7 @@ import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import { readWorkspaceFile, writeWorkspaceFile } from './workspacefile.ts';
+import { branchOf, canNest, siblingsOf } from './tree.ts';
 import type { Item, Multiplicity, PlanRow, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
@@ -51,6 +52,59 @@ function write(root: string, loaded: Loaded, artifactKey: string): void {
     }),
     'utf8',
   );
+}
+
+/** Move an item up or down among the things beside it, carrying everything
+ *  under it along. Only for an artifact whose items nest: there the order is
+ *  part of what is being said — the work happens in a sequence — while
+ *  elsewhere it is the order they were written in and sorting answers the
+ *  question instead. */
+export function moveItem(rootPath: string, id: string, by: -1 | 1): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { artifactKey } = find(loaded, id);
+  const tree = loaded.schema.artifacts[artifactKey]?.tree;
+  if (!tree) throw new Error(`A ${artifactKey} keeps the order it was written in.`);
+  const entry = loaded.modules.get(artifactKey)!;
+  const items = entry.parsed.items;
+
+  const kin = siblingsOf(id, items, tree);
+  const at = kin.findIndex((i) => i.id === id);
+  const other = kin[at + by];
+  if (!other) return; // already first or last of its own
+
+  // The item and everything under it move as one, in the order the file has
+  // them, so a move is a block changing place rather than a reshuffle.
+  const moving = new Set(branchOf(id, items, tree).map((i) => i.id));
+  const mine = items.filter((i) => moving.has(i.id));
+  const rest = items.filter((i) => !moving.has(i.id));
+  // Up: in front of the one above. Down: past the whole of the one below,
+  // not just its first line.
+  const over = branchOf(other.id, items, tree);
+  const anchor = by < 0 ? other.id : over[over.length - 1].id;
+  const where = rest.findIndex((i) => i.id === anchor);
+  rest.splice(by < 0 ? where : where + 1, 0, ...mine);
+  entry.parsed.items = rest;
+  write(root, loaded, artifactKey);
+}
+
+/** Put an item under another of its own artifact, or under nothing at all.
+ *  One write, so one step back — moving something is one thing done, not an
+ *  unlinking and a linking that happen to be next to each other. */
+export function setParent(rootPath: string, id: string, parentId: string): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { artifactKey, index } = find(loaded, id);
+  const tree = loaded.schema.artifacts[artifactKey]?.tree;
+  if (!tree) throw new Error(`A ${artifactKey} is not part of anything.`);
+  const items = loaded.modules.get(artifactKey)!.parsed.items;
+  if (parentId && !canNest(id, parentId, items, tree)) {
+    throw new Error(`"${id}" cannot be part of "${parentId}": it already holds it.`);
+  }
+  const item = items[index];
+  item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === tree.role));
+  if (parentId) item.links.push({ role: tree.role, to: parentId, where: 'yaml' });
+  write(root, loaded, artifactKey);
 }
 
 /** Put an artifact's plan as it now stands. The page sends the whole table

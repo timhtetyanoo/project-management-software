@@ -561,6 +561,17 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
    edge, then the stepping in, then the number. A row with nothing under it
    keeps the catch's room, so the numbers line up down the column. */
 .row .id.nests, .headrow .id { display: flex; align-items: center; gap: 3px; }
+/* Pushing a row in or pulling it out: where it goes rather than what it is, so
+   it lives in this column too. On hover only — a breakdown is read far more
+   often than it is rearranged. */
+.row .moves { display: flex; gap: 1px; margin-left: auto; opacity: 0; }
+.row:hover .moves, .row .moves:focus-within { opacity: 1; }
+.move {
+  display: flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; border-radius: 4px; cursor: pointer; color: var(--ter);
+}
+.move:hover { background: rgba(var(--line), 0.1); color: var(--ink); }
+.move:disabled { color: var(--faint); cursor: default; background: none; }
 
 .gantt-time { flex: 1; min-width: 0; overflow-x: auto; }
 .gantt-inner { position: relative; }

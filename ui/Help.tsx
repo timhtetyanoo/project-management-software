@@ -250,7 +250,9 @@ const HOWTOS: How[] = [
   {
     title: 'Break the work down and chart it',
     steps: [
-      'Open **Activities** and press **New Activity** for each piece of work. Set **Part of** on a page to put it under another — the top level is your work packages, and there is no limit to the depth.',
+      'Open **Activities** and press **New Activity** for each piece of work.',
+      'Hover a row and use the four arrows in the ID column to build the shape: **up** and **down** move it among the things beside it, **in** makes it part of the row above, **out** sets it beside what it was part of. There is no limit to the depth, and moving a row takes everything under it along.',
+      'For a move that is not a step — somewhere else entirely — open the activity and set **Part of**.',
       'Give the ones that are actual work a **start** and a **finish**, and a **progress** from 0 to 100.',
       'The ID column carries the shape: a breakdown number (`A1`, `A1.1`, `A1.1.1`), stepped in, with an arrow beside anything that holds others. Press it to fold them away — the list and the chart fold together, and **Expand all** and **Collapse all** on the chart do the lot.',
       'Scroll to **Gantt chart**. Drag a bar to move it, or pull either end to make it longer or shorter. **Zoom in** and **Zoom out** step through days, weeks and months; **Zoom to fit** puts the whole project on screen, which is where a chart starts.',

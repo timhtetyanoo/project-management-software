@@ -565,6 +565,13 @@ or anything above it is deleted. One says *which* item, the other *where it is
 this morning*, so the file keeps the first and the page shows the second. An
 item's own page shows both, side by side, so neither is a surprise.
 
+A row is built where it is read: **up** and **down** move it among the things
+beside it, carrying everything under it; **in** makes it part of the row above it
+at its own level; **out** sets it beside what it was part of. The four are in the
+id column, on hover, because they say where a thing goes rather than what it is.
+The item's own page keeps a **Part of** picker as well, for the move that is not
+a step — somewhere else entirely, rather than one level in either direction.
+
 Anything holding others carries a catch that folds them away, in the list and on
 any chart of the same items alike — it is one breakdown, so folding it in one
 place folds it in the other. What is folded is a way of reading rather than a
@@ -704,7 +711,10 @@ vocabulary only let them drift apart, so the definitions moved into the tool.)
 
 ## Deliberately not doing
 
-- No `order` attribute, and no reordering — sorting is a view concern.
+- No `order` attribute. The order is the order of the file, and nothing else
+  records it. An artifact whose items **nest** can be reordered — there the
+  sequence is part of what is being said, and moving a line moves everything
+  under it — while everywhere else sorting answers the question instead.
 - No per-item filenames, so no rename detection, no aliases, no id/filename sync.
 - No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.

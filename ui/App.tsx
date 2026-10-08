@@ -65,7 +65,9 @@ type EditOp =
   | { op: 'init'; path: string; name: string }
   | { op: 'rename'; name: string }
   | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
-  | { op: 'span'; from: string; to: string };
+  | { op: 'span'; from: string; to: string }
+  | { op: 'nest'; id: string; parent: string }
+  | { op: 'reorder'; id: string; by: -1 | 1 };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -383,7 +385,9 @@ export function App() {
         </>
       ),
       body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
-        view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} />,
+        view={view} setView={setView} onOpen={(id) => goFresh({ item: id })}
+        onNest={(id, parent) => void edit({ op: 'nest', id, parent }, 'move')}
+        onReorder={(id, by) => void edit({ op: 'reorder', id, by }, 'move')} />,
     },
     // The map and the plan read every item, not the ones a search left: the
     // search box belongs to the list it sits in.
@@ -998,10 +1002,7 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
         <label>{tree.name}</label>
         <div className="withgo">
           <select value={up?.to ?? ''}
-            onChange={(e) => {
-              if (up) void edit({ op: 'unlink', from: item.id, role: tree.role, to: up.to });
-              if (e.target.value) void edit({ op: 'link', from: item.id, role: tree.role, to: e.target.value });
-            }}>
+            onChange={(e) => void edit({ op: 'nest', id: item.id, parent: e.target.value })}>
             <option value="">— nothing —</option>
             {open.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
