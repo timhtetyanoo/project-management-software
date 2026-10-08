@@ -40,7 +40,7 @@ edits made in any editor show up without a refresh.
 | `src/cli.ts` | `pma check <path>`, `pma export <path> [file]`. |
 | `src/export.ts` | The workspace as an xlsx workbook, for people who will not open the tool. |
 | `ui/` | React app. Talks to the API; holds no model logic. |
-| `demo/` | A workspace to develop against. Test data, not a self-model. |
+| `demo/` | A workspace to develop against: the Tuevaart pound lock renewal, with items in every artifact so each screen can be seen working. Test data, not a self-model. |
 | `docs/` | Design record: brainstorm, formats, terminology, and what is left for later. |
 
 **The rule:** nothing in `server.ts`, `cli.ts` or `ui/` may name an artifact or know
