@@ -51,15 +51,6 @@ function within(size: Size, leftward: boolean): { x: [number, number]; y: [numbe
   };
 }
 
-/** Pointer capture throws once the pointer is gone, and it is a convenience
- *  rather than a precondition — the gesture runs either way. */
-function capture(el: Element, pointerId: number): void {
-  try { (el as HTMLElement).setPointerCapture(pointerId); } catch { /* not essential */ }
-}
-function release(el: Element, pointerId: number): void {
-  try { (el as HTMLElement).releasePointerCapture(pointerId); } catch { /* not essential */ }
-}
-
 /** An item's place on the plane, or null where it has not been put on it. */
 function spotOf(item: Item, map: MapDef): { x: number; y: number } | null {
   const read = (name: string) => {
@@ -97,6 +88,25 @@ export function MapView({ type, items, map, onPlace }: {
   onPlace: (id: string, x: number, y: number) => void;
 }) {
   const plane = useRef<HTMLDivElement>(null);
+  /** What the window is listening to on behalf of the gesture, so it can be
+   *  taken off again exactly once. */
+  const bound = useRef<{ move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null>(null);
+  const listen = useCallback((to: { move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null) => {
+    const was = bound.current;
+    if (was) {
+      window.removeEventListener('pointermove', was.move);
+      window.removeEventListener('pointerup', was.up);
+      window.removeEventListener('pointercancel', was.up);
+    }
+    bound.current = to;
+    if (to) {
+      window.addEventListener('pointermove', to.move);
+      window.addEventListener('pointerup', to.up);
+      window.addEventListener('pointercancel', to.up);
+    }
+  }, []);
+  // Nothing of a gesture outlives the view it was made in.
+  useEffect(() => () => listen(null), [listen]);
   /** The drag in progress. In a ref, as on the canvas: a move must know where
    *  the gesture started without waiting for a render, and the handlers never
    *  have to be rebuilt. */
@@ -124,7 +134,9 @@ export function MapView({ type, items, map, onPlace }: {
 
   const grab = (e: React.PointerEvent, item: Item, spot: { x: number; y: number }) => {
     e.preventDefault();
-    capture(e.currentTarget, e.pointerId);
+    // Whatever was going on before this is over, whether or not its release
+    // was ever heard.
+    listen(null);
     const p = pointIn(e);
     const leftward = runsLeft(spot.x);
     // How big the item is, as a share of the plane, so the whole of it can be
@@ -149,11 +161,41 @@ export function MapView({ type, items, map, onPlace }: {
       leftward,
     };
     setLive({ id: item.id, ...spot, leftward });
+    // The window hears the rest of it, not the item. Bound to the item, a
+    // release anywhere else never arrives — and then the gesture never ends,
+    // so the item follows the pointer about and cannot be caught. Nothing is
+    // asked of pointer capture, which can be lost without saying so.
+    listen({
+      move: (ev: PointerEvent) => drag(ev),
+      up: (ev: PointerEvent) => drop(ev),
+    });
   };
 
-  const drag = useCallback((e: React.PointerEvent) => {
+  /** End the gesture where the item has got to: put it down, or, where it
+   *  never moved, leave it be. The map is for placing, and the list is where
+   *  an item is opened. */
+  const settle = useCallback((g: Hold) => {
+    gesture.current = null;
+    listen(null);
+    if (!g.moved) { setLive(null); return; }
+    // Rounded only now: the drag itself is smooth, the file keeps whole numbers.
+    const at = { x: Math.round(g.at.x), y: Math.round(g.at.y) };
+    setLive({ id: g.id, ...at, leftward: runsLeft(at.x) });
+    onPlace(g.id, at.x, at.y);
+  }, [onPlace]);
+
+  const drop = useCallback((_e: PointerEvent) => {
+    const g = gesture.current;
+    if (g) settle(g);
+  }, [settle]);
+
+  const drag = useCallback((e: PointerEvent) => {
     const g = gesture.current;
     if (!g) return;
+    // A move with nothing held down means the release went astray — a button
+    // let go over another window, a gesture the system took for itself. End
+    // it here rather than carry the item around after the hand has gone.
+    if (e.buttons === 0) { settle(g); return; }
     // Past a couple of pixels it is a drag. Below that it is a press, and a
     // press opens what was pressed.
     if (Math.abs(e.clientX - g.from.x) > 2 || Math.abs(e.clientY - g.from.y) > 2) g.moved = true;
@@ -169,19 +211,6 @@ export function MapView({ type, items, map, onPlace }: {
     setLive({ id: g.id, ...g.at, leftward: g.leftward });
   }, []);
 
-  const drop = useCallback((e: React.PointerEvent) => {
-    const g = gesture.current;
-    if (!g) return;
-    gesture.current = null;
-    release(e.currentTarget, e.pointerId);
-    // Rounded only now: the drag itself is smooth, the file keeps whole
-    // numbers. A press that went nowhere moved nothing, and does nothing: the
-    // map is for placing, and the list is where an item is opened.
-    if (!g.moved) { setLive(null); return; }
-    const at = { x: Math.round(g.at.x), y: Math.round(g.at.y) };
-    setLive({ id: g.id, ...at, leftward: runsLeft(at.x) });
-    onPlace(g.id, at.x, at.y);
-  }, [onPlace]);
 
   // Hand the dot back to the item once the item has caught up — or once it has
   // no place of its own at all, which is as much of an answer.
@@ -220,10 +249,9 @@ export function MapView({ type, items, map, onPlace }: {
                 className={`map-dot${leftward ? ' leftward' : ''}${held ? ' held' : ''}`}
                 style={{ left: `${where.x}%`, bottom: `${where.y}%` }}
                 title={`${item.id} — ${item.title}\n${quadrantOf(where, map)}`}
-                onPointerDown={(e) => grab(e, item, spot)}
-                onPointerMove={drag}
-                onPointerUp={drop}
-                onPointerCancel={drop}>
+                // Only the press is the item's. Everything after it belongs
+                // to the window, which hears the release wherever it happens.
+                onPointerDown={(e) => grab(e, item, spot)}>
                 <span className="map-pin"><Icon name={type.icon} size={12} /></span>
                 <span className="map-name">{item.title}</span>
               </button>
