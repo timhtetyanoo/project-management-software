@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, Workspace, TraceLinkDef } from '../src/core/types.ts';
+import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, TreeDef, Workspace, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { Confirm } from './confirm.tsx';
@@ -21,6 +21,7 @@ import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
 import { applies, isStandalone, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
+import { canNest } from '../src/core/tree.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -945,6 +946,7 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   const pageEntry = (entry: string) => {
     const attr = artifactDef?.attributes[entry];
     if (attr) return attrField(entry, attr);
+    if (artifactDef?.tree && entry === artifactDef.tree.role) return treeField(artifactDef.tree);
     const trace = workspace.schema.traceLinks[entry];
     if (trace && acceptsFrom(trace, item.artifact)) return traceField(trace);
     const sections = artifactDef?.sections ?? [];
@@ -958,6 +960,37 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
         onOpenTradeoff={onOpenTradeoff} prose={prose} />;
     }
     return null;
+  };
+
+  /** What this item is part of, where its artifact nests: one of its own,
+   *  and never one of its own descendants — a thing cannot be part of
+   *  something that is part of it, so that is not offered rather than
+   *  reported afterwards. */
+  const treeField = (tree: TreeDef) => {
+    const up = yamlLinks.find((l) => l.role === tree.role);
+    const mine = workspace.items.filter((c) => c.artifact === item.artifact);
+    const open = mine.filter((c) => canNest(item.id, c.id, mine, tree));
+    const to = up && mine.find((c) => c.id === up.to);
+    return (
+      <div className="field" key={tree.role}>
+        <label>{tree.name}</label>
+        <div className="withgo">
+          <select value={up?.to ?? ''}
+            onChange={(e) => {
+              if (up) void edit({ op: 'unlink', from: item.id, role: tree.role, to: up.to });
+              if (e.target.value) void edit({ op: 'link', from: item.id, role: tree.role, to: e.target.value });
+            }}>
+            <option value="">— nothing —</option>
+            {open.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+          {to && (
+            <button className="iconbtn" title={`Open ${to.id}`} onClick={() => onOpenItem(to.id)}>
+              <Icon name="right" size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
   };
 
   /** One trace link's editor. */
@@ -1091,6 +1124,8 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
               {enums.map(([name, def]) => attrField(name, def))}
             </div>
           )}
+
+          {artifactDef?.tree && treeField(artifactDef.tree)}
 
           {traceLinks.map((t) => traceField(t))}
 

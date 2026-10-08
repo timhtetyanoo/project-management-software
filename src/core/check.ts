@@ -1,6 +1,7 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
 import { refsIn, resolveRef } from './refs.ts';
 import { applies, isStandalone, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
+import { loops } from './tree.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
 import { readTradeoff, tradeoffProblems } from './tradeoff.ts';
@@ -82,7 +83,10 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       // which rules to apply.
       const trace = schema.traceLinks[link.role];
       const relation = schema.relations[link.role];
-      if (!trace && !relation) {
+      // What an item is part of is neither: it joins two items of the one
+      // artifact, and it is the child's own to say. See tree.ts.
+      const tree = artifactDef?.tree?.role === link.role ? artifactDef.tree : undefined;
+      if (!trace && !relation && !tree) {
         out.push({ severity: 'error', ...where, message: `Unknown link role "${link.role}".` });
         continue;
       }
@@ -92,6 +96,15 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
         const allowed = trace.from.join(', ');
         out.push({ severity: 'error', ...where, message: `A ${item.artifact} cannot be the source of trace link "${link.role}" (allowed: ${allowed}).` });
       }
+      if (tree) {
+        const held = item.links.filter((l) => l.role === tree.role);
+        if (held.length > 1 && held[0] === link) {
+          out.push({ severity: 'error', ...where, message: `"${item.id}" is part of ${held.length} things; it can be part of one.` });
+        }
+        if (loops(item.id, items, tree)) {
+          out.push({ severity: 'error', ...where, message: `"${item.id}" is part of something that is part of it.` });
+        }
+      }
       if (relation && relation.on !== item.artifact) {
         out.push({ severity: 'error', ...where, message: `"${link.role}" is a relation on ${relation.on}, so a ${item.artifact} cannot hold it.` });
       }
@@ -100,6 +113,9 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       if (!target) {
         out.push({ severity: 'error', ...where, message: `"${link.role}" points at "${link.to}", which does not exist.` });
         continue;
+      }
+      if (tree && target.artifact !== item.artifact) {
+        out.push({ severity: 'error', ...where, message: `"${link.role}" joins ${artifactDef?.plural.toLowerCase()}, but points at a ${target.artifact}.` });
       }
       if (trace && !acceptsTo(trace, target.artifact)) {
         const allowed = trace.to.join(', ');

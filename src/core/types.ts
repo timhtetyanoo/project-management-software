@@ -208,6 +208,18 @@ export interface PlanDef {
   }[];
 }
 
+/** Items of this artifact nest inside one another: a work breakdown, where
+ *  the top level is the work packages and anything under one is part of it.
+ *  See tree.ts for why the parent is written on the child rather than in a
+ *  list beside the items. */
+export interface TreeDef {
+  /** The field the parent is written under, which is also the role of the
+   *  link it reads as. */
+  role: string;
+  /** What that field is called on the item's page. */
+  name: string;
+}
+
 export interface ArtifactDef {
   key: string;
   name: string;
@@ -232,6 +244,8 @@ export interface ArtifactDef {
   map?: MapDef;
   /** A table kept beside its items, in the same module. */
   plan?: PlanDef;
+  /** Whether its items nest inside one another, and under what field. */
+  tree?: TreeDef;
   attributes: Record<string, AttributeDef>;
   /** Kinds of item within it, each with its own label. Without any, every
    *  item takes the artifact's own label. */

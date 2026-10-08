@@ -4,6 +4,11 @@ import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
+import { treeOrder } from '../src/core/tree.ts';
+
+/** One line of the table: the item, and how deep it sits where its artifact
+ *  nests. Zero for everything that does not. */
+interface Row { item: Item; depth: number }
 
 
 export function TableControls({ type, kind, view, setView }: {
@@ -137,20 +142,30 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen }: {
     [workspace.schema.traceLinks, type, view.grouped],
   );
 
-  const shown = useMemo(
-    () => sortItems(applyFilters(items, view.filters, allColumns), view, allColumns),
-    [items, view, allColumns],
-  );
+  /** The rows, and how deep each one sits. An artifact whose items nest reads
+   *  as the shape it is — each one under what it is part of — until a column
+   *  is sorted on, which asks a different question and gets a flat answer. */
+  const shown = useMemo(() => {
+    const kept = applyFilters(items, view.filters, allColumns);
+    if (type?.tree && !view.sort) {
+      const depth = new Map(treeOrder(items, type.tree).map(({ item, depth: d }) => [item.id, d]));
+      const order = new Map([...depth.keys()].map((id, at) => [id, at]));
+      return [...kept]
+        .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+        .map((item) => ({ item, depth: depth.get(item.id) ?? 0 }));
+    }
+    return sortItems(kept, view, allColumns).map((item) => ({ item, depth: 0 }));
+  }, [items, view, allColumns, type]);
 
   /** Groups follow the order of their target items in their own module, so
    *  needs list under stakeholders in stakeholder order. Unassigned sorts last. */
   const groups = useMemo(() => {
     if (!link) return [{ key: '', header: null as Item | null, items: shown }];
-    const out = new Map<string, { header: Item | null; items: Item[] }>();
-    for (const item of shown) {
-      const to = item.links.find((l) => l.role === link.key)?.to ?? '';
+    const out = new Map<string, { header: Item | null; items: Row[] }>();
+    for (const row of shown) {
+      const to = row.item.links.find((l) => l.role === link.key)?.to ?? '';
       const g = out.get(to) ?? { header: byId.get(to) ?? null, items: [] };
-      g.items.push(item);
+      g.items.push(row);
       out.set(to, g);
     }
     return [...out.entries()]
@@ -196,11 +211,12 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen }: {
               </div>
             )}
 
-            {group.items.map((item) => (
+            {group.items.map(({ item, depth }) => (
               <button key={item.id} className="row" style={{ gridTemplateColumns: grid }}
                 onClick={() => onOpen(item.id)}>
                 {columns.map((column) => (
                   <Cell key={column.key} item={item} column={column} all={workspace.items}
+                    depth={column.kind === 'title' ? depth : 0}
                     problems={problems.get(item.id)} />
                 ))}
               </button>
@@ -213,8 +229,8 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen }: {
   );
 }
 
-function Cell({ item, column, all, problems }: {
-  item: Item; column: Column; all: Item[]; problems?: Diagnostic[];
+function Cell({ item, column, all, depth = 0, problems }: {
+  item: Item; column: Column; all: Item[]; depth?: number; problems?: Diagnostic[];
 }) {
   // The whole workspace, so a reference in the text reads as the title it names.
   const value = valueOf(item, column, all);
@@ -231,7 +247,11 @@ function Cell({ item, column, all, problems }: {
     );
   }
   if (column.kind === 'tag') return <span className="tag">{item.tag}</span>;
-  if (column.kind === 'title') return <span className="name">{item.title}</span>;
+  // How deep it sits, stepped in rather than drawn: the shape reads off the
+  // left edge the way a contents page does.
+  if (column.kind === 'title') {
+    return <span className="name" style={depth ? { paddingLeft: depth * 16 } : undefined}>{item.title}</span>;
+  }
   if (column.kind === 'description') return <span className="desc">{value}</span>;
   if (!value) return <span className="desc" />;
   if (column.attr?.type === 'date') return <span className="date">{value}</span>;

@@ -41,6 +41,13 @@ function serializeItem(item: Item, schema: Schema): string {
     block[name] = def.type === 'members' ? membersValue(membersOf(value)) : value;
   }
 
+  // What an item is part of is its own to say, so it is written on the item
+  // rather than in a list beside it: see tree.ts.
+  if (artifactDef?.tree) {
+    const up = item.links.find((l) => l.where === 'yaml' && l.role === artifactDef.tree!.role);
+    if (up) block[artifactDef.tree.role] = up.to;
+  }
+
   // Only links authored in the yaml block are written there. Inline links live
   // in the description and round-trip as part of the prose.
   // Trace links only. Relations go in the module's Relations list: a relation

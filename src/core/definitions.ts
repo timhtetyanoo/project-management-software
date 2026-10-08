@@ -146,7 +146,18 @@ export const SCHEMA: Schema = {
       module: 'activities.md',
       label: 'A',
       icon: 'activity',
-      attributes: {},
+      // The work, broken down as far as it is worth breaking down. The top
+      // level reads as the work packages and anything under one is part of
+      // it; there is no fixed number of levels, because there is no fixed
+      // number of levels in a project.
+      tree: { role: 'parent', name: 'Part of' },
+      attributes: {
+        start: { type: 'date' },
+        finish: { type: 'date' },
+        // How much of it is done, nought to a hundred. An activity with
+        // others under it takes theirs, weighted by how long each one runs.
+        progress: { type: 'number', default: 0 },
+      },
     },
     deliverable: {
       key: 'deliverable',

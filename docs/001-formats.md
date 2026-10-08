@@ -519,6 +519,41 @@ top right of the stakeholder map is being *said something about*, and that is as
 much the analysis as any other field. So it is an attribute like the rest, in the
 item's own yaml block, and it travels with the file.
 
+## A tree
+
+An artifact may declare that its items **nest inside one another** — a work
+breakdown, where the top level is the work packages and anything under one is
+part of it. There is no fixed number of levels.
+
+```ts
+tree: { role: 'parent', name: 'Part of' },
+```
+
+The parent is written on the child, in the child's own block:
+
+```yaml
+id: A-2
+parent: A-1
+```
+
+Which is what separates it from the other two kinds of link, and the reason it
+is a third kind rather than either of them. A **relation** belongs to neither of
+its ends — "gate is related to sill" is no more Gate's than Sill's — so it lives
+in a list beside the items. A **parent** is the child's own fact: it is the
+child that was broken out of something, and the child that can say so in one
+line. And it is not a **trace link**, which runs between artifacts and asks what
+covers what; nothing covers anything here, it is one shape made of items.
+
+Checked like anything else: one parent at most, an item of the same artifact,
+and no loops. The page offers only the items that cannot make a loop, so one is
+never made rather than reported afterwards. A file that does have a loop — written
+by hand — still lists, with everything in it on the top line and an error
+against it.
+
+The list reads in tree order, each item stepped in under what it is part of,
+until a column is sorted on: that asks a different question and gets a flat
+answer.
+
 ## A plan
 
 An artifact may also declare a **plan**: a table kept beside its items, in the
