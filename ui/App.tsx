@@ -8,11 +8,11 @@ import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
 import { ScenarioField } from './Scenario.tsx';
 import { RichText } from './RichText.tsx';
-import { FolderPicker, RenameWorkspace, WorkspaceMenu } from './WorkspaceSwitcher.tsx';
+import { FolderPicker, WorkspaceMenu, WorkspaceSettings } from './WorkspaceSwitcher.tsx';
 import { Diagram } from './Diagram.tsx';
 import { MapView } from './Map.tsx';
 import { PlanView } from './Plan.tsx';
-import { GanttView, type Zoom } from './Gantt.tsx';
+import { GanttView } from './Gantt.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
 import { Palette } from './Palette.tsx';
@@ -153,7 +153,7 @@ export function App() {
   trailRef.current = trail;
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<'menu' | 'open' | 'new' | 'rename' | null>(null);
+  const [picker, setPicker] = useState<'menu' | 'open' | 'new' | 'settings' | null>(null);
   /** What is selected on the canvas — several at once, with a modifier. */
   const [onCanvas, setOnCanvas] = useState<string[]>([]);
   /** What the diagram is showing. Here rather than inside the Diagram because
@@ -397,19 +397,10 @@ export function App() {
     ...(type?.gantt ? [{
       key: 'gantt',
       title: type.gantt.title,
-      // How long the project runs is the project's own, not this chart's, so
-      // it is kept with the workspace and set from the one place it is drawn.
-      controls: (
-        <span className="span-set">
-          <label>From<input type="date" value={workspace.span?.from ?? ''}
-            onChange={(e) => void edit({ op: 'span', from: e.target.value, to: workspace.span?.to ?? '' }, 'span')} /></label>
-          <label>To<input type="date" value={workspace.span?.to ?? ''}
-            onChange={(e) => void edit({ op: 'span', from: workspace.span?.from ?? '', to: e.target.value }, 'span')} /></label>
-        </span>
-      ),
       body: <GanttView type={type} items={all} gantt={type.gantt} span={workspace.span}
-        zoom={view.zoom ?? 'week'} setZoom={(zoom: Zoom) => setView({ ...view, zoom })}
+        zoom={view.zoom || undefined} setZoom={(zoom) => setView({ ...view, zoom })}
         onOpen={(id) => goFresh({ item: id })}
+        onAdd={() => type && void edit({ op: 'create', artifact: type.key })}
         onMove={(id, from, to) => void edit({ op: 'update', id,
           patch: { attributes: { [type.gantt!.from]: from, [type.gantt!.to]: to } } }, 'move')} />,
     }] : []),
@@ -657,15 +648,16 @@ export function App() {
 
       {picker === 'menu' && (
         <WorkspaceMenu path={payload.path}
-          onRename={() => setPicker('rename')}
+          onSettings={() => setPicker('settings')}
           onOpen={() => setPicker('open')}
           onNew={() => setPicker('new')}
           onClose={() => setPicker(null)} />
       )}
 
-      {picker === 'rename' && (
-        <RenameWorkspace name={workspace.name}
+      {picker === 'settings' && (
+        <WorkspaceSettings name={workspace.name} span={workspace.span}
           onRename={(name) => { setPicker(null); void edit({ op: 'rename', name }); }}
+          onSpan={({ from, to }) => void edit({ op: 'span', from, to }, 'project dates')}
           onClose={() => setPicker(null)} />
       )}
 

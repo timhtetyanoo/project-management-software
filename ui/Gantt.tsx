@@ -1,45 +1,55 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item } from '../src/core/types.ts';
 import { barOf, dateOf, today, windowOf, type Bar } from '../src/core/gantt.ts';
 import { treeOrder } from '../src/core/tree.ts';
+import { Icon } from './icons.tsx';
 import { useDrag } from './drag.ts';
 
-/** How wide a day is drawn at each zoom, and how the calendar above the bars
- *  is divided at it. A month of work and a year of it are not read the same
- *  way: one wants the days, the other wants to fit. */
-export const ZOOMS = {
-  day: { px: 30, tick: 'day' as const, name: 'Days' },
-  week: { px: 9, tick: 'week' as const, name: 'Weeks' },
-  month: { px: 2.6, tick: 'month' as const, name: 'Months' },
-};
-export type Zoom = keyof typeof ZOOMS;
+/** How wide a day is drawn, in pixels, a step at a time. Zooming moves along
+ *  this; fitting may land anywhere between its ends. */
+const STEPS = [0.9, 1.4, 2.2, 3.4, 5.2, 8, 12, 18, 27, 40];
+const MIN = STEPS[0];
+const MAX = STEPS[STEPS.length - 1];
+
+/** What the calendar is divided into at a given width, in two rows: the finer
+ *  one along the bottom, the coarser above it. Days at close range, then weeks,
+ *  then months — the same ladder the usual tools climb. */
+type Grain = 'day' | 'week' | 'month' | 'year';
+const grainsAt = (px: number): { low: Grain; high: Grain } => (
+  px >= 16 ? { low: 'day', high: 'week' }
+    : px >= 4.5 ? { low: 'week', high: 'month' }
+      : { low: 'month', high: 'year' });
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const dayParts = (day: number) => {
+const parts = (day: number) => {
   const d = new Date(day * 86_400_000);
   return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: d.getUTCDay() };
 };
 
-/** One division of the calendar above the bars. */
-interface Tick { at: number; span: number; label: string; strong: boolean }
+/** One division of the calendar. */
+interface Tick { at: number; span: number; label: string; weekend: boolean }
 
-function ticksFor(from: number, to: number, tick: 'day' | 'week' | 'month'): Tick[] {
+function ticksFor(from: number, to: number, grain: Grain): Tick[] {
   const out: Tick[] = [];
   let at = from;
   while (at <= to) {
-    const p = dayParts(at);
-    if (tick === 'day') {
-      out.push({ at, span: 1, label: String(p.d), strong: p.wd === 1 });
+    const p = parts(at);
+    if (grain === 'day') {
+      out.push({ at, span: 1, label: String(p.d), weekend: p.wd === 0 || p.wd === 6 });
       at += 1;
-    } else if (tick === 'week') {
+    } else if (grain === 'week') {
       // A week begins on Monday, which is where a project's week begins.
       const until = Math.min(to + 1, at + (7 - ((p.wd + 6) % 7)));
-      out.push({ at, span: until - at, label: `${p.d} ${MONTHS[p.m]}`, strong: p.d <= 7 });
+      out.push({ at, span: until - at, label: `${p.d} ${MONTHS[p.m]}`, weekend: false });
+      at = until;
+    } else if (grain === 'month') {
+      const until = Math.min(to + 1, Date.UTC(p.y, p.m + 1, 1) / 86_400_000);
+      out.push({ at, span: until - at, label: MONTHS[p.m], weekend: false });
       at = until;
     } else {
-      const until = Math.min(to + 1, Date.UTC(p.y, p.m + 1, 1) / 86_400_000);
-      out.push({ at, span: until - at, label: `${MONTHS[p.m]}${p.m === 0 ? ` ${p.y}` : ''}`, strong: p.m === 0 });
+      const until = Math.min(to + 1, Date.UTC(p.y + 1, 0, 1) / 86_400_000);
+      out.push({ at, span: until - at, label: String(p.y), weekend: false });
       at = until;
     }
   }
@@ -47,16 +57,14 @@ function ticksFor(from: number, to: number, tick: 'day' | 'week' | 'month'): Tic
 }
 
 /** A bar being pulled: which one, by which end, where it was, and where the
- *  pointer started. Days are counted from the pointer's own travel, so nothing
- *  has to be measured against the page. */
+ *  pointer started. Days come from the pointer's own travel, so nothing has to
+ *  be measured against the page. */
 interface Pull { id: string; edge: 'move' | 'from' | 'to'; was: Bar; x0: number; px: number }
 
-/** Where a pull has got to, in days. */
 function pulled(p: Pull, clientX: number): { from: number; to: number } {
   const by = Math.round((clientX - p.x0) / p.px);
   if (p.edge === 'move') return { from: p.was.from + by, to: p.was.to + by };
-  // An end pulled past the other stops a day short of it: a bar always has at
-  // least one day in it.
+  // An end pulled past the other stops against it: a bar always has a day in it.
   if (p.edge === 'from') return { from: Math.min(p.was.from + by, p.was.to), to: p.was.to };
   return { from: p.was.from, to: Math.max(p.was.to + by, p.was.from) };
 }
@@ -64,22 +72,23 @@ function pulled(p: Pull, clientX: number): { from: number; to: number } {
 /** The work along a calendar: a bar per activity, in the order the breakdown
  *  reads, each stepped in under what it is part of.
  *
- *  An activity with others under it is drawn as the summary it is — the span
- *  of its parts — and is not dragged: its dates are theirs, and the way to
- *  move it is to move them. */
-export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onMove }: {
+ *  An activity with others under it is drawn as the summary it is and is not
+ *  dragged: its dates are its parts', and the way to move it is to move them. */
+export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onAdd, onMove }: {
   type: ArtifactDef;
   items: Item[];
   gantt: GanttDef;
   span: { from?: string; to?: string } | undefined;
-  zoom: Zoom;
-  setZoom: (zoom: Zoom) => void;
+  /** How wide a day is drawn, where that has been chosen. Unset, the whole of
+   *  it is fitted to the room there is. */
+  zoom?: number;
+  setZoom: (px: number) => void;
   onOpen: (id: string) => void;
+  onAdd: () => void;
   onMove: (id: string, from: string, to: string) => void;
 }) {
-  /** Where a bar is while it is being pulled, and where it was put until the
-   *  file says the same — so it does not flick home for the frames a write
-   *  takes. */
+  const scroll = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
   const [live, setLive] = useState<{ id: string; from: number; to: number } | null>(null);
 
   const rows = useMemo(
@@ -90,17 +99,45 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onM
     () => new Map(rows.map(({ item }) => [item.id, barOf(item, items, type.tree, gantt)])),
     [rows, items, type.tree, gantt],
   );
-
   const view = windowOf(span, [...bars.values()].filter((b): b is Bar => b !== null));
-  const px = ZOOMS[zoom].px;
-  const ticks = ticksFor(view.from, view.to, ZOOMS[zoom].tick);
-  const now = today();
   const days = view.to - view.from + 1;
 
-  /** The last place the pointer was, so the end of a pull knows where it
-   *  finished without the moving having to write anything down. */
-  const lastX = useRef(0);
+  // How wide the timeline has to play with, so a chart that has not been
+  // zoomed shows the whole of itself rather than a strip of it.
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => setRoom(el.clientWidth));
+    watch.observe(el);
+    setRoom(el.clientWidth);
+    return () => watch.disconnect();
+  }, []);
 
+  const fitted = room > 0 ? Math.min(MAX, Math.max(MIN, (room - 2) / days)) : STEPS[5];
+  const px = zoom ?? fitted;
+  const grain = grainsAt(px);
+  const low = ticksFor(view.from, view.to, grain.low);
+  const high = ticksFor(view.from, view.to, grain.high);
+  const now = today();
+  const width = days * px;
+
+  /** The width as it stands, kept where a handler can read it without waiting
+   *  for a render: a burst of clicks would otherwise each read the width from
+   *  before the burst and all compute the same single step. */
+  const at = useRef(px);
+  at.current = px;
+
+  /** One step along the ladder, from wherever the chart is now. */
+  const step = (by: 1 | -1) => {
+    const over = STEPS.findIndex((s) => s > at.current + 0.001);
+    const next = by > 0
+      ? STEPS[over < 0 ? STEPS.length - 1 : over]
+      : STEPS[Math.max(0, (over < 0 ? STEPS.length : over) - 2)];
+    at.current = next ?? at.current;
+    setZoom(at.current);
+  };
+
+  const lastX = useRef(0);
   const drag = useDrag<Pull>({
     move: (e, held) => {
       lastX.current = e.clientX;
@@ -109,7 +146,6 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onM
     end: (held, moved) => {
       if (!moved) { setLive(null); return; }
       const at = pulled(held, lastX.current);
-      // Held where it was dropped until the file says the same.
       setLive({ id: held.id, ...at });
       onMove(held.id, dateOf(at.from), dateOf(at.to));
     },
@@ -128,37 +164,76 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onM
     if (!bar || (bar.from === live.from && bar.to === live.to)) setLive(null);
   }, [bars, live, drag]);
 
+  const left = (day: number) => (day - view.from) * px;
+
   return (
     <div className="gantt">
-      <div className="gantt-scroll">
-        <div className="gantt-sheet" style={{ ['--time' as string]: `${days * px}px` }}>
-          <div className="gantt-corner" />
-          <div className="gantt-cal">
-            {ticks.map((t) => (
-              <span key={t.at} className={`gantt-tick${t.strong ? ' strong' : ''}`}
-                style={{ left: (t.at - view.from) * px, width: t.span * px }}>
-                {t.span * px >= 24 ? t.label : ''}
-              </span>
-            ))}
-            {now >= view.from && now <= view.to && (
-              <span className="gantt-now-head" style={{ left: (now - view.from + 0.5) * px }} />
-            )}
-          </div>
+      <div className="gantt-tool">
+        <button className="gantt-act" onClick={onAdd}>
+          <Icon name="plus" size={14} /> Add
+        </button>
+        <span className="gantt-tool-gap" />
+        <button className="gantt-act" onClick={() => step(-1)} disabled={px <= MIN + 0.001}>
+          <Icon name="zoom-out" size={14} /> Zoom out
+        </button>
+        <button className="gantt-act" onClick={() => step(1)} disabled={px >= MAX - 0.001}>
+          <Icon name="zoom-in" size={14} /> Zoom in
+        </button>
+        <button className="gantt-act" onClick={() => setZoom(0)}>
+          <Icon name="fit" size={14} /> Zoom to fit
+        </button>
+      </div>
 
-          {rows.map(({ item, depth }) => {
-            const bar = bars.get(item.id) ?? null;
-            const held = live?.id === item.id ? live : null;
-            const at = bar && held ? { ...bar, from: held.from, to: held.to } : bar;
-            return (
-              <Fragment key={item.id}>
-                <button className="gantt-name" style={{ paddingLeft: 14 + depth * 15 }}
-                  onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
-                  {item.title}
-                </button>
-                <div className="gantt-lane">
-                  {at ? (
+      <div className="gantt-body">
+        <div className="gantt-names">
+          <div className="gantt-names-head">{type.name}</div>
+          {rows.map(({ item, depth }) => (
+            <button key={item.id} className="gantt-name" style={{ paddingLeft: 12 + depth * 15 }}
+              onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
+              {item.title}
+            </button>
+          ))}
+        </div>
+
+        <div className="gantt-time" ref={scroll}>
+          <div className="gantt-inner" style={{ width }}>
+            <div className="gantt-cal">
+              <div className="gantt-cal-row high">
+                {high.map((t) => (
+                  <span key={t.at} className="gantt-tick" style={{ left: left(t.at), width: t.span * px }}>
+                    {t.span * px >= 34 ? t.label : ''}
+                  </span>
+                ))}
+              </div>
+              <div className="gantt-cal-row low">
+                {low.map((t) => (
+                  <span key={t.at} className={`gantt-tick${t.weekend ? ' weekend' : ''}`}
+                    style={{ left: left(t.at), width: t.span * px }}>
+                    {t.span * px >= 16 ? t.label : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* The ruling behind everything: a line per division, and the
+                weekends shaded where the days are drawn one by one. */}
+            <div className="gantt-rule">
+              {low.map((t) => (
+                <span key={t.at} className={`gantt-col${t.weekend ? ' weekend' : ''}`}
+                  style={{ left: left(t.at), width: t.span * px }} />
+              ))}
+              {high.map((t) => <span key={t.at} className="gantt-edge" style={{ left: left(t.at) }} />)}
+            </div>
+
+            {rows.map(({ item }) => {
+              const bar = bars.get(item.id) ?? null;
+              const held = live?.id === item.id ? live : null;
+              const at = bar && held ? { ...bar, from: held.from, to: held.to } : bar;
+              return (
+                <div className="gantt-lane" key={item.id}>
+                  {at && (
                     <div className={`gantt-bar${at.rolled ? ' rolled' : ''}${held ? ' held' : ''}`}
-                      style={{ left: (at.from - view.from) * px, width: Math.max(px, (at.to - at.from + 1) * px) }}
+                      style={{ left: left(at.from), width: Math.max(px, (at.to - at.from + 1) * px) }}
                       title={`${dateOf(at.from)} to ${dateOf(at.to)} · ${at.progress}% done`}
                       onPointerDown={(e) => { if (!at.rolled && bar) grab(e, item, bar, 'move'); }}>
                       <span className="gantt-done" style={{ width: `${at.progress}%` }} />
@@ -171,27 +246,18 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onM
                         </>
                       )}
                     </div>
-                  ) : (
-                    <span className="gantt-undated">no dates</span>
                   )}
                 </div>
-              </Fragment>
-            );
-          })}
+              );
+            })}
 
-          {now >= view.from && now <= view.to && (
-            <span className="gantt-now" style={{ left: `calc(var(--names) + ${(now - view.from + 0.5) * px}px)` }} />
-          )}
+            {now >= view.from && now <= view.to && (
+              <span className="gantt-now" style={{ left: left(now) + px / 2 }} />
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="gantt-foot">
-        <div className="switch">
-          {(Object.keys(ZOOMS) as Zoom[]).map((z) => (
-            <button key={z} aria-current={z === zoom} onClick={() => setZoom(z)}>{ZOOMS[z].name}</button>
-          ))}
-        </div>
-      </div>
       {rows.length === 0 && <div className="emptystate">Nothing to draw yet.</div>}
     </div>
   );

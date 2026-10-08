@@ -252,18 +252,18 @@ const HOWTOS: How[] = [
     steps: [
       'Open **Activities** and press **New Activity** for each piece of work. Set **Part of** on a page to put it under another — the top level is your work packages, and there is no limit to the depth.',
       'Give the ones that are actual work a **start** and a **finish**, and a **progress** from 0 to 100.',
-      'Scroll to **Gantt chart**. Drag a bar to move it, or pull either end to make it longer or shorter; **Days**, **Weeks** and **Months** change how close you are.',
-      'Set **From** and **To** above the chart to say how long the project runs. Leave an end empty and the work decides it.',
+      'Scroll to **Gantt chart**. Drag a bar to move it, or pull either end to make it longer or shorter. **Zoom in** and **Zoom out** step through days, weeks and months; **Zoom to fit** puts the whole project on screen, which is where a chart starts.',
     ],
-    note: 'An activity with others under it is a summary: its bar spans them, its progress is theirs weighted by length, and it is not dragged — move its parts instead. The red line is today.',
+    note: 'An activity with others under it is a summary: its bar spans them and its own dates, its progress is theirs weighted by length, and it is not dragged — move its parts instead. The red line is today. How long the project runs is set in **Project settings**, from the card at the foot of the sidebar.',
   },
   {
-    title: 'Rename the workspace',
+    title: 'Name the project, and say how long it runs',
     steps: [
-      'Press the workspace card at the foot of the sidebar and choose **Rename workspace…**.',
-      'Type the new name and press **Enter**.',
+      'Press the workspace card at the foot of the sidebar and choose **Project settings…**.',
+      'Type a new **Name** and press **Enter** to rename it.',
+      'Set **Runs from** to say how long the project runs. That is the window a Gantt chart draws; leave an end empty and the work itself decides it.',
     ],
-    note: 'Only the label on the folder. Ids, modules and links are not named after it, so nothing inside changes — and ⌘Z takes the rename back like any other edit.',
+    note: 'Both are the workspace\u2019s own. Ids, modules and links are named after neither, so nothing inside changes — and ⌘Z takes either back like any other edit.',
   },
   {
     title: 'Work on the files directly',

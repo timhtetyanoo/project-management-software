@@ -20,6 +20,12 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M3.5 16.5V5.2L8 3.4v11.3zM8 14.7l4-1.3V2.6L8 3.4zM12 13.4l4.5 1.8V3.9L12 2.6z" /></svg>;
     case 'plan':
       return <svg {...p}><rect x="3.5" y="4" width="13" height="12.5" rx="2" /><path d="M3.5 8h13M8 8v8.5" /></svg>;
+    case 'zoom-in':
+      return <svg {...p}><circle cx="8.8" cy="8.8" r="5" /><path d="m12.6 12.6 3.6 3.6M6.6 8.8h4.4M8.8 6.6v4.4" /></svg>;
+    case 'zoom-out':
+      return <svg {...p}><circle cx="8.8" cy="8.8" r="5" /><path d="m12.6 12.6 3.6 3.6M6.6 8.8h4.4" /></svg>;
+    case 'fit':
+      return <svg {...p}><path d="M3.5 7V4.5a1 1 0 0 1 1-1H7M13 3.5h2.5a1 1 0 0 1 1 1V7M16.5 13v2.5a1 1 0 0 1-1 1H13M7 16.5H4.5a1 1 0 0 1-1-1V13" /></svg>;
     case 'need':
       return <svg {...p}><circle cx="10" cy="10" r="6.2" /></svg>;
     case 'concept':

@@ -568,9 +568,16 @@ gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress'
 
 Drag a bar to move it, pull an end to make it longer or shorter; either writes
 the two dates back on the item, so the chart and the table are the same thing
-seen two ways. Zoom — days, weeks, months — is a way of looking, so it stays in
-the browser with the sort and the hidden columns. Today is a line down the chart
-wherever today falls inside the window.
+seen two ways. **Add** makes another item without leaving the chart.
+
+Zoom is how wide a day is drawn, stepped in and out along a ladder of widths,
+and the calendar divides itself to suit: days under weeks when they are wide
+enough to read, then weeks under months, then months under years. **Zoom to fit**
+puts the whole window on screen, and that is where an unzoomed chart starts, so
+it takes the room it is given rather than a strip of it. How close it is zoomed
+is a way of looking, so it stays in the browser with the sort and the hidden
+columns. Weekends are shaded where the days are drawn one by one, and today is a
+line down the chart wherever it falls inside the window.
 
 **An item with others under it is a summary.** Its bar is the whole of what is
 in it: the span of its children, and its own dates too where it has any, since
@@ -581,7 +588,8 @@ fortnight finished counts for more than a day. A summary is drawn flatter and is
 not dragged: the way to move it is to move its parts.
 
 The window the chart draws is the **project's own span**, from
-`.pma/workspace.yaml`, set from above the chart. Either end left empty is
+`.pma/workspace.yaml`, set in **Project settings** — how long the project runs is
+the project's own business, not one chart's. Either end left empty is
 decided by the work itself, with a week's room either side; with no work and
 nothing said, the month around today, so an empty chart is still a calendar.
 

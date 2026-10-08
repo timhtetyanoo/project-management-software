@@ -6,8 +6,8 @@ interface Entry { name: string; path: string; isWorkspace: boolean }
 interface Listing { path: string; parent: string | null; isWorkspace: boolean; entries: Entry[] }
 
 /** The popover over the workspace card: where you are, and the ways out. */
-export function WorkspaceMenu({ path, onRename, onOpen, onNew, onClose }: {
-  path: string; onRename: () => void; onOpen: () => void; onNew: () => void; onClose: () => void;
+export function WorkspaceMenu({ path, onSettings, onOpen, onNew, onClose }: {
+  path: string; onSettings: () => void; onOpen: () => void; onNew: () => void; onClose: () => void;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -20,7 +20,7 @@ export function WorkspaceMenu({ path, onRename, onOpen, onNew, onClose }: {
       <div className="menu-scrim" onClick={onClose} />
       <div className="wsmenu">
         <div className="path">{path}</div>
-        <button onClick={onRename}><Icon name="rename" size={16} /> Rename workspace…</button>
+        <button onClick={onSettings}><Icon name="rename" size={16} /> Project settings…</button>
         <button onClick={onOpen}><Icon name="folder" size={16} /> Open workspace…</button>
         <button onClick={onNew}><Icon name="plus" size={16} /> New workspace…</button>
         {/* Made from what is on disk and handed over as a download; nothing
@@ -33,12 +33,19 @@ export function WorkspaceMenu({ path, onRename, onOpen, onNew, onClose }: {
   );
 }
 
-/** What the workspace is called. Only the label on the folder: nothing inside
- *  is named after it, so it can be changed whenever. */
-export function RenameWorkspace({ name, onRename, onClose }: {
-  name: string; onRename: (name: string) => void; onClose: () => void;
+/** What the project is called and how long it runs: the two things the
+ *  workspace says about itself rather than about anything in it. Both belong
+ *  here rather than beside whatever happens to draw them. */
+export function WorkspaceSettings({ name, span, onRename, onSpan, onClose }: {
+  name: string;
+  span: { from?: string; to?: string } | undefined;
+  onRename: (name: string) => void;
+  onSpan: (span: { from: string; to: string }) => void;
+  onClose: () => void;
 }) {
   const [text, setText] = useState(name);
+  const from = span?.from ?? '';
+  const to = span?.to ?? '';
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -54,7 +61,7 @@ export function RenameWorkspace({ name, onRename, onClose }: {
       <div className="scrim" onClick={onClose} />
       <div className="modal narrow">
         <div className="head">
-          <span className="kind">Rename workspace</span>
+          <span className="kind">Project settings</span>
           <span className="spacer" />
           <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>
         </div>
@@ -65,9 +72,17 @@ export function RenameWorkspace({ name, onRename, onClose }: {
               onKeyDown={(e) => { if (e.key === 'Enter') rename(); }} />
             <button className="primary" disabled={!ready} onClick={rename}>Rename</button>
           </div>
+
+          <div className="modal-label">Runs from</div>
+          <div className="setrow">
+            <input type="date" value={from} onChange={(e) => onSpan({ from: e.target.value, to })} />
+            <span>to</span>
+            <input type="date" value={to} onChange={(e) => onSpan({ from, to: e.target.value })} />
+          </div>
           <div className="modal-hint">
-            Written to <code>{APP_DIR}/workspace.yaml</code>. Ids, modules and links are not named
-            after the workspace, so this changes nothing but the label.
+            How long the project runs, and so the window a chart of the work draws. Leave an end
+            empty and the work itself decides it. Written to <code>{APP_DIR}/workspace.yaml</code>,
+            with the name — nothing inside the workspace is named after either.
           </div>
         </div>
       </div>

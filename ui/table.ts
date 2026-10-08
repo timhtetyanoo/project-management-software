@@ -50,9 +50,10 @@ export interface View {
   /** Sections of the page rolled up, by key. A per-viewer convenience like the
    *  sort and the hidden columns, so it stays in the browser. */
   closed?: string[];
-  /** How close the chart is zoomed in. A way of looking, so it stays in the
-   *  browser with the sort and the hidden columns. */
-  zoom?: 'day' | 'week' | 'month';
+  /** How wide a day is drawn on the chart, in pixels. Unset, or nought, fits
+   *  the whole of it to the room there is. A way of looking, so it stays in
+   *  the browser with the sort and the hidden columns. */
+  zoom?: number;
   sort: { key: string; dir: 'asc' | 'desc' } | null;
   hidden: string[];
   /** Enum attribute name → the values kept. An absent or empty list keeps all. */
