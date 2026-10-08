@@ -17,6 +17,9 @@ export const FORMAT = 2;
 
 export interface WorkspaceInfo {
   name: string;
+  /** How long the project runs, as two dates. What a chart of the work draws
+   *  as its window — the work itself decides it where this says nothing. */
+  span?: { from?: string; to?: string };
   /** The highest number ever given out under each id label — `N: 8`, `FR: 5`.
    *  Numbering continues from here rather than from what is in the files, so
    *  deleting the last item does not hand its number to the next one. An id
@@ -55,10 +58,26 @@ export function readWorkspaceFile(root: string): WorkspaceInfo {
       if (Number.isInteger(n) && (n as number) > 0) numbers[label] = n as number;
     }
   }
+  const written = raw.span;
+  const span: { from?: string; to?: string } = {};
+  if (written && typeof written === 'object' && !Array.isArray(written)) {
+    for (const end of ['from', 'to'] as const) {
+      const value = (written as Record<string, unknown>)[end];
+      if (typeof value === 'string' && value.trim()) span[end] = value.trim();
+    }
+  }
   return {
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Untitled workspace',
+    ...(Object.keys(span).length > 0 ? { span } : {}),
     ...(Object.keys(numbers).length > 0 ? { numbers } : {}),
   };
+}
+
+/** Say how long the project runs. Either end may be left empty, and then the
+ *  work itself decides that end. */
+export function setSpan(root: string, span: { from?: string; to?: string }): void {
+  const held = readWorkspaceFile(root);
+  writeWorkspaceFile(root, { ...held, span: { from: span.from || undefined, to: span.to || undefined } });
 }
 
 /** Give the workspace another name, keeping everything else it says about
@@ -73,6 +92,8 @@ export function renameWorkspace(root: string, name: string): void {
 
 export function writeWorkspaceFile(root: string, info: WorkspaceInfo): void {
   const out: Record<string, unknown> = { format: FORMAT, name: info.name };
+  const span = Object.fromEntries(Object.entries(info.span ?? {}).filter(([, v]) => v));
+  if (Object.keys(span).length > 0) out.span = span;
   // Sorted, so the file reads the same however the numbers were handed out.
   const numbers = Object.entries(info.numbers ?? {}).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b));
   if (numbers.length > 0) out.numbers = Object.fromEntries(numbers);

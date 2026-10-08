@@ -158,6 +158,7 @@ export const SCHEMA: Schema = {
         // others under it takes theirs, weighted by how long each one runs.
         progress: { type: 'number', default: 0 },
       },
+      gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress' },
     },
     deliverable: {
       key: 'deliverable',

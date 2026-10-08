@@ -452,12 +452,15 @@ All a workspace says about itself:
 ```yaml
 format: 2
 name: Tuevaart Pound Lock
+span:
+  from: 2026-03-01
+  to: 2026-11-30
 numbers:
   N: 8
   FR: 5
 ```
 
-Its `name` is the only part a person sets, from **Rename workspace…** on the workspace card or by editing the file; nothing inside the workspace is named after it. Its presence is what makes a folder a workspace. `format` is the version of the
+Its `name` is the only part a person sets, from **Rename workspace…** on the workspace card or by editing the file; nothing inside the workspace is named after it. `span` is how long the project runs, set above the chart that draws it, and either end may be left out. Its presence is what makes a folder a workspace. `format` is the version of the
 tool's format the workspace was written in, so a later change to the format can tell
 which workspaces to bring forward. `numbers` is the highest number ever given out
 under each id label, so numbering carries on past a deletion rather than handing
@@ -553,6 +556,34 @@ against it.
 The list reads in tree order, each item stepped in under what it is part of,
 until a column is sorted on: that asks a different question and gets a flat
 answer.
+
+## A chart
+
+An artifact whose items carry dates may declare a **Gantt chart**: its items
+along a calendar, in the order its tree reads.
+
+```ts
+gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress' },
+```
+
+Drag a bar to move it, pull an end to make it longer or shorter; either writes
+the two dates back on the item, so the chart and the table are the same thing
+seen two ways. Zoom — days, weeks, months — is a way of looking, so it stays in
+the browser with the sort and the hidden columns. Today is a line down the chart
+wherever today falls inside the window.
+
+**An item with others under it is a summary.** Its bar is the whole of what is
+in it: the span of its children, and its own dates too where it has any, since
+something half broken down is still partly work of its own and dropping what was
+written on it would take that work off the chart. How far along it is, though,
+is its parts' answer — their progress weighted by how long each one runs, so a
+fortnight finished counts for more than a day. A summary is drawn flatter and is
+not dragged: the way to move it is to move its parts.
+
+The window the chart draws is the **project's own span**, from
+`.pma/workspace.yaml`, set from above the chart. Either end left empty is
+decided by the work itself, with a week's room either side; with no work and
+nothing said, the month around today, so an empty chart is still a calendar.
 
 ## A plan
 

@@ -12,6 +12,7 @@ import { FolderPicker, RenameWorkspace, WorkspaceMenu } from './WorkspaceSwitche
 import { Diagram } from './Diagram.tsx';
 import { MapView } from './Map.tsx';
 import { PlanView } from './Plan.tsx';
+import { GanttView, type Zoom } from './Gantt.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
 import { Palette } from './Palette.tsx';
@@ -42,7 +43,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place', plan: 'plan',
+  restore: 'restore', rename: 'rename', place: 'place', plan: 'plan', span: 'project dates', move: 'move',
 };
 
 type EditOp =
@@ -63,7 +64,8 @@ type EditOp =
   | { op: 'open'; path: string }
   | { op: 'init'; path: string; name: string }
   | { op: 'rename'; name: string }
-  | { op: 'plan'; artifact: string; rows: Record<string, string>[] };
+  | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
+  | { op: 'span'; from: string; to: string };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -391,6 +393,25 @@ export function App() {
       body: <MapView type={type} items={all} map={type.map}
         onPlace={(id, x, y) => void edit({ op: 'update', id,
           patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')} />,
+    }] : []),
+    ...(type?.gantt ? [{
+      key: 'gantt',
+      title: type.gantt.title,
+      // How long the project runs is the project's own, not this chart's, so
+      // it is kept with the workspace and set from the one place it is drawn.
+      controls: (
+        <span className="span-set">
+          <label>From<input type="date" value={workspace.span?.from ?? ''}
+            onChange={(e) => void edit({ op: 'span', from: e.target.value, to: workspace.span?.to ?? '' }, 'span')} /></label>
+          <label>To<input type="date" value={workspace.span?.to ?? ''}
+            onChange={(e) => void edit({ op: 'span', from: workspace.span?.from ?? '', to: e.target.value }, 'span')} /></label>
+        </span>
+      ),
+      body: <GanttView type={type} items={all} gantt={type.gantt} span={workspace.span}
+        zoom={view.zoom ?? 'week'} setZoom={(zoom: Zoom) => setView({ ...view, zoom })}
+        onOpen={(id) => goFresh({ item: id })}
+        onMove={(id, from, to) => void edit({ op: 'update', id,
+          patch: { attributes: { [type.gantt!.from]: from, [type.gantt!.to]: to } } }, 'move')} />,
     }] : []),
     ...(type?.plan ? [{
       key: 'plan',

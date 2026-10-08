@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ArtifactDef, Item, MapDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
+import { useDrag } from './drag.ts';
 
 /** A drag in progress: which item, what the pointer holds of it, where it
  *  started on screen, where it is now, and whether it has moved enough to be a
@@ -8,9 +9,7 @@ import { Icon } from './icons.tsx';
 interface Hold {
   id: string;
   hold: { x: number; y: number };
-  from: { x: number; y: number };
   at: { x: number; y: number };
-  moved: boolean;
   leftward: boolean;
   /** The item's own size as a share of the plane, measured when it was picked
    *  up. What it may not cross follows from this and from which way its name
@@ -88,29 +87,6 @@ export function MapView({ type, items, map, onPlace }: {
   onPlace: (id: string, x: number, y: number) => void;
 }) {
   const plane = useRef<HTMLDivElement>(null);
-  /** What the window is listening to on behalf of the gesture, so it can be
-   *  taken off again exactly once. */
-  const bound = useRef<{ move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null>(null);
-  const listen = useCallback((to: { move: (e: PointerEvent) => void; up: (e: PointerEvent) => void } | null) => {
-    const was = bound.current;
-    if (was) {
-      window.removeEventListener('pointermove', was.move);
-      window.removeEventListener('pointerup', was.up);
-      window.removeEventListener('pointercancel', was.up);
-    }
-    bound.current = to;
-    if (to) {
-      window.addEventListener('pointermove', to.move);
-      window.addEventListener('pointerup', to.up);
-      window.addEventListener('pointercancel', to.up);
-    }
-  }, []);
-  // Nothing of a gesture outlives the view it was made in.
-  useEffect(() => () => listen(null), [listen]);
-  /** The drag in progress. In a ref, as on the canvas: a move must know where
-   *  the gesture started without waiting for a render, and the handlers never
-   *  have to be rebuilt. */
-  const gesture = useRef<Hold | null>(null);
   /** Where one item is on its own account: under the hand while it is being
    *  dragged, and then where it was put until the file says the same. Letting
    *  go of it at the drop would snap the dot back to where it came from for
@@ -132,21 +108,41 @@ export function MapView({ type, items, map, onPlace }: {
     };
   };
 
+  const drag = useDrag<Hold>({
+    move: (e, g) => {
+      const p = pointIn(e);
+      // Which way the name runs follows the place the pointer is asking for,
+      // and the bounds follow from that — otherwise an item picked up on the
+      // left keeps its name running right and stops short of the right-hand
+      // border, by the width of its own name.
+      const wants = p.x - g.hold.x;
+      g.leftward = runsLeft(between(wants, within(g.size, runsLeft(wants)).x));
+      const edge = within(g.size, g.leftward);
+      g.at = { x: between(wants, edge.x), y: between(p.y - g.hold.y, edge.y) };
+      setLive({ id: g.id, ...g.at, leftward: g.leftward });
+    },
+    // A press that went nowhere moved nothing, and does nothing: the map is
+    // for placing, and the list is where an item is opened.
+    end: (g, moved) => {
+      if (!moved) { setLive(null); return; }
+      // Rounded only now: the drag is smooth, the file keeps whole numbers.
+      const at = { x: Math.round(g.at.x), y: Math.round(g.at.y) };
+      setLive({ id: g.id, ...at, leftward: runsLeft(at.x) });
+      onPlace(g.id, at.x, at.y);
+    },
+  });
+
   const grab = (e: React.PointerEvent, item: Item, spot: { x: number; y: number }) => {
-    e.preventDefault();
-    // Whatever was going on before this is over, whether or not its release
-    // was ever heard.
-    listen(null);
     const p = pointIn(e);
     const leftward = runsLeft(spot.x);
     // How big the item is, as a share of the plane, so the whole of it can be
-    // kept inside however long its name is. The pointer may leave the plane —
-    // capture keeps the gesture — and the item does not follow it out.
+    // kept inside however long its name is. The pointer may leave the plane
+    // and the item does not follow it out.
     const box = e.currentTarget.getBoundingClientRect();
     const plan = plane.current?.getBoundingClientRect();
     const asX = (px: number) => (plan ? (px / plan.width) * 100 : 0);
     const asY = (px: number) => (plan ? (px / plan.height) * 100 : 0);
-    gesture.current = {
+    const held: Hold = {
       id: item.id,
       size: {
         w: asX(box.width), pin: asX(PIN), half: asY(box.height / 2),
@@ -155,71 +151,21 @@ export function MapView({ type, items, map, onPlace }: {
       // What the pointer holds, so the dot moves with it rather than jumping
       // its pin under it.
       hold: { x: p.x - spot.x, y: p.y - spot.y },
-      from: { x: e.clientX, y: e.clientY },
       at: spot,
-      moved: false,
       leftward,
     };
     setLive({ id: item.id, ...spot, leftward });
-    // The window hears the rest of it, not the item. Bound to the item, a
-    // release anywhere else never arrives — and then the gesture never ends,
-    // so the item follows the pointer about and cannot be caught. Nothing is
-    // asked of pointer capture, which can be lost without saying so.
-    listen({
-      move: (ev: PointerEvent) => drag(ev),
-      up: (ev: PointerEvent) => drop(ev),
-    });
+    drag.start(e, held);
   };
-
-  /** End the gesture where the item has got to: put it down, or, where it
-   *  never moved, leave it be. The map is for placing, and the list is where
-   *  an item is opened. */
-  const settle = useCallback((g: Hold) => {
-    gesture.current = null;
-    listen(null);
-    if (!g.moved) { setLive(null); return; }
-    // Rounded only now: the drag itself is smooth, the file keeps whole numbers.
-    const at = { x: Math.round(g.at.x), y: Math.round(g.at.y) };
-    setLive({ id: g.id, ...at, leftward: runsLeft(at.x) });
-    onPlace(g.id, at.x, at.y);
-  }, [onPlace]);
-
-  const drop = useCallback((_e: PointerEvent) => {
-    const g = gesture.current;
-    if (g) settle(g);
-  }, [settle]);
-
-  const drag = useCallback((e: PointerEvent) => {
-    const g = gesture.current;
-    if (!g) return;
-    // A move with nothing held down means the release went astray — a button
-    // let go over another window, a gesture the system took for itself. End
-    // it here rather than carry the item around after the hand has gone.
-    if (e.buttons === 0) { settle(g); return; }
-    // Past a couple of pixels it is a drag. Below that it is a press, and a
-    // press opens what was pressed.
-    if (Math.abs(e.clientX - g.from.x) > 2 || Math.abs(e.clientY - g.from.y) > 2) g.moved = true;
-    const p = pointIn(e);
-    // Which way the name runs follows the place the pointer is asking for, and
-    // the bounds follow from that — otherwise an item picked up on the left
-    // keeps its name running right and stops short of the right-hand border,
-    // by the width of its own name.
-    const wants = p.x - g.hold.x;
-    g.leftward = runsLeft(between(wants, within(g.size, runsLeft(wants)).x));
-    const edge = within(g.size, g.leftward);
-    g.at = { x: between(wants, edge.x), y: between(p.y - g.hold.y, edge.y) };
-    setLive({ id: g.id, ...g.at, leftward: g.leftward });
-  }, []);
-
 
   // Hand the dot back to the item once the item has caught up — or once it has
   // no place of its own at all, which is as much of an answer.
   useEffect(() => {
-    if (!live || gesture.current) return;
+    if (!live || drag.current()) return;
     const item = items.find((i) => i.id === live.id);
     const now = item && spotOf(item, map);
     if (!now || (Math.round(now.x) === live.x && Math.round(now.y) === live.y)) setLive(null);
-  }, [items, live, map]);
+  }, [items, live, map, drag]);
 
   const corner = (key: keyof MapDef['quadrants'], where: string) => (
     <span className={`map-quad ${where}`}>{map.quadrants[key]}</span>

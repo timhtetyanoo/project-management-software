@@ -220,6 +220,17 @@ export interface TreeDef {
   name: string;
 }
 
+/** A chart of when the work happens, drawn from three of an item's own
+ *  attributes and the shape its tree makes. See gantt.ts. */
+export interface GanttDef {
+  /** What this analysis is called, above it on the page. */
+  title: string;
+  /** The attributes it reads: two dates and a percentage. */
+  from: string;
+  to: string;
+  progress: string;
+}
+
 export interface ArtifactDef {
   key: string;
   name: string;
@@ -246,6 +257,8 @@ export interface ArtifactDef {
   plan?: PlanDef;
   /** Whether its items nest inside one another, and under what field. */
   tree?: TreeDef;
+  /** A chart of its items along a calendar, beside the list. */
+  gantt?: GanttDef;
   attributes: Record<string, AttributeDef>;
   /** Kinds of item within it, each with its own label. Without any, every
    *  item takes the artifact's own label. */
@@ -482,6 +495,8 @@ export interface Workspace {
   views: Record<string, DiagramViewRef[]>;
   /** Each artifact's plan, by artifact key, for the artifacts that have one. */
   plans: Record<string, PlanRow[]>;
+  /** How long the project runs, where the workspace says. */
+  span?: { from?: string; to?: string };
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;
   diagnostics: Diagnostic[];

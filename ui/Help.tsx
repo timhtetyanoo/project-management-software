@@ -92,7 +92,12 @@ const SOON: { key: string; what: string; holds?: string; example?: string }[] = 
     example: 'Waterway authority · Harbourmaster · Hydraulics contractor',
   },
   { key: 'risk', what: 'What could go wrong, how likely it is, what it would cost, and what you mean to do about it.' },
-  { key: 'activity', what: 'The work: phases, tasks and milestones, when they happen and what they wait on.' },
+  {
+    key: 'activity',
+    what: 'The work, broken down as far as it is worth breaking down. The top level reads as the work packages; anything under one is part of it, as deep as you care to go.',
+    holds: 'What it is part of, when it starts and finishes, and how far along it is. An activity with others under it takes all three from them.',
+    example: 'Design and permits › Survey the chamber · Permit application',
+  },
   { key: 'deliverable', what: 'What gets handed over: when it is due, and who accepts it.' },
 ];
 
@@ -243,6 +248,16 @@ const HOWTOS: How[] = [
     note: 'A line per conversation to be had, regular or as it comes up. The plan lives at the foot of `parties.md`, so it travels with the parties it is about.',
   },
   {
+    title: 'Break the work down and chart it',
+    steps: [
+      'Open **Activities** and press **New Activity** for each piece of work. Set **Part of** on a page to put it under another — the top level is your work packages, and there is no limit to the depth.',
+      'Give the ones that are actual work a **start** and a **finish**, and a **progress** from 0 to 100.',
+      'Scroll to **Gantt chart**. Drag a bar to move it, or pull either end to make it longer or shorter; **Days**, **Weeks** and **Months** change how close you are.',
+      'Set **From** and **To** above the chart to say how long the project runs. Leave an end empty and the work decides it.',
+    ],
+    note: 'An activity with others under it is a summary: its bar spans them, its progress is theirs weighted by length, and it is not dragged — move its parts instead. The red line is today.',
+  },
+  {
     title: 'Rename the workspace',
     steps: [
       'Press the workspace card at the foot of the sidebar and choose **Rename workspace…**.',
@@ -374,7 +389,7 @@ export function Help({ workspace, onGo }: { workspace: Workspace; onGo: (artifac
         <section>
           <h3 className="help-section">The project artifacts</h3>
           <p className="help-note">
-            Parties is the one built so far. What the rest hold, and how their pages are laid out,
+            Parties and Activities are built. What the rest hold, and how their pages are laid out,
             comes next — they are not expected to look like the product half.
           </p>
           <div className="help-grid">

@@ -6,17 +6,19 @@ when it is picked up.
 
 ## The project half
 
-Parties is built: a register, a stakeholder map and a communication plan, three
-sections on the one page. The other three are declared and empty, and each needs
-its own structure worked out — **none of them is only a list of items with
+Parties and activities are built. The other two are declared and empty, and each
+needs its own structure worked out — **none of them is only a list of items with
 attributes**:
 
 - **Risks** — a register, with exposure from likelihood and impact, and a matrix
   view of those two axes. That is the party map with different axes and different
   quarter names, so it should be the same `map` declaration and no new code.
-- **Activities** — phases, tasks and milestones with dates and dependencies. The
-  dependencies are relations within one artifact, which exists; the timeline is a
-  view laid out by date rather than by saved position, which does not.
+- **Activities** — built, except for two things deliberately left out. A
+  **milestone** has no duration and draws as a diamond; it wants its own kind
+  rather than a zero-length activity. And a **dependency** — "B waits on A" —
+  would be a relation within the one artifact, drawn as an arrow between bars;
+  whether it only draws, or reschedules what follows it, is the question to
+  settle before building it.
 - **Deliverables** — what is handed over and accepted. The one that may genuinely
   be a plain list, and the natural place for a link across to the product half:
   a deliverable satisfies requirements.

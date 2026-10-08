@@ -42,7 +42,7 @@ export function loadWorkspace(path: string): Workspace {
 
   return {
     root, name: info.name,
-    schema: SCHEMA, items, plans, layouts: readLayouts(root, SCHEMA),
+    schema: SCHEMA, items, plans, span: info.span, layouts: readLayouts(root, SCHEMA),
     views: readAllViews(root, SCHEMA),
     incoming: computeIncoming(items), diagnostics,
   };
