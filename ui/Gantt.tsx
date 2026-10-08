@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item } from '../src/core/types.ts';
 import { barOf, dateOf, today, windowOf, type Bar } from '../src/core/gantt.ts';
-import { parentsIn, treeOrder } from '../src/core/tree.ts';
+import { treeOrder } from '../src/core/tree.ts';
+import { FoldAll } from './fold.tsx';
 import { Icon } from './icons.tsx';
 import { useDrag } from './drag.ts';
 
@@ -83,7 +84,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
    *  it is fitted to the room there is. */
   zoom?: number;
   setZoom: (px: number) => void;
-  /** What is folded away, shared with the list: it is one breakdown. */
+  /** What the chart has folded away. Its own: the list folds separately. */
   folded: ReadonlySet<string>;
   setFolded: (ids: string[]) => void;
   onOpen: (id: string) => void;
@@ -182,12 +183,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
         <span className="gantt-tool-gap" />
         {type.tree && (
           <>
-            <button className="gantt-act" onClick={() => setFolded([])} disabled={folded.size === 0}>
-              <Icon name="down" size={14} /> Expand all
-            </button>
-            <button className="gantt-act" onClick={() => setFolded(parentsIn(items, type.tree!))}>
-              <Icon name="right" size={14} /> Collapse all
-            </button>
+            <FoldAll items={items} tree={type.tree} folded={folded} setFolded={setFolded} look="gantt-act" />
             <span className="gantt-tool-gap" />
           </>
         )}

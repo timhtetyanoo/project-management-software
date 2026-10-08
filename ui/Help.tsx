@@ -254,7 +254,7 @@ const HOWTOS: How[] = [
       'Hover a row and press the **+** beside its number to make a sub-activity inside it. There is no limit to the depth: anything you add that way can be added to in turn.',
       'To move one afterwards, open it and set **Part of**.',
       'Give the ones that are actual work a **start** and a **finish**, and a **progress** from 0 to 100.',
-      'The ID column carries the shape: a breakdown number (`A1`, `A1.1`, `A1.1.1`), stepped in, with an arrow beside anything that holds others. Press it to fold them away — the list and the chart fold together, and **Expand all** and **Collapse all** on the chart do the lot.',
+      'The ID column carries the shape: a breakdown number (`A1`, `A1.1`, `A1.1.1`), stepped in, with an arrow beside anything that holds others. Press it to fold them away, or **Expand all** and **Collapse all** to do the lot. The list and the chart each fold their own way, so folding a branch to read the rows does not take it off the calendar.',
       'Scroll to **Gantt chart**. Drag a bar to move it, or pull either end to make it longer or shorter. **Zoom in** and **Zoom out** step through days, weeks and months; **Zoom to fit** puts the whole project on screen, which is where a chart starts.',
     ],
     note: 'The breakdown number says where an activity sits and moves when it does; its id (`A-7`) says which activity it is and never changes. Its page shows both. An activity with others under it is a summary: its bar spans them and its own dates, its progress is theirs weighted by length, and it is not dragged — move its parts instead. The red line is today. How long the project runs is set in **Project settings**, from the card at the foot of the sidebar.',

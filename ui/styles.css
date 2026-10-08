@@ -799,6 +799,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .chip:hover { color: var(--ink); border-color: rgba(var(--line), 0.2); }
 .chip.on { color: var(--accent-ink); background: var(--accent-bg); border-color: transparent; }
+.chip:disabled { color: var(--faint); border-color: rgba(var(--line), 0.08); }
+.chip:disabled svg { color: var(--faint); }
 .chip .n {
   font: 500 10.5px var(--mono); background: var(--accent); color: var(--on-accent);
   border-radius: 999px; padding: 0 5px; min-width: 16px; text-align: center;

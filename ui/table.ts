@@ -53,10 +53,13 @@ export interface View {
   /** Sections of the page rolled up, by key. A per-viewer convenience like the
    *  sort and the hidden columns, so it stays in the browser. */
   closed?: string[];
-  /** Items whose children are folded away, by id. Shared by every way of
-   *  looking at the same breakdown: folding it in the list folds it on the
-   *  chart, because it is one shape. */
+  /** Items whose children are folded away in the list, by id. Each way of
+   *  looking at a breakdown folds its own way: the shape is one shape, but
+   *  what you want out of sight in a list of rows is rarely what you want out
+   *  of sight on a calendar. */
   folded?: string[];
+  /** The same, for the chart. */
+  chartFolded?: string[];
   /** How wide a day is drawn on the chart, in pixels. Unset, or nought, fits
    *  the whole of it to the room there is. A way of looking, so it stays in
    *  the browser with the sort and the hidden columns. */

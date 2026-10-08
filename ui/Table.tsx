@@ -5,6 +5,7 @@ import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 import { treeOrder } from '../src/core/tree.ts';
+import { FoldAll } from './fold.tsx';
 
 /** One line of the table: the item, how deep it sits where its artifact nests,
  *  and whether it holds anything. Zero and false for everything that does not
@@ -12,8 +13,10 @@ import { treeOrder } from '../src/core/tree.ts';
 interface Row { item: Item; depth: number; parent: boolean; number: string }
 
 
-export function TableControls({ type, kind, view, setView }: {
+export function TableControls({ type, kind, items, view, setView }: {
   type?: ArtifactDef; kind?: string; view: View; setView: (v: View) => void;
+  /** The items the list is showing, for folding the whole breakdown at once. */
+  items: Item[];
 }) {
   const [open, setOpen] = useState<'columns' | 'filter' | null>(null);
   const columns = columnsFor(type, kind);
@@ -25,6 +28,11 @@ export function TableControls({ type, kind, view, setView }: {
 
   return (
     <>
+      {type?.tree && (
+        <FoldAll items={items} tree={type.tree} folded={new Set(view.folded ?? [])}
+          setFolded={(folded) => setView({ ...view, folded })} look="chip" />
+      )}
+
       {enums.length > 0 && (
         <div className="anchor">
           <button className={`chip${activeFilters ? ' on' : ''}`}

@@ -376,7 +376,7 @@ export function App() {
             <Icon name="search" size={15} />
             <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          <TableControls type={type} kind={kind?.key} view={view} setView={setView} />
+          <TableControls type={type} kind={kind?.key} items={items} view={view} setView={setView} />
           <button className="primary"
             onClick={() => type && void edit({ op: 'create', artifact: type.key, kind: kind?.key })}>
             <Icon name="plus" size={15} /> New {kind?.name ?? type?.name ?? 'item'}
@@ -401,7 +401,8 @@ export function App() {
       title: type.gantt.title,
       body: <GanttView type={type} items={all} gantt={type.gantt} span={workspace.span}
         zoom={view.zoom || undefined} setZoom={(zoom) => setView({ ...view, zoom })}
-        folded={new Set(view.folded ?? [])} setFolded={(folded) => setView({ ...view, folded })}
+        folded={new Set(view.chartFolded ?? [])}
+        setFolded={(chartFolded) => setView({ ...view, chartFolded })}
         onOpen={(id) => goFresh({ item: id })}
         onAdd={() => type && void edit({ op: 'create', artifact: type.key })}
         onMove={(id, from, to) => void edit({ op: 'update', id,
@@ -554,7 +555,8 @@ export function App() {
               ))}
             </div>
           )}
-          {mode === 'list' && parts.length === 1 && <TableControls type={type} kind={kind?.key} view={view} setView={setView} />}
+          {mode === 'list' && parts.length === 1
+            && <TableControls type={type} kind={kind?.key} items={items} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
           {/* A diagram makes items with the palette's own tool, so the topbar
               is free for the views the palette's filter feeds. */}

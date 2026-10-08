@@ -572,11 +572,17 @@ already in there, so the file reads in the shape it describes. Something made at
 the top level, from **New**, stays there until its **Part of** says otherwise —
 which is the way to move one afterwards.
 
-Anything holding others carries a catch that folds them away, in the list and on
-any chart of the same items alike — it is one breakdown, so folding it in one
-place folds it in the other. What is folded is a way of reading rather than a
+Anything holding others carries a catch that folds them away, and **Expand all**
+and **Collapse all** do the lot. What is folded is a way of reading rather than a
 filter: a summary still spans what is under it, and a chart's window still covers
 the lot. It stays in the browser, with the sort and the hidden columns.
+
+Each way of looking at a breakdown folds its own way. The shape is one shape, but
+what you want out of sight in a list of rows is rarely what you want out of sight
+on a calendar: a branch collapsed on the chart to read it as one summary bar is
+often the branch being worked through row by row in the list. Folded in common,
+closing it in one place closed it in the other, and the summary the fold was for
+went with it.
 
 ## A chart
 
@@ -589,8 +595,7 @@ gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress'
 
 Drag a bar to move it, pull an end to make it longer or shorter; either writes
 the two dates back on the item, so the chart and the table are the same thing
-seen two ways. **Add** makes another item without leaving the chart, and
-**Expand all** and **Collapse all** fold the whole breakdown at once.
+seen two ways. **Add** makes another item without leaving the chart.
 
 Zoom is how wide a day is drawn, stepped in and out along a ladder of widths,
 and the calendar divides itself to suit: days under weeks when they are wide
