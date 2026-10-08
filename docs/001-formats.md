@@ -565,12 +565,12 @@ or anything above it is deleted. One says *which* item, the other *where it is
 this morning*, so the file keeps the first and the page shows the second. An
 item's own page shows both, side by side, so neither is a surprise.
 
-A row is built where it is read: **up** and **down** move it among the things
-beside it, carrying everything under it; **in** makes it part of the row above it
-at its own level; **out** sets it beside what it was part of. The four are in the
-id column, on hover, because they say where a thing goes rather than what it is.
-The item's own page keeps a **Part of** picker as well, for the move that is not
-a step — somewhere else entirely, rather than one level in either direction.
+A breakdown is built downwards: every row carries a **+** in the id column, on
+hover, that makes one more item inside it. The new item says what it is part of
+from the moment it exists, and goes into the file after the last of what is
+already in there, so the file reads in the shape it describes. Something made at
+the top level, from **New**, stays there until its **Part of** says otherwise —
+which is the way to move one afterwards.
 
 Anything holding others carries a catch that folds them away, in the list and on
 any chart of the same items alike — it is one breakdown, so folding it in one
@@ -711,10 +711,9 @@ vocabulary only let them drift apart, so the definitions moved into the tool.)
 
 ## Deliberately not doing
 
-- No `order` attribute. The order is the order of the file, and nothing else
-  records it. An artifact whose items **nest** can be reordered — there the
-  sequence is part of what is being said, and moving a line moves everything
-  under it — while everywhere else sorting answers the question instead.
+- No `order` attribute, and no reordering — sorting is a view concern. Where
+  items nest, a new one is made under the thing it is part of, so it lands in
+  the right place rather than being moved there.
 - No per-item filenames, so no rename detection, no aliases, no id/filename sync.
 - No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.

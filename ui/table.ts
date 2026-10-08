@@ -20,7 +20,7 @@ export function columnsFor(type?: ArtifactDef, kind?: string): Column[] {
     // Where items nest, this column carries the shape as well as the number:
     // the catch, the stepping in, and a breakdown number that grows a part
     // with every level.
-    { key: 'id', label: 'ID', kind: 'ref', width: type.tree ? '196px' : '84px' },
+    { key: 'id', label: 'ID', kind: 'ref', width: type.tree ? '164px' : '84px' },
     { key: 'tag', label: 'Tag', kind: 'tag', width: '120px' },
     // Title and description are both flexible, so spare width splits between
     // them. One flexible column alone swallows all the slack and opens a gap.

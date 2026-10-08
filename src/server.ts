@@ -5,7 +5,7 @@ import {
   APP_DIR, APP_NAME, WORKSPACE_FILE,
   addLink, browse, createItem, deleteItem, deleteView, forgetNode, initWorkspace, isWorkspace, loadWorkspace,
   readLayout,
-  moveItem, moveRelation, readConfig, removeLink, rememberWorkspace, renameView, renameWorkspace, restoreItem, saveView, setParent, setPlan, setSpan, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
+  moveRelation, readConfig, removeLink, rememberWorkspace, renameView, renameWorkspace, restoreItem, saveView, setParent, setPlan, setSpan, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
 import { workbookName, workbookOf } from './export.ts';
 import { API_PORT } from './ports.ts';
@@ -155,7 +155,7 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     }
     case 'update': updateItem(workspacePath, body.id, body.patch ?? {}); return { id: body.id };
     case 'create': {
-      const id = createItem(workspacePath, body.artifact, body.afterId, body.kind);
+      const id = createItem(workspacePath, body.artifact, body.afterId, body.kind, body.parent);
       if (typeof body.x === 'number' && typeof body.y === 'number') {
         setNode(workspacePath, String(body.artifact), id, { x: body.x, y: body.y });
       }
@@ -214,10 +214,6 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     case 'delete-view': {
       deleteView(workspacePath, String(body.artifact), String(body.name ?? ''));
       return {};
-    }
-    case 'reorder': {
-      moveItem(workspacePath, String(body.id), body.by < 0 ? -1 : 1);
-      return { id: body.id };
     }
     case 'nest': {
       setParent(workspacePath, String(body.id), String(body.parent ?? ''));

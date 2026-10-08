@@ -4,7 +4,7 @@ import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
-import { indentUnder, outdentUnder, siblingsOf, treeOrder } from '../src/core/tree.ts';
+import { treeOrder } from '../src/core/tree.ts';
 
 /** One line of the table: the item, how deep it sits where its artifact nests,
  *  and whether it holds anything. Zero and false for everything that does not
@@ -118,12 +118,10 @@ export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnosti
   return out;
 }
 
-export function Table({ workspace, type, kind, items, view, setView, onOpen, onNest, onReorder }: {
+export function Table({ workspace, type, kind, items, view, setView, onOpen, onAddUnder }: {
   workspace: Workspace; type?: ArtifactDef; kind?: string; items: Item[];
-  /** Move an item under another of its own, or under nothing. */
-  onNest?: (id: string, parent: string) => void;
-  /** Move an item up or down among the things beside it. */
-  onReorder?: (id: string, by: -1 | 1) => void;
+  /** Make a new item under this one, where the artifact nests. */
+  onAddUnder?: (parent: string) => void;
   view: View; setView: (v: View) => void;
   onOpen: (id: string) => void;
 }) {
@@ -233,15 +231,8 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onN
                     fold={column.kind === 'ref' && parent
                       ? { open: !folded.has(item.id), toggle: () => fold(item.id) }
                       : undefined}
-                    move={column.kind === 'ref' && type?.tree && onNest && onReorder
-                      ? {
-                        in: indentUnder(item.id, items, type.tree),
-                        out: outdentUnder(item.id, items, type.tree),
-                        to: (parent: string) => onNest(item.id, parent),
-                        at: siblingsOf(item.id, items, type.tree).findIndex((i) => i.id === item.id),
-                        of: siblingsOf(item.id, items, type.tree).length,
-                        by: (step: -1 | 1) => onReorder(item.id, step),
-                      }
+                    addUnder={column.kind === 'ref' && type?.tree && onAddUnder
+                      ? { name: type.name.toLowerCase(), add: () => onAddUnder(item.id) }
                       : undefined}
                     problems={problems.get(item.id)} />
                 ))}
@@ -255,17 +246,10 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onN
   );
 }
 
-function Cell({ item, column, all, depth = 0, outline, fold, move, problems }: {
+function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems }: {
   item: Item; column: Column; all: Item[]; depth?: number;
-  /** Where this row could go and how to send it there. A level `in` is under
-   *  the row above it at its own level; a level `out` is beside what it is
-   *  part of, with an empty string for the top; null either way means nowhere
-   *  to go. `at` of `of` is its place among the things beside it, which says
-   *  whether it can go up or down. */
-  move?: {
-    in: string | null; out: string | null; to: (parent: string) => void;
-    at: number; of: number; by: (step: -1 | 1) => void;
-  };
+  /** Making one more, inside this one. */
+  addUnder?: { name: string; add: () => void };
   /** Where the item sits in a breakdown — `1.2.1` — shown in place of the id
    *  where the artifact nests. The id itself is identity and does not move;
    *  this is a reading of position, and moves whenever the shape does. */
@@ -294,32 +278,13 @@ function Cell({ item, column, all, depth = 0, outline, fold, move, problems }: {
           </span>
         )}
         {outline === undefined ? item.id : `${label}${outline}`}
-        {/* Where it goes, not what it is, so it belongs in this column: push a
-            row in to make it part of the one above, pull it out to set it
-            beside what it was part of. */}
-        {move && (
-          <span className="moves">
-            <button className="move" disabled={move.at <= 0}
-              title={move.at <= 0 ? 'First of its own' : 'Up, past the one above it'}
-              onClick={(e) => { e.stopPropagation(); move.by(-1); }}>
-              <Icon name="up" size={12} />
-            </button>
-            <button className="move" disabled={move.at >= move.of - 1}
-              title={move.at >= move.of - 1 ? 'Last of its own' : 'Down, past the one below it'}
-              onClick={(e) => { e.stopPropagation(); move.by(1); }}>
-              <Icon name="down" size={12} />
-            </button>
-            <button className="move" disabled={move.out === null}
-              title={move.out === null ? 'Already at the top level' : 'Out a level'}
-              onClick={(e) => { e.stopPropagation(); if (move.out !== null) move.to(move.out); }}>
-              <Icon name="left" size={12} />
-            </button>
-            <button className="move" disabled={move.in === null}
-              title={move.in === null ? 'Nothing above it to be part of' : 'In, under the one above it'}
-              onClick={(e) => { e.stopPropagation(); if (move.in !== null) move.to(move.in); }}>
-              <Icon name="right" size={12} />
-            </button>
-          </span>
+        {/* One more, inside this one. Where something sits is settled when it
+            is made — under the thing it is part of — rather than afterwards. */}
+        {addUnder && (
+          <button className="under" title={`New ${addUnder.name} under this`}
+            onClick={(e) => { e.stopPropagation(); addUnder.add(); }}>
+            <Icon name="plus" size={12} />
+          </button>
         )}
       </span>
     );

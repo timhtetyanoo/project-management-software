@@ -5,7 +5,7 @@ import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import { readWorkspaceFile, writeWorkspaceFile } from './workspacefile.ts';
-import { branchOf, canNest, siblingsOf } from './tree.ts';
+import { branchOf, canNest } from './tree.ts';
 import type { Item, Multiplicity, PlanRow, Schema, Link } from './types.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
@@ -52,40 +52,6 @@ function write(root: string, loaded: Loaded, artifactKey: string): void {
     }),
     'utf8',
   );
-}
-
-/** Move an item up or down among the things beside it, carrying everything
- *  under it along. Only for an artifact whose items nest: there the order is
- *  part of what is being said — the work happens in a sequence — while
- *  elsewhere it is the order they were written in and sorting answers the
- *  question instead. */
-export function moveItem(rootPath: string, id: string, by: -1 | 1): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
-  const { artifactKey } = find(loaded, id);
-  const tree = loaded.schema.artifacts[artifactKey]?.tree;
-  if (!tree) throw new Error(`A ${artifactKey} keeps the order it was written in.`);
-  const entry = loaded.modules.get(artifactKey)!;
-  const items = entry.parsed.items;
-
-  const kin = siblingsOf(id, items, tree);
-  const at = kin.findIndex((i) => i.id === id);
-  const other = kin[at + by];
-  if (!other) return; // already first or last of its own
-
-  // The item and everything under it move as one, in the order the file has
-  // them, so a move is a block changing place rather than a reshuffle.
-  const moving = new Set(branchOf(id, items, tree).map((i) => i.id));
-  const mine = items.filter((i) => moving.has(i.id));
-  const rest = items.filter((i) => !moving.has(i.id));
-  // Up: in front of the one above. Down: past the whole of the one below,
-  // not just its first line.
-  const over = branchOf(other.id, items, tree);
-  const anchor = by < 0 ? other.id : over[over.length - 1].id;
-  const where = rest.findIndex((i) => i.id === anchor);
-  rest.splice(by < 0 ? where : where + 1, 0, ...mine);
-  entry.parsed.items = rest;
-  write(root, loaded, artifactKey);
 }
 
 /** Put an item under another of its own artifact, or under nothing at all.
@@ -279,7 +245,9 @@ function nextRef(items: Item[], label: string, everGiven = 0): number {
   return Math.max(here, everGiven) + 1;
 }
 
-export function createItem(rootPath: string, artifactKey: string, afterId?: string, kind?: string): string {
+export function createItem(
+  rootPath: string, artifactKey: string, afterId?: string, kind?: string, parentId?: string,
+): string {
   const root = resolve(rootPath);
   const loaded = loadAll(root);
   const entry = loaded.modules.get(artifactKey);
@@ -307,7 +275,18 @@ export function createItem(rootPath: string, artifactKey: string, afterId?: stri
       item.attributes[name] = new Date().toISOString().slice(0, 10);
     }
   }
-  const at = afterId ? entry.parsed.items.findIndex((i) => i.id === afterId) + 1 : entry.parsed.items.length;
+  // Made under something: it says what it is part of, and goes in after the
+  // last of what is already in there, so the file reads in the shape it
+  // describes.
+  const tree = artifactDef.tree;
+  let after = afterId;
+  if (parentId && tree) {
+    if (!canNest(id, parentId, entry.parsed.items, tree)) throw new Error(`No ${artifactKey} called "${parentId}".`);
+    item.links.push({ role: tree.role, to: parentId, where: 'yaml' });
+    const under = branchOf(parentId, entry.parsed.items, tree);
+    after = under[under.length - 1]?.id ?? parentId;
+  }
+  const at = after ? entry.parsed.items.findIndex((i) => i.id === after) + 1 : entry.parsed.items.length;
   entry.parsed.items.splice(at, 0, item);
 
   write(root, loaded, artifactKey);

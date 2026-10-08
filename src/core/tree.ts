@@ -88,41 +88,6 @@ export function treeOrder(items: Item[], tree: TreeDef, folded?: ReadonlySet<str
   return out;
 }
 
-/** The items beside one — everything with the same parent, itself included —
- *  in the order the file holds them, which is the order they are read in. */
-export function siblingsOf(id: string, items: Item[], tree: TreeDef): Item[] {
-  const item = items.find((i) => i.id === id);
-  if (!item) return [];
-  const up = parentOf(item, tree) ?? '';
-  return items.filter((i) => (parentOf(i, tree) ?? '') === up);
-}
-
-/** Where an item goes when it is pushed in a level: under the one above it at
- *  its own level, which is the only place in reach. Null where there is none —
- *  the first thing in a list has nothing to go under. */
-export function indentUnder(id: string, items: Item[], tree: TreeDef): string | null {
-  const rows = treeOrder(items, tree);
-  const at = rows.findIndex((r) => r.item.id === id);
-  if (at < 1) return null;
-  const depth = rows[at].depth;
-  for (let n = at - 1; n >= 0; n -= 1) {
-    if (rows[n].depth === depth) return rows[n].item.id;
-    if (rows[n].depth < depth) return null;
-  }
-  return null;
-}
-
-/** Where it goes when it is pulled out a level: beside whatever it was part
- *  of. An empty string is the top level; null is nowhere, because it is
- *  already there. */
-export function outdentUnder(id: string, items: Item[], tree: TreeDef): string | null {
-  const item = items.find((i) => i.id === id);
-  const up = item && parentOf(item, tree);
-  if (!up) return null;
-  const above = items.find((i) => i.id === up);
-  return (above && parentOf(above, tree)) ?? '';
-}
-
 /** Every item that has something under it: what Collapse all folds. */
 export function parentsIn(items: Item[], tree: TreeDef): string[] {
   return items.filter((i) => childrenOf(i.id, items, tree).length > 0).map((i) => i.id);

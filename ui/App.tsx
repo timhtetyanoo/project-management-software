@@ -49,7 +49,7 @@ const WORD: Record<string, string> = {
 type EditOp =
   | { op: 'update'; id: string; patch: Record<string, unknown> }
   | { op: 'undo'; was: Record<string, string | null>; expected: Record<string, string | null> }
-  | { op: 'create'; artifact: string; kind?: string; afterId?: string; x?: number; y?: number }
+  | { op: 'create'; artifact: string; kind?: string; afterId?: string; parent?: string; x?: number; y?: number }
   | { op: 'node'; id: string; x?: number; y?: number; w?: number; h?: number }
   | { op: 'link'; from: string; role: string; to: string }
   | { op: 'unlink'; from: string; role: string; to: string }
@@ -66,8 +66,7 @@ type EditOp =
   | { op: 'rename'; name: string }
   | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
   | { op: 'span'; from: string; to: string }
-  | { op: 'nest'; id: string; parent: string }
-  | { op: 'reorder'; id: string; by: -1 | 1 };
+  | { op: 'nest'; id: string; parent: string };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -386,8 +385,7 @@ export function App() {
       ),
       body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
         view={view} setView={setView} onOpen={(id) => goFresh({ item: id })}
-        onNest={(id, parent) => void edit({ op: 'nest', id, parent }, 'move')}
-        onReorder={(id, by) => void edit({ op: 'reorder', id, by }, 'move')} />,
+        onAddUnder={(parent) => type && void edit({ op: 'create', artifact: type.key, parent })} />,
     },
     // The map and the plan read every item, not the ones a search left: the
     // search box belongs to the list it sits in.
