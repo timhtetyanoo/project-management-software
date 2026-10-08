@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, TreeDef, Workspace, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
@@ -22,7 +22,7 @@ import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
 import { applies, isStandalone, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
-import { canNest } from '../src/core/tree.ts';
+import { canNest, treeOrder } from '../src/core/tree.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -399,6 +399,7 @@ export function App() {
       title: type.gantt.title,
       body: <GanttView type={type} items={all} gantt={type.gantt} span={workspace.span}
         zoom={view.zoom || undefined} setZoom={(zoom) => setView({ ...view, zoom })}
+        folded={new Set(view.folded ?? [])} setFolded={(folded) => setView({ ...view, folded })}
         onOpen={(id) => goFresh({ item: id })}
         onAdd={() => type && void edit({ op: 'create', artifact: type.key })}
         onMove={(id, from, to) => void edit({ op: 'update', id,
@@ -894,6 +895,14 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   const dates = attrs.filter(([, d]) => d.type === 'date');
   const members = attrs.filter(([, d]) => d.type === 'members');
   const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date' && d.type !== 'members');
+  /** Where it sits in the breakdown, for an artifact whose items nest. */
+  const outline = useMemo(() => {
+    if (!artifactDef?.tree) return '';
+    const mine = workspace.items.filter((i) => i.artifact === item.artifact);
+    const row = treeOrder(mine, artifactDef.tree).find((r) => r.item.id === item.id);
+    return row ? `${item.id.split('-')[0]}${row.number}` : '';
+  }, [workspace.items, artifactDef, item.artifact, item.id]);
+
   // Two registries, two treatments. A trace link says which artifact this item
   // belongs with — one target, so it is a field like any other. A relation is a
   // statement about this artifact's own model, and there may be many, so each
@@ -1095,6 +1104,9 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
           )}
           <span style={{ display: 'flex', color: 'var(--sub)' }}><Icon name={iconOf(workspace, item.artifact)} size={16} /></span>
           <span className="num">{item.id}</span>
+          {/* Where the artifact nests, where this one sits as well as which one
+              it is — so the number the list shows is answered for here too. */}
+          {outline && <span className="num outline" title="Where it sits in the breakdown">{outline}</span>}
           <span className="sep" />
           <span className="kind">{kindDef?.name ?? artifactDef?.name ?? item.artifact}</span>
           {problems.length > 0 && (

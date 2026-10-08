@@ -17,7 +17,10 @@ export interface Column {
 export function columnsFor(type?: ArtifactDef, kind?: string): Column[] {
   if (!type) return [];
   return [
-    { key: 'id', label: 'ID', kind: 'ref', width: '84px' },
+    // Where items nest, this column carries the shape as well as the number:
+    // the catch, the stepping in, and a breakdown number that grows a part
+    // with every level.
+    { key: 'id', label: 'ID', kind: 'ref', width: type.tree ? '150px' : '84px' },
     { key: 'tag', label: 'Tag', kind: 'tag', width: '120px' },
     // Title and description are both flexible, so spare width splits between
     // them. One flexible column alone swallows all the slack and opens a gap.
@@ -50,6 +53,10 @@ export interface View {
   /** Sections of the page rolled up, by key. A per-viewer convenience like the
    *  sort and the hidden columns, so it stays in the browser. */
   closed?: string[];
+  /** Items whose children are folded away, by id. Shared by every way of
+   *  looking at the same breakdown: folding it in the list folds it on the
+   *  chart, because it is one shape. */
+  folded?: string[];
   /** How wide a day is drawn on the chart, in pixels. Unset, or nought, fits
    *  the whole of it to the room there is. A way of looking, so it stays in
    *  the browser with the sort and the hidden columns. */

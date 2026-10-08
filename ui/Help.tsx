@@ -252,9 +252,10 @@ const HOWTOS: How[] = [
     steps: [
       'Open **Activities** and press **New Activity** for each piece of work. Set **Part of** on a page to put it under another — the top level is your work packages, and there is no limit to the depth.',
       'Give the ones that are actual work a **start** and a **finish**, and a **progress** from 0 to 100.',
+      'The ID column carries the shape: a breakdown number (`A1`, `A1.1`, `A1.1.1`), stepped in, with an arrow beside anything that holds others. Press it to fold them away — the list and the chart fold together, and **Expand all** and **Collapse all** on the chart do the lot.',
       'Scroll to **Gantt chart**. Drag a bar to move it, or pull either end to make it longer or shorter. **Zoom in** and **Zoom out** step through days, weeks and months; **Zoom to fit** puts the whole project on screen, which is where a chart starts.',
     ],
-    note: 'An activity with others under it is a summary: its bar spans them and its own dates, its progress is theirs weighted by length, and it is not dragged — move its parts instead. The red line is today. How long the project runs is set in **Project settings**, from the card at the foot of the sidebar.',
+    note: 'The breakdown number says where an activity sits and moves when it does; its id (`A-7`) says which activity it is and never changes. Its page shows both. An activity with others under it is a summary: its bar spans them and its own dates, its progress is theirs weighted by length, and it is not dragged — move its parts instead. The red line is today. How long the project runs is set in **Project settings**, from the card at the foot of the sidebar.',
   },
   {
     title: 'Name the project, and say how long it runs',
@@ -278,7 +279,8 @@ const HOWTOS: How[] = [
 const PARTS: Part[] = [
   { name: 'Category', what: 'The two halves of a workspace: Project, how the work is run, and Product, what that work builds. The tabs at the top of the sidebar switch between them, and each holds its own artifacts.' },
   { name: 'Artifact', what: 'One kind of thing, one file, one page — Needs, Requirements, Risks. Each tab lists its own down the side.' },
-  { name: 'Item', what: 'One entry in an artifact, with an id such as N-3 that never changes, even when you rename or reorder it.' },
+  { name: 'Item', what: 'One entry in an artifact, with an id such as N-3 that never changes, even when you rename, reorder or re-nest it.' },
+  { name: 'Breakdown number', what: 'Where an item sits where its artifact nests — A1, A1.1, A1.1.1. Shown in place of the id in the list, and beside it on the item. Unlike the id it moves whenever the shape does.' },
   { name: 'Kind', what: 'Requirements come in three: functional (FR), quality (QR) and constraint (CR). The id says which, and it is fixed when you make it.' },
   { name: 'Tag', what: 'Your own name for an item — letters, digits and underscores. Unique within its artifact, and how prose names it: @stakeholder.skp.' },
   { name: 'Trace link', what: 'A link between artifacts — a requirement to the needs it meets. It is what the traceability view draws, and what coverage is counted from.' },

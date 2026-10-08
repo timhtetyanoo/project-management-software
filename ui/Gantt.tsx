@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item } from '../src/core/types.ts';
 import { barOf, dateOf, today, windowOf, type Bar } from '../src/core/gantt.ts';
-import { treeOrder } from '../src/core/tree.ts';
+import { parentsIn, treeOrder } from '../src/core/tree.ts';
 import { Icon } from './icons.tsx';
 import { useDrag } from './drag.ts';
 
@@ -74,7 +74,7 @@ function pulled(p: Pull, clientX: number): { from: number; to: number } {
  *
  *  An activity with others under it is drawn as the summary it is and is not
  *  dragged: its dates are its parts', and the way to move it is to move them. */
-export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onAdd, onMove }: {
+export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, setFolded, onOpen, onAdd, onMove }: {
   type: ArtifactDef;
   items: Item[];
   gantt: GanttDef;
@@ -83,6 +83,9 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onA
    *  it is fitted to the room there is. */
   zoom?: number;
   setZoom: (px: number) => void;
+  /** What is folded away, shared with the list: it is one breakdown. */
+  folded: ReadonlySet<string>;
+  setFolded: (ids: string[]) => void;
   onOpen: (id: string) => void;
   onAdd: () => void;
   onMove: (id: string, from: string, to: string) => void;
@@ -92,12 +95,16 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onA
   const [live, setLive] = useState<{ id: string; from: number; to: number } | null>(null);
 
   const rows = useMemo(
-    () => (type.tree ? treeOrder(items, type.tree) : items.map((item) => ({ item, depth: 0 }))),
-    [items, type.tree],
+    () => (type.tree
+      ? treeOrder(items, type.tree, folded)
+      : items.map((item) => ({ item, depth: 0, parent: false }))),
+    [items, type.tree, folded],
   );
+  // Every item, folded or not: a summary still spans what is under it, and the
+  // window still covers the lot. Folding is a way of reading, not a filter.
   const bars = useMemo(
-    () => new Map(rows.map(({ item }) => [item.id, barOf(item, items, type.tree, gantt)])),
-    [rows, items, type.tree, gantt],
+    () => new Map(items.map((item) => [item.id, barOf(item, items, type.tree, gantt)])),
+    [items, type.tree, gantt],
   );
   const view = windowOf(span, [...bars.values()].filter((b): b is Bar => b !== null));
   const days = view.to - view.from + 1;
@@ -173,6 +180,17 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onA
           <Icon name="plus" size={14} /> Add
         </button>
         <span className="gantt-tool-gap" />
+        {type.tree && (
+          <>
+            <button className="gantt-act" onClick={() => setFolded([])} disabled={folded.size === 0}>
+              <Icon name="down" size={14} /> Expand all
+            </button>
+            <button className="gantt-act" onClick={() => setFolded(parentsIn(items, type.tree!))}>
+              <Icon name="right" size={14} /> Collapse all
+            </button>
+            <span className="gantt-tool-gap" />
+          </>
+        )}
         <button className="gantt-act" onClick={() => step(-1)} disabled={px <= MIN + 0.001}>
           <Icon name="zoom-out" size={14} /> Zoom out
         </button>
@@ -187,11 +205,21 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, onOpen, onA
       <div className="gantt-body">
         <div className="gantt-names">
           <div className="gantt-names-head">{type.name}</div>
-          {rows.map(({ item, depth }) => (
-            <button key={item.id} className="gantt-name" style={{ paddingLeft: 12 + depth * 15 }}
-              onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
-              {item.title}
-            </button>
+          {rows.map(({ item, depth, parent }) => (
+            <div key={item.id} className="gantt-name" style={{ paddingLeft: 8 + depth * 15 }}>
+              {parent ? (
+                <button className={`fold${folded.has(item.id) ? '' : ' open'}`}
+                  title={folded.has(item.id) ? 'Show what is in this' : 'Fold away what is in this'}
+                  onClick={() => setFolded(folded.has(item.id)
+                    ? [...folded].filter((f) => f !== item.id)
+                    : [...folded, item.id])}>
+                  <Icon name="right" size={13} />
+                </button>
+              ) : <span className="fold-gap" />}
+              <button className="gantt-title" onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
+                {item.title}
+              </button>
+            </div>
           ))}
         </div>
 

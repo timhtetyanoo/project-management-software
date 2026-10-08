@@ -317,6 +317,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 15px 20px; border-bottom: 1px solid rgba(var(--line), 0.08);
 }
 .drawer .head .num { font: 500 12.5px var(--mono); color: var(--sub); }
+.drawer .head .num.outline {
+  padding: 1px 6px; border-radius: 5px; background: var(--flat-bg); color: var(--ter); font-size: 11.5px;
+}
 .drawer .head .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
 .drawer .head .kind {
   font: 500 10.5px var(--sans); color: var(--ter);
@@ -533,13 +536,31 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ter);
 }
 .gantt-name {
-  display: flex; align-items: center; width: 100%; height: var(--row);
-  padding-right: 10px; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 2px; width: 100%; height: var(--row);
+  padding-right: 10px;
   border-bottom: 1px solid rgba(var(--line), 0.05);
+}
+.gantt-name:hover { background: var(--surface2); }
+.gantt-title {
+  flex: 1; min-width: 0; text-align: left; cursor: pointer;
   font: 400 12.5px var(--sans); color: var(--ink);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.gantt-name:hover { background: var(--surface2); }
+
+/* The catch that folds away what is under something. A quarter turn says
+   which way it is: pointing right is shut, pointing down is open. */
+.fold {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 16px; height: 16px; border-radius: 4px; cursor: pointer; color: var(--faint);
+  transition: transform 0.12s ease;
+}
+.fold:hover { background: rgba(var(--line), 0.08); color: var(--ink); }
+.fold.open { transform: rotate(90deg); }
+.fold-gap { width: 16px; flex: none; }
+/* Where items nest, the id column carries the shape: the catch at the left
+   edge, then the stepping in, then the number. A row with nothing under it
+   keeps the catch's room, so the numbers line up down the column. */
+.row .id.nests, .headrow .id { display: flex; align-items: center; gap: 3px; }
 
 .gantt-time { flex: 1; min-width: 0; overflow-x: auto; }
 .gantt-inner { position: relative; }

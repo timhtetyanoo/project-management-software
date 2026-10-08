@@ -553,9 +553,23 @@ never made rather than reported afterwards. A file that does have a loop — wri
 by hand — still lists, with everything in it on the top line and an error
 against it.
 
-The list reads in tree order, each item stepped in under what it is part of,
-until a column is sorted on: that asks a different question and gets a flat
-answer.
+The list reads in tree order, stepped in under what each item is part of, until
+a column is sorted on: that asks a different question and gets a flat answer.
+
+The stepping in, the catch that folds, and a **breakdown number** — `A1`, `A1.1`,
+`A1.1.1` — all live in the id column, which is the one column about where a thing
+sits rather than what it is. That number is not the id and could not be. An id is
+identity: it is what a link, a layout and a saved view point at, and it is
+promised never to change. A breakdown number changes the moment anything is moved
+or anything above it is deleted. One says *which* item, the other *where it is
+this morning*, so the file keeps the first and the page shows the second. An
+item's own page shows both, side by side, so neither is a surprise.
+
+Anything holding others carries a catch that folds them away, in the list and on
+any chart of the same items alike — it is one breakdown, so folding it in one
+place folds it in the other. What is folded is a way of reading rather than a
+filter: a summary still spans what is under it, and a chart's window still covers
+the lot. It stays in the browser, with the sort and the hidden columns.
 
 ## A chart
 
@@ -568,7 +582,8 @@ gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress'
 
 Drag a bar to move it, pull an end to make it longer or shorter; either writes
 the two dates back on the item, so the chart and the table are the same thing
-seen two ways. **Add** makes another item without leaving the chart.
+seen two ways. **Add** makes another item without leaving the chart, and
+**Expand all** and **Collapse all** fold the whole breakdown at once.
 
 Zoom is how wide a day is drawn, stepped in and out along a ladder of widths,
 and the calendar divides itself to suit: days under weeks when they are wide

@@ -6,9 +6,10 @@ import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 import { treeOrder } from '../src/core/tree.ts';
 
-/** One line of the table: the item, and how deep it sits where its artifact
- *  nests. Zero for everything that does not. */
-interface Row { item: Item; depth: number }
+/** One line of the table: the item, how deep it sits where its artifact nests,
+ *  and whether it holds anything. Zero and false for everything that does not
+ *  nest at all. */
+interface Row { item: Item; depth: number; parent: boolean; number: string }
 
 
 export function TableControls({ type, kind, view, setView }: {
@@ -145,17 +146,22 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen }: {
   /** The rows, and how deep each one sits. An artifact whose items nest reads
    *  as the shape it is — each one under what it is part of — until a column
    *  is sorted on, which asks a different question and gets a flat answer. */
+  const folded = useMemo(() => new Set(view.folded ?? []), [view.folded]);
   const shown = useMemo(() => {
-    const kept = applyFilters(items, view.filters, allColumns);
+    const kept = new Set(applyFilters(items, view.filters, allColumns).map((i) => i.id));
     if (type?.tree && !view.sort) {
-      const depth = new Map(treeOrder(items, type.tree).map(({ item, depth: d }) => [item.id, d]));
-      const order = new Map([...depth.keys()].map((id, at) => [id, at]));
-      return [...kept]
-        .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
-        .map((item) => ({ item, depth: depth.get(item.id) ?? 0 }));
+      // Tree order decides which rows there are as well as their order: what is
+      // under a folded item is not on the page at all.
+      return treeOrder(items, type.tree, folded).filter(({ item }) => kept.has(item.id));
     }
-    return sortItems(kept, view, allColumns).map((item) => ({ item, depth: 0 }));
-  }, [items, view, allColumns, type]);
+    return sortItems(items.filter((i) => kept.has(i.id)), view, allColumns)
+      .map((item) => ({ item, depth: 0, parent: false, number: '' }));
+  }, [items, view, allColumns, type, folded]);
+
+  const fold = (id: string) => setView({
+    ...view,
+    folded: folded.has(id) ? (view.folded ?? []).filter((f) => f !== id) : [...(view.folded ?? []), id],
+  });
 
   /** Groups follow the order of their target items in their own module, so
    *  needs list under stakeholders in stakeholder order. Unassigned sorts last. */
@@ -211,12 +217,18 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen }: {
               </div>
             )}
 
-            {group.items.map(({ item, depth }) => (
+            {group.items.map(({ item, depth, parent, number }) => (
               <button key={item.id} className="row" style={{ gridTemplateColumns: grid }}
-                onClick={() => onOpen(item.id)}>
+                onClick={() => onOpen(item.id)} title={type?.tree ? item.id : undefined}>
                 {columns.map((column) => (
                   <Cell key={column.key} item={item} column={column} all={workspace.items}
-                    depth={column.kind === 'title' ? depth : 0}
+                    // The shape is read down the left edge, in the one column
+                    // that is about where a thing sits rather than what it is.
+                    depth={column.kind === 'ref' ? depth : 0}
+                    outline={column.kind === 'ref' && type?.tree ? number : undefined}
+                    fold={column.kind === 'ref' && parent
+                      ? { open: !folded.has(item.id), toggle: () => fold(item.id) }
+                      : undefined}
                     problems={problems.get(item.id)} />
                 ))}
               </button>
@@ -229,29 +241,45 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen }: {
   );
 }
 
-function Cell({ item, column, all, depth = 0, problems }: {
-  item: Item; column: Column; all: Item[]; depth?: number; problems?: Diagnostic[];
+function Cell({ item, column, all, depth = 0, outline, fold, problems }: {
+  item: Item; column: Column; all: Item[]; depth?: number;
+  /** Where the item sits in a breakdown — `1.2.1` — shown in place of the id
+   *  where the artifact nests. The id itself is identity and does not move;
+   *  this is a reading of position, and moves whenever the shape does. */
+  outline?: string;
+  /** Where the row holds others, how to show and fold them. */
+  fold?: { open: boolean; toggle: () => void };
+  problems?: Diagnostic[];
 }) {
   // The whole workspace, so a reference in the text reads as the title it names.
   const value = valueOf(item, column, all);
   if (column.kind === 'ref') {
+    const label = item.id.split('-')[0];
     return (
-      <span className="id">
+      <span className={`id${outline !== undefined ? ' nests' : ''}`}
+        style={depth ? { paddingLeft: depth * 15 } : undefined}>
+        {outline !== undefined && (fold ? (
+          <button className={`fold${fold.open ? ' open' : ''}`}
+            title={fold.open ? 'Fold away what is in this' : 'Show what is in this'}
+            onClick={(e) => { e.stopPropagation(); fold.toggle(); }}>
+            <Icon name="right" size={13} />
+          </button>
+        ) : <span className="fold-gap" />)}
         {problems && problems.length > 0 && (
           <span className="warn" title={problems.map((d) => d.message).join('\n')}>
             <Icon name="warn" size={13} />
           </span>
         )}
-        {item.id}
+        {outline === undefined ? item.id : `${label}${outline}`}
       </span>
     );
   }
   if (column.kind === 'tag') return <span className="tag">{item.tag}</span>;
   // How deep it sits, stepped in rather than drawn: the shape reads off the
-  // left edge the way a contents page does.
-  if (column.kind === 'title') {
-    return <span className="name" style={depth ? { paddingLeft: depth * 16 } : undefined}>{item.title}</span>;
-  }
+  // left edge the way a contents page does. A row that holds others carries
+  // the catch that folds them, which is the row's own business rather than a
+  // way of opening it.
+  if (column.kind === 'title') return <span className="name">{item.title}</span>;
   if (column.kind === 'description') return <span className="desc">{value}</span>;
   if (!value) return <span className="desc" />;
   if (column.attr?.type === 'date') return <span className="date">{value}</span>;
