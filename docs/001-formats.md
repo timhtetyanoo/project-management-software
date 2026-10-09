@@ -596,7 +596,9 @@ gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress'
 A bar offers four holds, and between them everything a bar says. Drag its body
 to move the whole activity through time; pull either end to change where the
 work starts or finishes; and drag the mark at the edge of the fill to say how
-far along it is. Each writes straight back onto the item — the two dates, or
+far along it is. The ends carry a cap and a grip at all times rather than only
+under the pointer — a hold you have to go looking for is a hold nobody finds —
+and they strengthen as the pointer comes over the bar. Each writes straight back onto the item — the two dates, or
 the progress — so the chart and the table are the same thing seen two ways.
 **Add** makes another item without leaving the chart.
 

@@ -644,10 +644,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   cursor: ew-resize; touch-action: none;
 }
 .gantt-grip::after {
-  content: ''; position: absolute; top: 3px; bottom: 3px; left: 4px; width: 2px;
+  content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: 2px;
   border-radius: 1px; background: var(--surface); opacity: 0;
 }
-.gantt-bar:hover .gantt-grip::after { opacity: 0.85; }
+.gantt-bar:hover .gantt-grip::after, .gantt-bar.held .gantt-grip::after { opacity: 0.9; }
 /* A summary: squarer and heavier, with a tail at each end, the way a
    breakdown's totals are drawn. It is a reading of its parts, so it is not
    grabbed. */
@@ -656,10 +656,30 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: color-mix(in oklab, var(--hue) 28%, transparent); border-color: transparent;
 }
 .gantt-bar.rolled .gantt-done { background: color-mix(in oklab, var(--hue) 70%, var(--ink)); }
-.gantt-end { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; touch-action: none; }
+/* The two ends, which are where the dates are changed. Each one is marked at
+   all times rather than only under the pointer: a hold you have to go looking
+   for is a hold nobody finds. The mark is a grip in the chart's own
+   background, so it reads against the washed track and the solid fill alike,
+   and it brightens as the pointer comes over the bar. */
+.gantt-end {
+  position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none;
+  background: color-mix(in oklab, var(--hue) 55%, transparent);
+}
 .gantt-end.from { left: 0; }
 .gantt-end.to { right: 0; }
-.gantt-bar:hover .gantt-end { background: rgba(var(--line), 0.14); }
+/* A grip in the chart's own background colour, which is the one colour that
+   reads against the cap in both themes — the cap is always a strong hue, and
+   the background is always its opposite. */
+.gantt-end::after {
+  content: ''; position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 1px;
+  background: var(--surface); opacity: 0.75;
+}
+.gantt-end.from::after { left: 3px; }
+.gantt-end.to::after { right: 3px; }
+.gantt-bar:hover .gantt-end, .gantt-bar.held .gantt-end {
+  background: color-mix(in oklab, var(--hue) 85%, transparent);
+}
+.gantt-bar:hover .gantt-end::after, .gantt-bar.held .gantt-end::after { opacity: 1; }
 
 /* Today, down the whole of it. */
 .gantt-now {
