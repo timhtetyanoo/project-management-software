@@ -1,36 +1,10 @@
 import type { GanttDef, Item, TreeDef } from './types.ts';
 import { childrenOf } from './tree.ts';
+import { dayOf, today } from './days.ts';
 
 /** A chart of when the work happens: a bar per activity, laid out along a
  *  calendar. Everything here is dates and arithmetic; what it looks like is
- *  the view's business.
- *
- *  Dates are plain `YYYY-MM-DD` and are handled as such — parsed and built in
- *  UTC, never through the local calendar. A bar that moved by an hour because
- *  the clocks changed would be a bar that moved for no reason. */
-
-const DAY = 86_400_000;
-
-/** A date string as a day number, or null where it says nothing. */
-export function dayOf(date: unknown): number | null {
-  if (typeof date !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
-  if (!m) return null;
-  const at = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return Number.isFinite(at) ? Math.round(at / DAY) : null;
-}
-
-/** A day number back as a date string. */
-export function dateOf(day: number): string {
-  return new Date(day * DAY).toISOString().slice(0, 10);
-}
-
-/** Today, by the clock on the wall rather than in UTC: the line down the chart
- *  should sit on the date the reader thinks it is. */
-export function today(): number {
-  const now = new Date();
-  return dayOf(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`)!;
-}
+ *  the view's business. */
 
 /** When an activity runs and how far along it is.
  *

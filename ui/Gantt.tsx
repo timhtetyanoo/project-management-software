@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item, TreeDef } from '../src/core/types.ts';
-import { barOf, dateOf, STANDING, standingOf, today, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
+import { barOf, STANDING, standingOf, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
+import { dateOf, MONTHS, partsOf, today } from '../src/core/days.ts';
 import { branchOf, childrenOf, parentOf, rootsIn, treeOrder, type TreeRow } from '../src/core/tree.ts';
 import { FoldAll } from './fold.tsx';
 import { Slider } from './slider.tsx';
@@ -27,13 +28,6 @@ const grainsAt = (px: number): { low: Grain; high: Grain } => (
     : px >= 4.5 ? { low: 'week', high: 'month' }
       : { low: 'month', high: 'year' });
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const parts = (day: number) => {
-  const d = new Date(day * 86_400_000);
-  return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: d.getUTCDay() };
-};
-
 /** One division of the calendar. */
 interface Tick { at: number; span: number; label: string; weekend: boolean }
 
@@ -41,7 +35,7 @@ function ticksFor(from: number, to: number, grain: Grain): Tick[] {
   const out: Tick[] = [];
   let at = from;
   while (at <= to) {
-    const p = parts(at);
+    const p = partsOf(at);
     if (grain === 'day') {
       out.push({ at, span: 1, label: String(p.d), weekend: p.wd === 0 || p.wd === 6 });
       at += 1;
