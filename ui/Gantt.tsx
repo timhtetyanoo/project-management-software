@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item } from '../src/core/types.ts';
-import { barOf, dateOf, today, windowOf, type Bar } from '../src/core/gantt.ts';
+import { barOf, dateOf, STANDING, standingOf, today, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
 import { treeOrder } from '../src/core/tree.ts';
 import { FoldAll } from './fold.tsx';
 import { Icon } from './icons.tsx';
@@ -57,17 +57,33 @@ function ticksFor(from: number, to: number, grain: Grain): Tick[] {
   return out;
 }
 
-/** A bar being pulled: which one, by which end, where it was, and where the
+/** A bar being pulled: which one, by what hold, where it was, and where the
  *  pointer started. Days come from the pointer's own travel, so nothing has to
- *  be measured against the page. */
-interface Pull { id: string; edge: 'move' | 'from' | 'to'; was: Bar; x0: number; px: number }
+ *  be measured against the page.
+ *
+ *  Four holds on the one bar, and between them everything a bar says: where
+ *  the work starts, where it finishes, when the whole of it happens, and how
+ *  far along it is. */
+interface Pull { id: string; edge: 'move' | 'from' | 'to' | 'progress'; was: Bar; x0: number; px: number }
 
-function pulled(p: Pull, clientX: number): { from: number; to: number } {
+/** Where a pull has got the bar to. Dates in days, progress in whole percent. */
+type Pulled = { from: number; to: number; progress: number };
+
+function pulled(p: Pull, clientX: number): Pulled {
+  const { from, to, progress } = p.was;
+  const length = Math.max(1, to - from + 1);
+  // Progress is dragged along the work itself, so travelling the length of
+  // the bar is travelling the whole hundred: the same pointer moves a short
+  // activity further than a long one, which is what it should do.
+  if (p.edge === 'progress') {
+    const by = ((clientX - p.x0) / p.px / length) * 100;
+    return { from, to, progress: Math.min(100, Math.max(0, Math.round(progress + by))) };
+  }
   const by = Math.round((clientX - p.x0) / p.px);
-  if (p.edge === 'move') return { from: p.was.from + by, to: p.was.to + by };
+  if (p.edge === 'move') return { from: from + by, to: to + by, progress };
   // An end pulled past the other stops against it: a bar always has a day in it.
-  if (p.edge === 'from') return { from: Math.min(p.was.from + by, p.was.to), to: p.was.to };
-  return { from: p.was.from, to: Math.max(p.was.to + by, p.was.from) };
+  if (p.edge === 'from') return { from: Math.min(from + by, to), to, progress };
+  return { from, to: Math.max(to + by, from), progress };
 }
 
 /** The work along a calendar: a bar per activity, in the order the breakdown
@@ -75,7 +91,7 @@ function pulled(p: Pull, clientX: number): { from: number; to: number } {
  *
  *  An activity with others under it is drawn as the summary it is and is not
  *  dragged: its dates are its parts', and the way to move it is to move them. */
-export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, setFolded, onOpen, onAdd, onMove }: {
+export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, setFolded, onOpen, onAdd, onMove, onProgress }: {
   type: ArtifactDef;
   items: Item[];
   gantt: GanttDef;
@@ -90,10 +106,11 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
   onOpen: (id: string) => void;
   onAdd: () => void;
   onMove: (id: string, from: string, to: string) => void;
+  onProgress: (id: string, percent: number) => void;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
-  const [live, setLive] = useState<{ id: string; from: number; to: number } | null>(null);
+  const [live, setLive] = useState<({ id: string } & Pulled) | null>(null);
 
   const rows = useMemo(
     () => (type.tree
@@ -155,21 +172,22 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
       if (!moved) { setLive(null); return; }
       const at = pulled(held, lastX.current);
       setLive({ id: held.id, ...at });
-      onMove(held.id, dateOf(at.from), dateOf(at.to));
+      if (held.edge === 'progress') onProgress(held.id, at.progress);
+      else onMove(held.id, dateOf(at.from), dateOf(at.to));
     },
   });
 
   const grab = (e: React.PointerEvent, item: Item, bar: Bar, edge: Pull['edge']) => {
     lastX.current = e.clientX;
     drag.start(e, { id: item.id, edge, was: bar, x0: e.clientX, px });
-    setLive({ id: item.id, from: bar.from, to: bar.to });
+    setLive({ id: item.id, from: bar.from, to: bar.to, progress: bar.progress });
   };
 
   // Hand a bar back to its activity once the activity has caught up.
   useEffect(() => {
     if (!live || drag.current()) return;
     const bar = bars.get(live.id);
-    if (!bar || (bar.from === live.from && bar.to === live.to)) setLive(null);
+    if (!bar || (bar.from === live.from && bar.to === live.to && bar.progress === live.progress)) setLive(null);
   }, [bars, live, drag]);
 
   const left = (day: number) => (day - view.from) * px;
@@ -196,6 +214,17 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
         <button className="gantt-act" onClick={() => setZoom(0)}>
           <Icon name="fit" size={14} /> Zoom to fit
         </button>
+
+        {/* What the colours mean. A bar says how it stands by its colour and
+            nothing else, so the key belongs with the chart rather than in the
+            help. */}
+        <div className="gantt-key">
+          {(Object.keys(STANDING) as Standing[]).map((s) => (
+            <span key={s} className="gantt-key-item">
+              <span className={`gantt-swatch ${s}`} /> {STANDING[s]}
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className="gantt-body">
@@ -252,13 +281,14 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
             {rows.map(({ item }) => {
               const bar = bars.get(item.id) ?? null;
               const held = live?.id === item.id ? live : null;
-              const at = bar && held ? { ...bar, from: held.from, to: held.to } : bar;
+              const at = bar && held ? { ...bar, ...held } : bar;
+              const standing = at && standingOf(at, now);
               return (
                 <div className="gantt-lane" key={item.id}>
                   {at && (
-                    <div className={`gantt-bar${at.rolled ? ' rolled' : ''}${held ? ' held' : ''}`}
+                    <div className={`gantt-bar ${standing}${at.rolled ? ' rolled' : ''}${held ? ' held' : ''}`}
                       style={{ left: left(at.from), width: Math.max(px, (at.to - at.from + 1) * px) }}
-                      title={`${dateOf(at.from)} to ${dateOf(at.to)} · ${at.progress}% done`}
+                      title={`${dateOf(at.from)} to ${dateOf(at.to)} · ${at.progress}% done · ${STANDING[standing!]}`}
                       onPointerDown={(e) => { if (!at.rolled && bar) grab(e, item, bar, 'move'); }}>
                       <span className="gantt-done" style={{ width: `${at.progress}%` }} />
                       {!at.rolled && bar && (
@@ -267,6 +297,13 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
                             onPointerDown={(e) => { e.stopPropagation(); grab(e, item, bar, 'from'); }} />
                           <span className="gantt-end to"
                             onPointerDown={(e) => { e.stopPropagation(); grab(e, item, bar, 'to'); }} />
+                          {/* Kept clear of both ends, so the hold a bar is
+                              already fully done or wholly undone still offers
+                              is the one you reached for. */}
+                          <span className="gantt-grip"
+                            style={{ left: `clamp(7px, calc(${at.progress}% - 5px), calc(100% - 17px))` }}
+                            title={`${at.progress}% done — drag to say how much`}
+                            onPointerDown={(e) => { e.stopPropagation(); grab(e, item, bar, 'progress'); }} />
                         </>
                       )}
                     </div>

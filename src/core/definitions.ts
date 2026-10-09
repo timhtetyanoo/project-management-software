@@ -156,7 +156,7 @@ export const SCHEMA: Schema = {
         finish: { type: 'date' },
         // How much of it is done, nought to a hundred. An activity with
         // others under it takes theirs, weighted by how long each one runs.
-        progress: { type: 'number', default: 0 },
+        progress: { type: 'number', default: 0, scale: { min: 0, max: 100, step: 1, unit: '%' } },
       },
       gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress' },
     },

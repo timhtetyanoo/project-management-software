@@ -406,7 +406,9 @@ export function App() {
         onOpen={(id) => goFresh({ item: id })}
         onAdd={() => type && void edit({ op: 'create', artifact: type.key })}
         onMove={(id, from, to) => void edit({ op: 'update', id,
-          patch: { attributes: { [type.gantt!.from]: from, [type.gantt!.to]: to } } }, 'move')} />,
+          patch: { attributes: { [type.gantt!.from]: from, [type.gantt!.to]: to } } }, 'move')}
+        onProgress={(id, percent) => void edit({ op: 'update', id,
+          patch: { attributes: { [type.gantt!.progress]: percent } } }, 'progress')} />,
     }] : []),
     ...(type?.plan ? [{
       key: 'plan',
@@ -695,6 +697,35 @@ function FieldLabel({ children, missing, info }: {
   );
 }
 
+/** A number that runs between two ends: a slider, with the figure beside it.
+ *
+ *  It writes when the slider is let go, not while it moves. A write is a write
+ *  to the file, and dragging from nought to a hundred would otherwise rewrite
+ *  the module a hundred times and fill the undo stack with the journey. */
+function Slider({ scale, value, onCommit }: {
+  scale: NonNullable<AttributeDef['scale']>;
+  value: number;
+  onCommit: (value: number) => void;
+}) {
+  const [at, setAt] = useState(value);
+  const live = useRef(false);
+  // What the file says, unless the slider is in hand: a value set from
+  // somewhere else — the chart, another window — shows up here as it lands.
+  useEffect(() => { if (!live.current) setAt(value); }, [value]);
+
+  const commit = (next: number) => { live.current = false; if (next !== value) onCommit(next); };
+  return (
+    <div className="slider">
+      <input type="range" min={scale.min} max={scale.max} step={scale.step ?? 1} value={at}
+        onChange={(e) => { live.current = true; setAt(Number(e.target.value)); }}
+        onPointerUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
+        onKeyUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
+        onBlur={(e) => commit(Number(e.target.value))} />
+      <span className="slider-value">{at}{scale.unit}</span>
+    </div>
+  );
+}
+
 /** A members list, one row per entry: a name, then an optional type, as a
  *  UML class writes `length : metres`. Edited in place and written when a
  *  field is left, so a half-typed name is never saved; a row left without a
@@ -959,6 +990,9 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
         ) : def.type === 'members' ? (
           <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
             onCommit={(list) => set(membersValue(list))} />
+        ) : def.scale ? (
+          <Slider key={`${item.id}:${name}`} scale={def.scale}
+            value={Number(item.attributes[name] ?? def.default ?? def.scale.min)} onCommit={set} />
         ) : (
           <input value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
         )}
@@ -1167,13 +1201,7 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             </div>
           )}
 
-          {rest.map(([name, def]) => (
-            <div className="field" key={name}>
-              <FieldLabel missing={def.required && !item.attributes[name]} info={def.description}>{name}</FieldLabel>
-              <input value={String(item.attributes[name] ?? '')}
-                onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
-            </div>
-          ))}
+          {rest.map(([name, def]) => attrField(name, def))}
 
           {members.map(([name, def]) => (
             <div className="field" key={name}>

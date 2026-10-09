@@ -593,9 +593,18 @@ along a calendar, in the order its tree reads.
 gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress' },
 ```
 
-Drag a bar to move it, pull an end to make it longer or shorter; either writes
-the two dates back on the item, so the chart and the table are the same thing
-seen two ways. **Add** makes another item without leaving the chart.
+A bar offers four holds, and between them everything a bar says. Drag its body
+to move the whole activity through time; pull either end to change where the
+work starts or finishes; and drag the mark at the edge of the fill to say how
+far along it is. Each writes straight back onto the item — the two dates, or
+the progress — so the chart and the table are the same thing seen two ways.
+**Add** makes another item without leaving the chart.
+
+Progress is dragged along the work itself rather than across the calendar, so
+the same travel of the hand moves a short activity further than a long one.
+Nothing is written until the hold is let go: a write is a write to the file,
+and a drag from nought to a hundred should leave one step in the undo stack,
+not a hundred.
 
 Zoom is how wide a day is drawn, stepped in and out along a ladder of widths,
 and the calendar divides itself to suit: days under weeks when they are wide
@@ -613,6 +622,31 @@ written on it would take that work off the chart. How far along it is, though,
 is its parts' answer — their progress weighted by how long each one runs, so a
 fortnight finished counts for more than a day. A summary is drawn flatter and is
 not dragged: the way to move it is to move its parts.
+
+## How a bar stands
+
+A bar is coloured by how the work stands against today: **done**, **in progress,
+on track**, **delayed**, or **not started**. A key sits at the end of the
+toolbar, since a colour that has to be looked up elsewhere says nothing.
+
+It is worked out, never written down. A status someone sets by hand is a second
+answer to a question the dates and the progress have already answered, and the
+two part company the moment either changes.
+
+- **Done** — progress is 100, whatever the calendar says.
+- **Not started** — nothing done, and its start is still to come. It cannot be
+  late for work that has not come round yet.
+- **Delayed** — past its finish and not done, however nearly done it is; or
+  behind by more than a day of its own work.
+- **In progress, on track** — anything else.
+
+Behind is measured in the activity's own days rather than in percentage points,
+which keeps one rule fair to a fortnight and to half a year: three weeks long
+and 30% through the first of them is where it should be, five weeks long and 5%
+in is not.
+
+A summary is coloured the same way, from the span and the progress it takes from
+its parts — so a work package reads as delayed when what is in it is.
 
 The window the chart draws is the **project's own span**, from
 `.pma/workspace.yaml`, set in **Project settings** — how long the project runs is
@@ -705,6 +739,16 @@ Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool` 
 `members` (an ordered list of names with optional types, as a UML class's
 attributes; shown on the item's page and diagram box, not as a table column).
 Deliberately small; anything richer wants to be a linked item, not an attribute.
+
+A `number` that runs between two ends says so, and is edited as a slider with
+the figure beside it rather than as a box to type in:
+
+```ts
+progress: { type: 'number', default: 0, scale: { min: 0, max: 100, step: 1, unit: '%' } },
+```
+
+It writes when the slider is let go, and what it stores is the plain number it
+always was.
 
 An attribute or a relation may carry a `description`: a sentence or two on what it
 means, shown behind an (i) beside it. Written only where the name does not say

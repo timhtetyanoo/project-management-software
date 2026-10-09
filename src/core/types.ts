@@ -50,6 +50,10 @@ export interface AttributeDef {
   /** A guide to an enum's values, opened from beside the field: its title, and
    *  what each value means with the parts it covers. */
   guide?: { title: string; intro?: string; values: Record<string, { description: string; covers?: string[]; formerly?: string }> };
+  /** A number that runs between two ends rather than being typed free: shown
+   *  as a slider with the figure beside it, and written back as the plain
+   *  number it is. Only for `number`. */
+  scale?: { min: number; max: number; step?: number; unit?: string };
   /** Whether it shows as a badge on traceability cards. On unless said. */
   onCards?: boolean;
   /** Kept in the file and read by the page, but never shown as a field or a

@@ -505,7 +505,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .map-chip:hover { border-style: solid; color: var(--ink); background: var(--surface); }
 
 /* ── a Gantt chart: the work along a calendar ───────────────────── */
-.gantt { --names: 206px; --row: 30px; --cal: 44px; }
+.gantt {
+  --names: 206px; --row: 30px; --cal: 44px;
+  /* How a bar stands, in colour. Borrowed from the tokens the rest of the app
+     already judges by, so both themes are covered by construction. */
+  --done: var(--good);
+  --on-track: var(--cool-ink);
+  --delayed: var(--bad);
+  --not-started: var(--ter);
+}
 
 /* Its own toolbar, above everything, the way the usual tools put it. */
 .gantt-tool {
@@ -521,6 +529,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .gantt-act:disabled { color: var(--faint); cursor: default; background: none; }
 .gantt-act svg { color: var(--ter); }
 .gantt-act:disabled svg { color: var(--faint); }
+
+/* The key to the colours, at the far end of the toolbar it explains. */
+.gantt-key {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-left: auto; padding-left: 10px;
+  font: 400 11.5px var(--sans); color: var(--sub);
+}
+.gantt-key-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.gantt-swatch { width: 11px; height: 11px; border-radius: 3px; background: var(--not-started); }
+.gantt-swatch.done { background: var(--done); }
+.gantt-swatch.on-track { background: var(--on-track); }
+.gantt-swatch.delayed { background: var(--delayed); }
 
 /* Two panes: the names stay, the calendar scrolls. Both number their rows the
    same way, so they line up by construction rather than by agreement. */
@@ -600,23 +620,42 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .gantt-lane { position: relative; height: var(--row); border-bottom: 1px solid rgba(var(--line), 0.05); }
 
-/* A bar: what is done filled in, the rest behind it. */
+/* A bar: coloured by how it stands against today, with what is done filled
+   in solid and the rest of it the same colour, washed out. */
 .gantt-bar {
   position: absolute; top: 6px; height: 18px; border-radius: 4px;
-  background: var(--flat-bg); border: 1px solid rgba(var(--line), 0.14);
+  --hue: var(--not-started);
+  background: color-mix(in oklab, var(--hue) 22%, transparent);
+  border: 1px solid color-mix(in oklab, var(--hue) 45%, transparent);
   cursor: grab; touch-action: none; overflow: hidden;
 }
-.gantt-bar:hover { border-color: rgba(var(--line), 0.28); }
+.gantt-bar.done { --hue: var(--done); }
+.gantt-bar.on-track { --hue: var(--on-track); }
+.gantt-bar.delayed { --hue: var(--delayed); }
+.gantt-bar.not-started { --hue: var(--not-started); }
+.gantt-bar:hover { border-color: color-mix(in oklab, var(--hue) 75%, transparent); }
 .gantt-bar.held { cursor: grabbing; box-shadow: 0 2px 8px rgba(var(--shade), 0.2); z-index: 3; }
-.gantt-done { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 0.5; }
+.gantt-done { position: absolute; inset: 0 auto 0 0; background: var(--hue); }
+
+/* The hold that says how much is done: at the edge of the fill, kept clear of
+   both ends so it is still there at nought and at a hundred. */
+.gantt-grip {
+  position: absolute; top: -2px; bottom: -2px; width: 10px; margin: 0;
+  cursor: ew-resize; touch-action: none;
+}
+.gantt-grip::after {
+  content: ''; position: absolute; top: 3px; bottom: 3px; left: 4px; width: 2px;
+  border-radius: 1px; background: var(--surface); opacity: 0;
+}
+.gantt-bar:hover .gantt-grip::after { opacity: 0.85; }
 /* A summary: squarer and heavier, with a tail at each end, the way a
    breakdown's totals are drawn. It is a reading of its parts, so it is not
    grabbed. */
 .gantt-bar.rolled {
   top: 9px; height: 12px; border-radius: 2px; cursor: default;
-  background: rgba(var(--line), 0.3); border-color: transparent;
+  background: color-mix(in oklab, var(--hue) 28%, transparent); border-color: transparent;
 }
-.gantt-bar.rolled .gantt-done { background: var(--ink); opacity: 0.35; }
+.gantt-bar.rolled .gantt-done { background: color-mix(in oklab, var(--hue) 70%, var(--ink)); }
 .gantt-end { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; touch-action: none; }
 .gantt-end.from { left: 0; }
 .gantt-end.to { right: 0; }
@@ -787,6 +826,17 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .modal-foot .modal-hint { flex: 1; margin: 0; }
 .browse-row { cursor: pointer; }
 
+
+/* A number that runs between two ends: the slider, and the figure it is at. */
+.slider { display: flex; align-items: center; gap: 12px; }
+.slider input[type="range"] {
+  flex: 1; min-width: 0; height: 20px; padding: 0; margin: 0;
+  background: none; border: none; accent-color: var(--accent); cursor: pointer;
+}
+.slider-value {
+  flex: none; min-width: 48px; text-align: right;
+  font: 400 13px var(--mono); color: var(--sub); font-variant-numeric: tabular-nums;
+}
 
 /* ── table controls ──────────────────────────────────────── */
 .anchor { position: relative; flex: none; }

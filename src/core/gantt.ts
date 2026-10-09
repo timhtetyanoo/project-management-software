@@ -106,3 +106,36 @@ export function windowOf(span: { from?: string; to?: string } | undefined, bars:
   const now = today();
   return { from: said.from ?? now - 14, to: said.to ?? now + 45 };
 }
+
+/** How an activity stands against the calendar, as of a given day.
+ *
+ *  Worked out, never written down. A status someone sets by hand is a second
+ *  answer to a question the dates and the progress have already answered, and
+ *  the two part company the moment either of them changes.
+ *
+ *  Behind means behind by more than a day of its own work: three weeks long
+ *  and 30% through the first of them is where it should be, five weeks long
+ *  and 5% in is not. Counting the slip in the activity's own days rather than
+ *  in percentage points keeps one rule fair to a fortnight and to half a year.
+ *  Past its finish and not done is late however nearly done it is, and
+ *  anything not yet begun is simply not begun — it cannot be late for work
+ *  that has not come round yet. */
+export type Standing = 'done' | 'on-track' | 'delayed' | 'not-started';
+
+export const STANDING: Record<Standing, string> = {
+  done: 'Done',
+  'on-track': 'In progress, on track',
+  delayed: 'Delayed',
+  'not-started': 'Not started',
+};
+
+export function standingOf(bar: Bar, now: number): Standing {
+  if (bar.progress >= 100) return 'done';
+  if (now > bar.to) return 'delayed';
+  if (now < bar.from) return bar.progress > 0 ? 'on-track' : 'not-started';
+  const length = Math.max(1, bar.to - bar.from + 1);
+  // Today is a day of it spent, so a bar that starts today has one day gone.
+  const spent = now - bar.from + 1;
+  const done = (bar.progress / 100) * length;
+  return done + 1 < spent ? 'delayed' : 'on-track';
+}
