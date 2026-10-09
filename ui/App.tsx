@@ -22,7 +22,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { applies, isStandalone, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { applies, isSet, isStandalone, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { canNest, treeOrder } from '../src/core/tree.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
@@ -935,7 +935,7 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
 
   /** One attribute's field, by its type. */
   const attrField = (name: string, def: AttributeDef) => {
-    if (def.hidden || !applies(def, item.kind)) return null;
+    if (def.hidden || !applies(def, item.kind, item.attributes)) return null;
     const missing = def.required && !item.attributes[name] && def.default === undefined;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (
@@ -960,6 +960,20 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             })()}
             {(def.values ?? []).map((v) => <option key={v} value={v}>{cap(v)}</option>)}
           </select>
+        ) : def.type === 'date' && def.toggle ? (
+          // On means it happened. The day is the day it was switched on, and
+          // stays there to be corrected — the question is "has it?", and
+          // "when?" is the answer's small print.
+          <div className="switchrow">
+            <button role="switch" aria-checked={!!item.attributes[name]}
+              className={`switch${item.attributes[name] ? ' on' : ''}`}
+              onClick={() => set(item.attributes[name] ? '' : new Date().toISOString().slice(0, 10))}>
+              <span className="knob" />
+            </button>
+            {item.attributes[name] ? (
+              <input type="date" value={String(item.attributes[name])} onChange={(e) => set(e.target.value)} />
+            ) : <span className="switch-off">No</span>}
+          </div>
         ) : def.type === 'date' ? (
           <input type="date" value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
         ) : def.type === 'members' ? (
@@ -1015,6 +1029,9 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
         onEditing={setWide} prose={prose} />;
     }
     const index = sections.findIndex((x) => x.title === entry);
+    if (artifactDef && index >= 0 && sections[index].when && !isSet(item.attributes[sections[index].when!.set])) {
+      return null;
+    }
     if (artifactDef && index >= 0) {
       return <SectionField key={entry} item={current} artifactDef={artifactDef} index={index} save={save}
         onOpenTradeoff={onOpenTradeoff} prose={prose} />;

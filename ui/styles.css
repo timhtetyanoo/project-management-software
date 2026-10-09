@@ -886,6 +886,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .browse-row { cursor: pointer; }
 
 
+/* A date that is really a yes-or-no: the switch, and — once it is on — the day
+   it was thrown, which stays there to be corrected. */
+.switchrow { display: flex; align-items: center; gap: 12px; }
+.switchrow input[type="date"] { flex: 1; min-width: 0; }
+.switch {
+  flex: none; width: 38px; height: 22px; padding: 2px; border-radius: 999px;
+  background: rgba(var(--line), 0.16); cursor: pointer; transition: background 0.14s ease;
+}
+.switch .knob {
+  display: block; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--surface); box-shadow: 0 1px 2px rgba(var(--shade), 0.3);
+  transition: transform 0.14s ease;
+}
+.switch.on { background: var(--accent); }
+.switch.on .knob { transform: translateX(16px); }
+.switch-off { font: 400 13px var(--sans); color: var(--ter); }
+
 /* A number that runs between two ends: the slider, and the figure it is at. */
 .slider { display: flex; align-items: center; gap: 12px; }
 .slider input[type="range"] {

@@ -168,29 +168,39 @@ export const SCHEMA: Schema = {
           derive: { product: { of: ['probability', 'impact'], bands: [4, 9, 14] } },
           description: 'Likelihood times severity, banded. Set it by hand where the matrix does not do the risk justice.',
         },
-        // The day it stopped being a risk and became something that happened.
-        // Empty is the ordinary case: a register is mostly things that have
-        // not occurred.
-        realised: { type: 'date', description: 'The day it happened, if it did.' },
+        // Whether it stopped being a risk and became something that happened.
+        // A switch, because that is the question — and the day it was thrown
+        // is kept with it, since a register wants to know when. Off is the
+        // ordinary case: a register is mostly things that have not occurred.
+        realised: { type: 'date', toggle: true, description: 'Whether it happened, and the day it did.' },
       },
+      // What is planned before, and what is written after. The two halves of
+      // the second kind only appear once there is something to write in them.
       sections: [
         {
           title: 'Mitigation',
-          description: 'How to prevent it, and how to make it less likely or less costly if prevention fails.',
+          description: 'How to prevent it, and how to make it less likely.',
           placeholder: 'how to prevent it, and how to lower the probability of occurrence',
         },
         {
+          title: 'Contingency',
+          description: 'What to do if it happens anyway: the plan held in reserve, and who carries it out.',
+          placeholder: 'what to do if it happens anyway',
+        },
+        {
           title: 'Actions taken',
-          description: 'What was done about it when it happened.',
+          when: { set: 'realised' },
+          description: 'What was actually done about it when it happened — which is rarely exactly the contingency.',
           placeholder: 'what was done once it occurred',
         },
         {
           title: 'Findings',
+          when: { set: 'realised' },
           description: 'What came of it, and what the project knows now that it did not before.',
           placeholder: 'what came of it, and what is known now',
         },
       ],
-      page: ['registered', 'expires', 'probability', 'impact', 'level', 'Description', 'Mitigation', 'realised', 'Actions taken', 'Findings'],
+      page: ['registered', 'expires', 'probability', 'impact', 'level', 'Description', 'Mitigation', 'Contingency', 'realised', 'Actions taken', 'Findings'],
     },
     activity: {
       key: 'activity',

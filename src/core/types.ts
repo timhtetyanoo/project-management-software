@@ -51,9 +51,20 @@ export interface AttributeDef {
    *  nothing is not a middling problem. `bands` holds the top of each value
    *  but the last, so four values take three numbers. */
   derive?: { mean: string[] } | { product: { of: [string, string]; bands: number[] } };
-  /** Only asked for on items of these kinds — a requirement's quality only on
-   *  quality requirements. */
-  when?: { kinds: string[] };
+  /** When it is asked for at all. `kinds` limits it to items of those kinds —
+   *  a requirement's quality only on quality requirements. `set` limits it to
+   *  items where another attribute says something: a risk's findings only
+   *  once the risk has happened. A field nobody can fill in yet is a field
+   *  in the way.
+   *
+   *  `set` is about the item's own page. A table column is about the artifact
+   *  rather than any one item, so it stays either way — otherwise a column
+   *  would come and go as rows were edited. */
+  when?: { kinds?: string[]; set?: string };
+  /** A date shown as a switch rather than a box: on means it happened, and
+   *  the day it was switched on unless another is chosen. For the dates that
+   *  are really a yes-or-no with a when attached. Only for `date`. */
+  toggle?: boolean;
   /** A guide to an enum's values, opened from beside the field: its title, and
    *  what each value means with the parts it covers. */
   guide?: { title: string; intro?: string; values: Record<string, { description: string; covers?: string[]; formerly?: string }> };
@@ -69,9 +80,21 @@ export interface AttributeDef {
   hidden?: boolean;
 }
 
-/** Whether an attribute applies to items of a kind, given its `when`. */
-export function applies(def: AttributeDef, kind: string | undefined): boolean {
-  return !def.when || (kind !== undefined && def.when.kinds.includes(kind));
+/** Whether an attribute applies, given its `when`: to items of a kind, and —
+ *  where the item's own attributes are to hand — whether what it waits on has
+ *  been said. Asked without them, only the kind is judged, which is what a
+ *  column wants. */
+export function applies(def: AttributeDef, kind: string | undefined, attributes?: Record<string, unknown>): boolean {
+  if (!def.when) return true;
+  if (def.when.kinds && !(kind !== undefined && def.when.kinds.includes(kind))) return false;
+  if (def.when.set && attributes && !isSet(attributes[def.when.set])) return false;
+  return true;
+}
+
+/** Whether an attribute says anything. Nought is something; an empty box is
+ *  not, and neither is a date nobody has set. */
+export function isSet(value: unknown): boolean {
+  return value !== undefined && value !== null && String(value).trim() !== '';
 }
 
 /** Whether items of this kind stand alone, holding no trace links. */
@@ -141,6 +164,10 @@ export function derivedValue(attributes: Record<string, unknown>, def: Attribute
  *  file stays plain markdown. */
 export interface SectionDef {
   title: string;
+  /** Only shown once another attribute says something — a risk's findings
+   *  once it has happened. The same rule as an attribute's `when.set`, and
+   *  for the same reason: a field nobody can fill in yet is in the way. */
+  when?: { set: string };
   /** Sections that are edited together under one name — a decision's story is
    *  six of them under "Description". Without one, a section stands alone. */
   part?: string;

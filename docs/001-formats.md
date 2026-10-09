@@ -758,8 +758,11 @@ names the items. **Activities** is the work breakdown and its chart.
 **Risks** is a register, which is a list of things that have not happened. Each
 carries when it was entered, when it stops being a risk, how likely it is and
 what it would cost — the two five-point scales a register is built on,
-`improbable … frequent` and `negligible … catastrophic` — and, in prose, how it
-is to be prevented.
+`improbable … frequent` and `negligible … catastrophic` — and two plans in
+prose: **Mitigation**, how to prevent it and make it less likely, and
+**Contingency**, what to do if it happens anyway. They are different questions
+and they are written at different times: the first is how the risk is kept off
+the project, the second is what is already agreed for the day it is not.
 
 Its **level** is not asked for. It is the matrix: the two scales multiplied,
 counting each from one, and the answer banded `low · medium · high · extreme` at
@@ -769,11 +772,22 @@ catastrophic but improbable is not a trivial one. A value written by hand still
 wins, for the risk that is worse than its two numbers say.
 
 A risk that happens is still the same risk, so it is not moved or copied
-anywhere: it gains a **realised** date, and two more sections — **Actions
-taken**, what was done about it, and **Findings**, what the project knows now
-that it did not before. The register is then both a list of what might go wrong
-and a record of what did, which is the only way the second one ever gets
-written.
+anywhere. **Realised** is a switch: it asks whether, and keeps the day it was
+thrown beside it, because a register wants to know when. Throwing it opens two
+more sections — **Actions taken**, what was actually done, which is rarely
+exactly the contingency, and **Findings**, what the project knows now that it
+did not before. Until then those two are not on the page at all: a field nobody
+can fill in yet is a field in the way.
+
+That is `when: { set: '…' }`, which an attribute or a section may carry: shown
+only once the attribute it names says something. It governs the item's page and
+not the table, since a column belongs to the artifact rather than to any one
+item and would otherwise come and go as rows were edited. A file written by hand
+can still say what the page would not have let it — findings on a risk that has
+not happened — and the check says so rather than hiding it.
+
+The register is then both a list of what might go wrong and a record of what
+did, which is the only way the second one ever gets written.
 
 **Deliverables** is declared and nothing more: a name, a module, a label, an
 icon, no attributes. What it holds is still to be designed, and is not assumed

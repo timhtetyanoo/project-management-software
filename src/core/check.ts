@@ -1,6 +1,6 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
 import { refsIn, resolveRef } from './refs.ts';
-import { applies, isStandalone, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
+import { applies, isSet, isStandalone, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
 import { loops } from './tree.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
@@ -47,9 +47,15 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
         }
         continue;
       }
-      if (!applies(def, item.kind)) {
+      if (!applies(def, item.kind, item.attributes)) {
         const kind = artifactDef.kinds?.find((k) => k.key === item.kind)?.name.toLowerCase() ?? item.kind;
-        out.push({ severity: 'warning', ...where, message: `A ${kind} has no "${name}".` });
+        const unless = def.when?.set;
+        out.push({
+          severity: 'warning', ...where,
+          message: unless && applies(def, item.kind)
+            ? `"${name}" is set, but "${unless}" is not.`
+            : `A ${kind} has no "${name}".`,
+        });
       }
       if (def.type === 'enum' && def.values && !def.values.includes(String(value))) {
         out.push({
@@ -69,7 +75,17 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
     }
 
     for (const [i, text] of splitSections(item.description, artifactDef).entries()) {
-      if (!artifactDef.sections?.[i]?.tradeoff) continue;
+      const section = artifactDef.sections?.[i];
+      // A section that waits on something, written before that something was
+      // said: the page is not showing it, so the file had better say so.
+      const unless = section?.when?.set;
+      if (unless && text.trim() && !isSet(item.attributes[unless])) {
+        out.push({
+          severity: 'warning', ...where,
+          message: `"${section!.title}" is written, but "${unless}" is not set.`,
+        });
+      }
+      if (!section?.tradeoff) continue;
       const { tradeoff } = readTradeoff(text);
       for (const message of tradeoff ? tradeoffProblems(tradeoff) : []) {
         out.push({ severity: 'warning', ...where, message });

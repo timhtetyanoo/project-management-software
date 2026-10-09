@@ -14,6 +14,10 @@ The chamber can only be drained outside the navigation season. A gate that is la
 
 Order the steel before the detailed drawings are finished, against the sections that are settled. Hold a fortnight of float in front of the stoppage, and review the fabricator's own programme monthly rather than at milestones.
 
+### Contingency
+
+Refit the existing gates for one more season — they will hold if they are not asked to do another winter after it — and move the stoppage to the following year. The harbourmaster is told as soon as the fabricator's monthly programme shows the slip, not when it is certain.
+
 ## Permit refused on fish-passage grounds
 
 ```yaml
@@ -30,6 +34,10 @@ The authority has asked about eel passage twice. If it becomes a condition, the 
 
 Put the eel pass in the application rather than waiting to be asked for it, and keep the sill detail parametric so a change in the pass does not restart the drawing.
 
+### Contingency
+
+Take the refusal as a scoping meeting rather than an appeal: agree the passage with the authority, redraw the sill from the parametric model, and resubmit within the month. The fabrication order is held at the steel stage until the sill is approved.
+
 ## Chamber walls worse than surveyed
 
 ```yaml
@@ -45,6 +53,10 @@ The 2026 survey was from the water. What the masonry is like behind the facing i
 ### Mitigation
 
 Price a provisional sum for repointing, and keep the survey crew on call for the week the chamber is first dry.
+
+### Contingency
+
+Release the provisional sum and let the repointing to the contractor already on site rather than tendering it — a dry chamber is a clock running. If the loss is structural rather than cosmetic, stop and get the walls designed before anything is rebuilt.
 
 ### Actions taken
 
@@ -69,3 +81,7 @@ The inspector wants evidence that the interlocks cannot be defeated, not an assu
 ### Mitigation
 
 Agree the evidence with the inspectorate before the panel is built, not after. Keep the relay logic drawn as a ladder diagram the inspector can read without taking anyone's word for it.
+
+### Contingency
+
+Take the inspector's objection in writing, change the relay logic rather than argue it, and book the re-inspection before leaving the site. The lock stays on manual operation under the harbourmaster's own procedure until it passes.
