@@ -292,6 +292,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .badge.tone-cool { background: var(--cool-bg); color: var(--cool-ink); }
 .badge.tone-firm { background: var(--firm-bg); color: var(--firm-ink); }
 .badge.tone-flat { background: var(--flat-bg); color: var(--flat-ink); }
+/* Worse than bad: the two red tokens swapped round, so it fills rather than
+   tints and both themes follow without a token of its own. */
+.badge.tone-grave { background: var(--bad-ink); color: var(--bad-bg); }
 
 .level { font: 500 12.5px var(--sans); white-space: nowrap; }
 .level.must { color: var(--dot-must); }

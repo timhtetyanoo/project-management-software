@@ -248,6 +248,17 @@ const HOWTOS: How[] = [
     note: 'A line per conversation to be had, regular or as it comes up. The plan lives at the foot of `parties.md`, so it travels with the parties it is about.',
   },
   {
+    title: 'Keep a risk register',
+    steps: [
+      'Open **Risks** and press **New Risk**. Title it as the thing that might happen, not as a worry: *gate fabrication slips past the winter stoppage*.',
+      'Set **Registered** to today, and **Expires** to the day it stops being a risk — the window closes, or the work it threatens is done. Leave Expires empty while that is not in sight.',
+      'Set **Probability** (improbable → frequent) and **Impact** (negligible → catastrophic). **Level** then says itself: the two multiplied and banded low, medium, high, extreme. Choose a value there only where the matrix does not do the risk justice.',
+      'Write **Mitigation**: how to prevent it, and how to make it less likely or less costly if prevention fails.',
+      'If it happens, set **Realised** to the day it did, then write **Actions taken** and **Findings**.',
+    ],
+    note: 'A realised risk stays where it is. It is the same risk, and the register is worth more as a record of what did go wrong beside what might than as two lists that have to be kept in step.',
+  },
+  {
     title: 'Break the work down and chart it',
     steps: [
       'Open **Activities** and press **New Activity** for each work package.',

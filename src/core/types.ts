@@ -39,11 +39,18 @@ export interface AttributeDef {
   /** One or two sentences on what the field means, shown behind an (i) beside
    *  it. Only worth writing where the name does not say enough. */
   description?: string;
-  /** Worked out from other enum attributes when none is written: `mean` takes
-   *  the average of their positions in their own value lists, rounded half
-   *  up, and picks the value at that position here. A written value
-   *  overrides it. */
-  derive?: { mean: string[] };
+  /** Worked out from other enum attributes when none is written. A written
+   *  value overrides it either way.
+   *
+   *  `mean` takes the average of their positions in their own value lists,
+   *  rounded half up, and picks the value at that position here.
+   *
+   *  `product` multiplies two of them, counting each from one, and bands the
+   *  answer: it is the risk matrix, where likelihood and severity multiply
+   *  rather than average — something that happens constantly and costs
+   *  nothing is not a middling problem. `bands` holds the top of each value
+   *  but the last, so four values take three numbers. */
+  derive?: { mean: string[] } | { product: { of: [string, string]; bands: number[] } };
   /** Only asked for on items of these kinds — a requirement's quality only on
    *  quality requirements. */
   when?: { kinds: string[] };
@@ -97,14 +104,33 @@ export function attributeValue(attributes: Record<string, unknown>, name: string
   return (def && artifactDef ? derivedValue(attributes, def, artifactDef) : undefined) ?? def?.default;
 }
 
+/** The attributes a derived one is worked out from, whichever way it is
+ *  derived. Asked by anything that wants to show the answer rather than the
+ *  workings — priority, not cost and risk. */
+export function derivedFrom(def: AttributeDef): string[] {
+  if (!def.derive) return [];
+  return 'product' in def.derive ? def.derive.product.of : def.derive.mean;
+}
+
 /** What an attribute works out to from the ones it is derived from, if it is
  *  derived and they are all set. */
 export function derivedValue(attributes: Record<string, unknown>, def: AttributeDef, artifactDef: ArtifactDef): string | undefined {
   if (!def.derive || !def.values?.length) return undefined;
-  const positions = def.derive.mean.map((source) => {
-    const values = artifactDef.attributes[source]?.values ?? [];
-    return values.indexOf(String(attributes[source] ?? ''));
-  });
+  /** Where a value sits in its own list, from nought. Below nought where it
+   *  says nothing, which is what stops a derivation half-made. */
+  const at = (source: string) =>
+    (artifactDef.attributes[source]?.values ?? []).indexOf(String(attributes[source] ?? ''));
+
+  if ('product' in def.derive) {
+    const { of, bands } = def.derive.product;
+    const [a, b] = of.map(at);
+    if (a < 0 || b < 0) return undefined;
+    const score = (a + 1) * (b + 1);
+    const band = bands.findIndex((top) => score <= top);
+    return def.values[band < 0 ? def.values.length - 1 : Math.min(band, def.values.length - 1)];
+  }
+
+  const positions = def.derive.mean.map(at);
   if (positions.length === 0 || positions.some((p) => p < 0)) return undefined;
   const mean = positions.reduce((a, b) => a + b, 0) / positions.length;
   return def.values[Math.min(def.values.length - 1, Math.floor(mean + 0.5))];

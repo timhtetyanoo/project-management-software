@@ -753,9 +753,31 @@ The project half holds four artifacts. **Parties** is built: its page is the
 register, a stakeholder map and a communication plan, three sections of one
 thing, which is why the page carries a `pageTitle` of its own — the parties, the
 map and the plan together are a stakeholder analysis, while the plural still
-names the items. **Risks**, **Activities** and **Deliverables** are declared and
-nothing more: a name, a module, a label, an icon, no attributes. What each holds
-is still to be designed, and is not assumed to follow the product half.
+names the items. **Activities** is the work breakdown and its chart.
+
+**Risks** is a register, which is a list of things that have not happened. Each
+carries when it was entered, when it stops being a risk, how likely it is and
+what it would cost — the two five-point scales a register is built on,
+`improbable … frequent` and `negligible … catastrophic` — and, in prose, how it
+is to be prevented.
+
+Its **level** is not asked for. It is the matrix: the two scales multiplied,
+counting each from one, and the answer banded `low · medium · high · extreme` at
+4, 9 and 14. Multiplied rather than averaged, because something that happens
+constantly and costs nothing is not a middling problem, and something
+catastrophic but improbable is not a trivial one. A value written by hand still
+wins, for the risk that is worse than its two numbers say.
+
+A risk that happens is still the same risk, so it is not moved or copied
+anywhere: it gains a **realised** date, and two more sections — **Actions
+taken**, what was done about it, and **Findings**, what the project knows now
+that it did not before. The register is then both a list of what might go wrong
+and a record of what did, which is the only way the second one ever gets
+written.
+
+**Deliverables** is declared and nothing more: a name, a module, a label, an
+icon, no attributes. What it holds is still to be designed, and is not assumed
+to follow the product half.
 
 No trace link joins any of them yet. The product artifacts form one chain because
 each really does come from the last, and a risk and an activity do not stand in
@@ -775,6 +797,14 @@ progress: { type: 'number', default: 0, scale: { min: 0, max: 100, step: 1, unit
 
 It writes when the slider is let go, and what it stores is the plain number it
 always was.
+
+An enum may be **derived** from other enums instead of being asked for, and is
+then shown as **Auto (what it works out to)** above the values that override it.
+`mean` averages the sources' positions in their own lists — a requirement's
+priority from its cost and its risk. `product` multiplies two of them, counting
+from one, and bands the answer: the risk matrix. Either way a written value wins,
+and the attributes it is worked out from stop showing their own badges on a
+traceability card, since the answer is already there.
 
 An attribute or a relation may carry a `description`: a sentence or two on what it
 means, shown behind an (i) beside it. Written only where the name does not say

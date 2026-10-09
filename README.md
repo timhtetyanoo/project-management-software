@@ -67,9 +67,11 @@ belongs in `src/core/`.
 **Project:** parties are built — a register, a stakeholder map and a communication
 plan — and so are activities: a work breakdown that nests to any depth, with a
 Gantt chart that drags, zooms, rolls summaries up from their parts and colours
-each bar by how it stands against today. Risks and Deliverables are declared and
-empty; what each holds is the next piece of design, and is not expected to copy
-the product half; see
+each bar by how it stands against today. Risks are a register: two five-point
+scales, a level that is the matrix of them, and — for the ones that happen — a
+date, the actions taken and the findings. Deliverables is declared and empty;
+what it holds is the next piece of design, and is not expected to copy the
+product half; see
 [`docs/003-later.md`](docs/003-later.md).
 
 Then suspect links and the baseline.

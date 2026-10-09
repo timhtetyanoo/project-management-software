@@ -11,6 +11,13 @@ const TONE: Record<string, string> = {
   primary: 'tone-cool',
   medium: 'tone-warn',
   fail: 'tone-bad', rejected: 'tone-bad', high: 'tone-bad',
+  // The register's two five-point scales, each climbing the whole range so
+  // one step is one colour, and the level above high, which earns a filled
+  // chip of its own: four bands drawn in three tones would hide the one that
+  // matters.
+  improbable: 'tone-good', remote: 'tone-cool', occasional: 'tone-warn', probable: 'tone-stale', frequent: 'tone-bad',
+  negligible: 'tone-good', marginal: 'tone-cool', serious: 'tone-warn', critical: 'tone-stale', catastrophic: 'tone-bad',
+  extreme: 'tone-grave',
 };
 
 /** Values shown as a plain coloured word rather than a filled chip — the

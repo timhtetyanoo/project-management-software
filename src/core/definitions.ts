@@ -136,7 +136,61 @@ export const SCHEMA: Schema = {
       module: 'risks.md',
       label: 'R',
       icon: 'risk',
-      attributes: {},
+      pageTitle: 'Risk register',
+      // A register is a list of things that have not happened, each with how
+      // likely it is, what it would cost, and what is being done about it —
+      // and, for the ones that do happen, what was done and what was learned.
+      attributes: {
+        registered: { type: 'date', required: true },
+        // When it stops being a risk: the window it belongs to has passed, or
+        // the thing it threatened is done. Empty while that is not in sight.
+        expires: { type: 'date', description: 'When it stops being a risk — the window it belongs to closes, or the work it threatens is finished.' },
+        // Both scales run from least to most, so a value's place in the list
+        // is its score, and the two multiply into the level below.
+        probability: {
+          type: 'enum',
+          values: ['improbable', 'remote', 'occasional', 'probable', 'frequent'],
+          description: 'How likely it is to happen at all, on the five-point scale.',
+        },
+        impact: {
+          type: 'enum',
+          values: ['negligible', 'marginal', 'serious', 'critical', 'catastrophic'],
+          description: 'What it costs if it does happen, on the five-point scale.',
+        },
+        // The matrix: the two scores multiplied, 1 to 25, banded four ways.
+        // Multiplied rather than averaged, because something that happens
+        // constantly and costs nothing is not a middling problem — and
+        // writing a value here overrides it, for the risk that is worse than
+        // its two numbers say.
+        level: {
+          type: 'enum',
+          values: ['low', 'medium', 'high', 'extreme'],
+          derive: { product: { of: ['probability', 'impact'], bands: [4, 9, 14] } },
+          description: 'Likelihood times severity, banded. Set it by hand where the matrix does not do the risk justice.',
+        },
+        // The day it stopped being a risk and became something that happened.
+        // Empty is the ordinary case: a register is mostly things that have
+        // not occurred.
+        realised: { type: 'date', description: 'The day it happened, if it did.' },
+      },
+      sections: [
+        {
+          title: 'Mitigation',
+          description: 'How to prevent it, and how to make it less likely or less costly if prevention fails.',
+          placeholder: 'how to prevent it, and how to lower the probability of occurrence',
+        },
+        {
+          title: 'Actions taken',
+          description: 'What was done about it when it happened.',
+          placeholder: 'what was done once it occurred',
+        },
+        {
+          title: 'Findings',
+          description: 'What came of it, and what the project knows now that it did not before.',
+          placeholder: 'what came of it, and what is known now',
+        },
+      ],
+      page: ['registered', 'expires', 'probability', 'impact', 'level', 'Description', 'Mitigation', 'realised', 'Actions taken', 'Findings'],
     },
     activity: {
       key: 'activity',
