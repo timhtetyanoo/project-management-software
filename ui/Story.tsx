@@ -101,7 +101,7 @@ export function SectionField({ item, artifactDef, index, save, onOpenTradeoff, p
   if (section.log) {
     return (
       <div className="field section-field">
-        <label>{section.title}</label>
+        <label>{section.title}{section.description && <Info text={section.description} />}</label>
         <LogEditor item={item} artifactDef={artifactDef} index={index} save={save} prose={prose} />
       </div>
     );
@@ -139,6 +139,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 function LogEditor({ item, artifactDef, index, save, prose }: {
   item: Item; artifactDef: ArtifactDef; index: number; save: Save; prose: Prose;
 }) {
+  const entry = artifactDef.sections![index].entry;
   const stored = readLog(splitSections(item.description, artifactDef)[index]);
   const storedJson = JSON.stringify(stored);
   const [rows, setRows] = useState<LogEntry[]>(stored);
@@ -156,14 +157,23 @@ function LogEditor({ item, artifactDef, index, save, prose }: {
         <div className="log-row" key={i}>
           <input type="date" className="log-date" value={e.date}
             onChange={(ev) => { const next = rows.map((x, n) => (n === i ? { ...x, date: ev.target.value } : x)); setRows(next); commit(next); }} />
-          {/* One line to the file, and read back with its references as
-              links: Enter finishes the entry. */}
-          <RichText value={e.text} workspace={prose.workspace} onOpenItem={prose.onOpenItem}
-            placeholder="What happened" compact autoFocus={focusLast && i === rows.length - 1}
-            onSave={(text) => {
-              const next = rows.map((x, n) => (n === i ? { ...x, text: text.replace(/\n/g, ' ') } : x));
-              setRows(next); commit(next);
-            }} />
+          {/* A series of estimates holds a date where a log holds prose: on
+              this day, that was the day expected. */}
+          {entry === 'date' ? (
+            <input type="date" className="log-date" value={e.text.trim()}
+              autoFocus={focusLast && i === rows.length - 1}
+              onChange={(ev) => {
+                const next = rows.map((x, n) => (n === i ? { ...x, text: ev.target.value } : x));
+                setRows(next); commit(next);
+              }} />
+          ) : (
+            <RichText value={e.text} workspace={prose.workspace} onOpenItem={prose.onOpenItem}
+              placeholder="What happened" compact autoFocus={focusLast && i === rows.length - 1}
+              onSave={(text) => {
+                const next = rows.map((x, n) => (n === i ? { ...x, text: text.replace(/\n/g, ' ') } : x));
+                setRows(next); commit(next);
+              }} />
+          )}
           <button className="iconbtn" title="Remove this entry"
             onClick={() => { const next = rows.filter((_, n) => n !== i); setRows(next); commit(next); }}>
             <Icon name="close" size={13} />
@@ -172,7 +182,7 @@ function LogEditor({ item, artifactDef, index, save, prose }: {
       ))}
       <button className="member-add"
         onClick={() => { setFocusLast(true); setRows((prev) => [...prev, { date: today(), text: '' }]); }}>
-        <Icon name="plus" size={13} /> Add entry
+        <Icon name="plus" size={13} /> {entry === 'date' ? 'Add forecast' : 'Add entry'}
       </button>
     </div>
   );

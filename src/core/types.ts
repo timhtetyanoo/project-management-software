@@ -181,6 +181,10 @@ export interface SectionDef {
   tradeoff?: boolean;
   /** Whether it is a log of dated entries rather than prose: see log.ts. */
   log?: boolean;
+  /** What each log entry holds. Prose unless said. `date` makes it a series
+   *  of estimates — on this day, that was the day expected — which is what a
+   *  trend is drawn from: see trend.ts. */
+  entry?: 'date';
 }
 
 /** One kind of item within an artifact — a functional requirement, a
@@ -288,6 +292,17 @@ export interface GanttDef {
   progress: string;
 }
 
+/** A milestone trend analysis drawn from the artifact's items: the day each
+ *  one was expected, as it was said on each day it was said. See trend.ts. */
+export interface TrendDef {
+  /** What this analysis is called, above it on the page. */
+  title: string;
+  /** The section holding the series. Its `entry` is `date`. */
+  section: string;
+  /** The attribute saying it has landed, and when. */
+  delivered: string;
+}
+
 export interface ArtifactDef {
   key: string;
   name: string;
@@ -316,6 +331,8 @@ export interface ArtifactDef {
   tree?: TreeDef;
   /** A chart of its items along a calendar, beside the list. */
   gantt?: GanttDef;
+  /** A trend of how its items' expected dates have moved. */
+  trend?: TrendDef;
   attributes: Record<string, AttributeDef>;
   /** Kinds of item within it, each with its own label. Without any, every
    *  item takes the artifact's own label. */

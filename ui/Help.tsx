@@ -272,6 +272,17 @@ const HOWTOS: How[] = [
     note: 'The breakdown number says where an activity sits and moves when it does; its id (`A-7`) says which activity it is and never changes. Its page shows both. An activity with others under it is a summary: its bar spans them and its own dates, its progress is theirs weighted by length, and it is not dragged — move its parts instead. The red line is today. How long the project runs is set in **Project settings**, from the card at the foot of the sidebar.',
   },
   {
+    title: 'Track what you hand over, and watch the dates move',
+    steps: [
+      'Open **Deliverables** and press **New Deliverable**. Name it as the thing handed over, not as the work: *replacement gates, installed*.',
+      'Set **From activity** where it comes out of one. Leave it empty where it does not — a report the funder asks for is a deliverable before it is anybody\'s work — and the list keeps those under **Unassigned**.',
+      'In **Forecasts**, press **Add forecast** each time you are asked when it will land: the day you are asked, and the day you then expect. The first one is the baseline. Nothing is overwritten; each telling is a line of its own.',
+      'When it lands, turn **Delivered** on.',
+      'Scroll to **Milestone trend analysis** to see every deliverable at once. Hover a line or its name to pick it out; press the name to open it.',
+    ],
+    note: 'Told along the bottom, expected up the side, both the same calendar — so the diagonal is where the two agree. A flat line is a promise being kept, one climbing at the diagonal\'s own angle is losing a week every week, and one falling is being pulled in. A line meets the diagonal on the day the thing is delivered and can never cross it: nothing is expected in the past.',
+  },
+  {
     title: 'Name the project, and say how long it runs',
     steps: [
       'Press the workspace card at the foot of the sidebar and choose **Project settings…**.',

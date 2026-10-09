@@ -232,7 +232,27 @@ export const SCHEMA: Schema = {
       module: 'deliverables.md',
       label: 'D',
       icon: 'deliverable',
-      attributes: {},
+      attributes: {
+        registered: { type: 'date', required: true },
+        // Whether it has been handed over, and the day it was. The same
+        // switch a realised risk carries: the question is yes or no, and the
+        // day is the answer's small print.
+        delivered: { type: 'date', toggle: true, description: 'Whether it has been handed over, and the day it was.' },
+      },
+      // The series the trend is drawn from. Each entry is a day and the day
+      // then expected, which is the whole of what a milestone trend needs:
+      // the first is what was promised, the last is what is believed now, and
+      // the shape between them is the news.
+      sections: [
+        {
+          title: 'Forecasts',
+          log: true,
+          entry: 'date',
+          description: 'On each day it was asked, the day it was then expected. The first is the baseline.',
+        },
+      ],
+      page: ['registered', 'produces', 'Description', 'delivered', 'Forecasts'],
+      trend: { title: 'Milestone trend analysis', section: 'Forecasts', delivered: 'delivered' },
     },
 
     // ── Product ──────────────────────────────────────────────
@@ -429,6 +449,21 @@ export const SCHEMA: Schema = {
       cardinality: 'many',
       required: true,
       // Only the requirements that matter to the architecture raise a concern.
+      covers: false,
+    },
+    // The one link in the project half, and the only optional one anywhere: a
+    // deliverable usually comes out of an activity, and sometimes comes from
+    // nowhere in the breakdown at all — a report the funder asks for is a
+    // deliverable before it is work. It covers nothing in either direction,
+    // so an activity that hands nothing over is not a gap.
+    produces: {
+      key: 'produces',
+      name: 'From activity',
+      inverse: 'Delivers',
+      from: ['deliverable'],
+      to: ['activity'],
+      cardinality: 'one',
+      required: false,
       covers: false,
     },
     source: {

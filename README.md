@@ -59,19 +59,18 @@ belongs in `src/core/`.
   number is never given out twice.
 - Trace links (a need's stakeholder) and relations (between concepts) are checked
   against the definitions; relations read from either end.
+- **Project:** Parties, as a register with a stakeholder map and a communication
+  plan. Activities, as a work breakdown that nests to any depth with a Gantt
+  chart that drags, zooms, rolls summaries up from their parts and colours each
+  bar by how it stands against today. Risks, as a register: two five-point
+  scales, a level that is the matrix of them, a mitigation and a contingency,
+  and — for the ones that happen — the actions taken and the findings.
+  Deliverables, each optionally out of an activity, keeping the series of
+  forecasts that draws a milestone trend analysis.
 - Tags and `@artifact.tag` references in prose, project-wide undo, ⌘K to jump to
   anything, light and dark, and an xlsx export.
 
 ## Not built yet
 
-**Project:** parties are built — a register, a stakeholder map and a communication
-plan — and so are activities: a work breakdown that nests to any depth, with a
-Gantt chart that drags, zooms, rolls summaries up from their parts and colours
-each bar by how it stands against today. Risks are a register: two five-point
-scales, a level that is the matrix of them, a mitigation and a contingency, and
-— for the ones that happen — the actions taken and the findings. Deliverables is declared and empty;
-what it holds is the next piece of design, and is not expected to copy the
-product half; see
-[`docs/003-later.md`](docs/003-later.md).
-
-Then suspect links and the baseline.
+Milestones of their own, dependencies between activities, suspect links and the
+baseline; see [`docs/003-later.md`](docs/003-later.md).

@@ -886,6 +886,43 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .browse-row { cursor: pointer; }
 
 
+/* ── milestone trend ─────────────────────────────────────── */
+/* Told along the bottom, expected up the side, both the same calendar: the
+   diagonal is where the two agree. Lines are given a hue each and take their
+   lightness from the theme. */
+.trend { --trend-l: 0.52; --trend-c: 0.17; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .trend { --trend-l: 0.78; --trend-c: 0.14; }
+}
+:root[data-theme="dark"] .trend { --trend-l: 0.78; --trend-c: 0.14; }
+
+.trend svg { display: block; max-width: 100%; }
+.trend-rule { stroke: rgba(var(--line), 0.08); stroke-width: 1; }
+.trend-tick { font: 400 10.5px var(--mono); fill: var(--ter); }
+.trend-diagonal { stroke: var(--bad); stroke-width: 1.6; opacity: 0.75; }
+.trend-now { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.5; }
+
+.trend-track { cursor: pointer; --c: oklch(var(--trend-l) var(--trend-c) var(--h)); }
+.trend-line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend-dot { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
+/* Landed: filled through, sitting on the diagonal. */
+.trend-dot.landed { stroke: var(--c); stroke-width: 2; fill: var(--surface); }
+.trend-track.faded { opacity: 0.22; }
+.trend-track.lit .trend-line { stroke-width: 3; }
+
+.trend-key {
+  display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 2px 2px;
+}
+.trend-key-item {
+  display: inline-flex; align-items: baseline; gap: 7px; cursor: pointer;
+  --c: oklch(var(--trend-l) var(--trend-c) var(--h));
+  font: 400 12px var(--sans); color: var(--sub); text-align: left;
+}
+.trend-key-item.faded { opacity: 0.4; }
+.trend-key-item:hover { color: var(--ink); }
+.trend-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.trend-slip { color: var(--ter); font: 400 11.5px var(--mono); }
+
 /* A date that is really a yes-or-no: the switch, and — once it is on — the day
    it was thrown, which stays there to be corrected. */
 .switchrow { display: flex; align-items: center; gap: 12px; }

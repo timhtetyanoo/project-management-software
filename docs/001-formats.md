@@ -680,6 +680,27 @@ the project's own business, not one chart's. Either end left empty is
 decided by the work itself, with a week's room either side; with no work and
 nothing said, the month around today, so an empty chart is still a calendar.
 
+## A trend
+
+An artifact whose items keep a series of estimates — a `log` section whose
+`entry` is `date` — may declare a **milestone trend analysis**: the day a thing
+was expected, told against the day it was told on.
+
+```ts
+trend: { title: 'Milestone trend analysis', section: 'Forecasts', delivered: 'delivered' },
+```
+
+Both axes are the same calendar at the same scale, which is the whole trick.
+The diagonal is then where the two agree — the day a thing would be due if it
+were due now — and the shape of a line is the news. Flat is a promise being
+kept. Climbing at the diagonal's own angle is losing a week every week. Falling
+is being pulled in. A line meets the diagonal on the day the thing lands, and
+can never cross it, because nothing is expected in the past.
+
+Each line carries how far it has moved from what was first said, which is the
+one number a trend is read for. A line is lit by hovering it or its name in the
+key; its name opens it.
+
 ## A plan
 
 An artifact may also declare a **plan**: a table kept beside its items, in the
@@ -789,13 +810,32 @@ not happened — and the check says so rather than hiding it.
 The register is then both a list of what might go wrong and a record of what
 did, which is the only way the second one ever gets written.
 
-**Deliverables** is declared and nothing more: a name, a module, a label, an
-icon, no attributes. What it holds is still to be designed, and is not assumed
-to follow the product half.
+**Deliverables** is what the project hands over. Each may say which activity it
+comes out of, and may equally say nothing: a report the funder asks for is a
+deliverable before it is anybody's work. That link is the one optional trace
+link in the schema — `required: false`, and covering nothing in either
+direction, so a deliverable that stands alone is not a gap and neither is an
+activity that hands nothing over. Where it is set the list groups under it, so
+the register reads as the breakdown does.
 
-No trace link joins any of them yet. The product artifacts form one chain because
-each really does come from the last, and a risk and an activity do not stand in
-that relation.
+A deliverable keeps a **Forecasts** section: on each day it was asked, the day
+it was then expected. That is a `log` whose `entry` is `date` rather than prose
+— the same dated list, with a date on both sides of the colon:
+
+```markdown
+### Forecasts
+
+- 2026-08-03: 2027-03-19
+- 2026-09-07: 2027-03-26
+```
+
+The first entry is the baseline. It is kept nowhere else: what was first
+promised is simply the first thing that was said, and a second field holding it
+would only drift from the series it was taken from.
+
+The product artifacts form one chain because each really does come from the
+last. A risk and an activity do not stand in that relation, so nothing joins
+them.
 
 Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool` ·
 `members` (an ordered list of names with optional types, as a UML class's

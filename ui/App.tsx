@@ -15,6 +15,7 @@ import { Diagram } from './Diagram.tsx';
 import { MapView } from './Map.tsx';
 import { PlanView } from './Plan.tsx';
 import { GanttView } from './Gantt.tsx';
+import { TrendView } from './Trend.tsx';
 import { Traceability } from './Trace.tsx';
 import { Help } from './Help.tsx';
 import { Palette } from './Palette.tsx';
@@ -413,6 +414,12 @@ export function App() {
         onProgress={(id, percent) => void edit({ op: 'update', id,
           patch: { attributes: { [type.gantt!.progress]: percent } } }, 'progress')}
         onPlace={(id, parent, after) => void edit({ op: 'place', id, parent, after })} />,
+    }] : []),
+    ...(type?.trend ? [{
+      key: 'trend',
+      title: type.trend.title,
+      body: <TrendView type={type} items={all} trend={type.trend} span={workspace.span}
+        onOpen={(id) => goFresh({ item: id })} />,
     }] : []),
     ...(type?.plan ? [{
       key: 'plan',
