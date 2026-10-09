@@ -506,7 +506,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ── a Gantt chart: the work along a calendar ───────────────────── */
 .gantt {
-  --names: 206px; --row: 30px; --cal: 44px;
+  --names: 206px; --prog: 124px; --row: 30px; --cal: 44px;
   /* How a bar stands, in colour. Borrowed from the tokens the rest of the app
      already judges by, so both themes are covered by construction. */
   --done: var(--good);
@@ -549,23 +549,29 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border: 1px solid rgba(var(--line), 0.1); border-radius: 10px; overflow: hidden;
   background: var(--surface);
 }
-.gantt-names { flex: none; width: var(--names); border-right: 1px solid rgba(var(--line), 0.1); }
+/* The left pane is a little table of its own: what the work is called, and
+   how far along it is. Both are the activity's own facts rather than the
+   calendar's, which is why they sit beside the calendar and not on it. */
+.gantt-names { flex: none; width: calc(var(--names) + var(--prog)); border-right: 1px solid rgba(var(--line), 0.1); }
 .gantt-names-head {
   display: flex; align-items: flex-end; height: var(--cal); padding: 0 12px 7px;
   border-bottom: 1px solid rgba(var(--line), 0.12);
   font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ter);
 }
+.gantt-head-name { flex: 1; min-width: 0; }
+.gantt-head-prog { flex: none; width: var(--prog); }
 .gantt-name {
-  display: flex; align-items: center; gap: 2px; width: 100%; height: var(--row);
-  padding-right: 10px;
+  display: flex; align-items: center; width: 100%; height: var(--row);
   border-bottom: 1px solid rgba(var(--line), 0.05);
 }
 .gantt-name:hover { background: var(--surface2); }
+.gantt-label { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; padding-right: 10px; }
 .gantt-title {
   flex: 1; min-width: 0; text-align: left; cursor: pointer;
   font: 400 12.5px var(--sans); color: var(--ink);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.gantt-name .slider { flex: none; width: var(--prog); padding-right: 12px; }
 
 /* The catch that folds away what is under something. A quarter turn says
    which way it is: pointing right is shut, pointing down is open. */
@@ -856,6 +862,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .slider-value {
   flex: none; min-width: 48px; text-align: right;
   font: 400 13px var(--mono); color: var(--sub); font-variant-numeric: tabular-nums;
+}
+/* In a column, where a row is 30px tall and there are a dozen of them. */
+.slider.compact { gap: 7px; }
+.slider.compact input[type="range"] { height: 14px; }
+.slider.compact .slider-value { min-width: 34px; font-size: 11.5px; }
+/* Shown rather than asked for: the figure, over a rule filled as far as it
+   has got, so a column of them still reads at a glance. */
+.slider.derived .slider-value { color: var(--ter); }
+.slider-rule {
+  position: relative; flex: 1; min-width: 0; height: 3px; border-radius: 2px;
+  background: rgba(var(--line), 0.1);
+}
+.slider-rule::after {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: var(--at);
+  border-radius: 2px; background: rgba(var(--line), 0.32);
 }
 
 /* ── table controls ──────────────────────────────────────── */

@@ -3,6 +3,7 @@ import type { ArtifactDef, GanttDef, Item } from '../src/core/types.ts';
 import { barOf, dateOf, STANDING, standingOf, today, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
 import { treeOrder } from '../src/core/tree.ts';
 import { FoldAll } from './fold.tsx';
+import { Slider } from './slider.tsx';
 import { Icon } from './icons.tsx';
 import { useDrag } from './drag.ts';
 
@@ -61,29 +62,22 @@ function ticksFor(from: number, to: number, grain: Grain): Tick[] {
  *  pointer started. Days come from the pointer's own travel, so nothing has to
  *  be measured against the page.
  *
- *  Four holds on the one bar, and between them everything a bar says: where
- *  the work starts, where it finishes, when the whole of it happens, and how
- *  far along it is. */
-interface Pull { id: string; edge: 'move' | 'from' | 'to' | 'progress'; was: Bar; x0: number; px: number }
+ *  A bar is about when the work happens, and its three holds say the whole of
+ *  that: where it starts, where it finishes, and when the lot of it is. How
+ *  far along it is belongs to the activity rather than to the calendar, and is
+ *  set in its own column beside the name. */
+interface Pull { id: string; edge: 'move' | 'from' | 'to'; was: Bar; x0: number; px: number }
 
-/** Where a pull has got the bar to. Dates in days, progress in whole percent. */
-type Pulled = { from: number; to: number; progress: number };
+/** Where a pull has got the bar to, in days. */
+type Pulled = { from: number; to: number };
 
 function pulled(p: Pull, clientX: number): Pulled {
-  const { from, to, progress } = p.was;
-  const length = Math.max(1, to - from + 1);
-  // Progress is dragged along the work itself, so travelling the length of
-  // the bar is travelling the whole hundred: the same pointer moves a short
-  // activity further than a long one, which is what it should do.
-  if (p.edge === 'progress') {
-    const by = ((clientX - p.x0) / p.px / length) * 100;
-    return { from, to, progress: Math.min(100, Math.max(0, Math.round(progress + by))) };
-  }
+  const { from, to } = p.was;
   const by = Math.round((clientX - p.x0) / p.px);
-  if (p.edge === 'move') return { from: from + by, to: to + by, progress };
+  if (p.edge === 'move') return { from: from + by, to: to + by };
   // An end pulled past the other stops against it: a bar always has a day in it.
-  if (p.edge === 'from') return { from: Math.min(from + by, to), to, progress };
-  return { from, to: Math.max(to + by, from), progress };
+  if (p.edge === 'from') return { from: Math.min(from + by, to), to };
+  return { from, to: Math.max(to + by, from) };
 }
 
 /** The work along a calendar: a bar per activity, in the order the breakdown
@@ -108,6 +102,12 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
   onMove: (id: string, from: string, to: string) => void;
   onProgress: (id: string, percent: number) => void;
 }) {
+  // The progress column reads its name and its ends from the attribute the
+  // chart was pointed at, so nothing here knows it is called progress or that
+  // it runs to a hundred.
+  const progressName = gantt.progress.charAt(0).toUpperCase() + gantt.progress.slice(1);
+  const scale = type.attributes[gantt.progress]?.scale;
+
   const scroll = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   const [live, setLive] = useState<({ id: string } & Pulled) | null>(null);
@@ -172,22 +172,21 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
       if (!moved) { setLive(null); return; }
       const at = pulled(held, lastX.current);
       setLive({ id: held.id, ...at });
-      if (held.edge === 'progress') onProgress(held.id, at.progress);
-      else onMove(held.id, dateOf(at.from), dateOf(at.to));
+      onMove(held.id, dateOf(at.from), dateOf(at.to));
     },
   });
 
   const grab = (e: React.PointerEvent, item: Item, bar: Bar, edge: Pull['edge']) => {
     lastX.current = e.clientX;
     drag.start(e, { id: item.id, edge, was: bar, x0: e.clientX, px });
-    setLive({ id: item.id, from: bar.from, to: bar.to, progress: bar.progress });
+    setLive({ id: item.id, from: bar.from, to: bar.to });
   };
 
   // Hand a bar back to its activity once the activity has caught up.
   useEffect(() => {
     if (!live || drag.current()) return;
     const bar = bars.get(live.id);
-    if (!bar || (bar.from === live.from && bar.to === live.to && bar.progress === live.progress)) setLive(null);
+    if (!bar || (bar.from === live.from && bar.to === live.to)) setLive(null);
   }, [bars, live, drag]);
 
   const left = (day: number) => (day - view.from) * px;
@@ -229,23 +228,39 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
 
       <div className="gantt-body">
         <div className="gantt-names">
-          <div className="gantt-names-head">{type.name}</div>
-          {rows.map(({ item, depth, parent }) => (
-            <div key={item.id} className="gantt-name" style={{ paddingLeft: 8 + depth * 15 }}>
-              {parent ? (
-                <button className={`fold${folded.has(item.id) ? '' : ' open'}`}
-                  title={folded.has(item.id) ? 'Show what is in this' : 'Fold away what is in this'}
-                  onClick={() => setFolded(folded.has(item.id)
-                    ? [...folded].filter((f) => f !== item.id)
-                    : [...folded, item.id])}>
-                  <Icon name="right" size={13} />
-                </button>
-              ) : <span className="fold-gap" />}
-              <button className="gantt-title" onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
-                {item.title}
-              </button>
-            </div>
-          ))}
+          <div className="gantt-names-head">
+            <span className="gantt-head-name">{type.name}</span>
+            {scale && <span className="gantt-head-prog">{progressName}</span>}
+          </div>
+          {rows.map(({ item, depth, parent }) => {
+            const bar = bars.get(item.id);
+            return (
+              <div key={item.id} className="gantt-name">
+                <span className="gantt-label" style={{ paddingLeft: 8 + depth * 15 }}>
+                  {parent ? (
+                    <button className={`fold${folded.has(item.id) ? '' : ' open'}`}
+                      title={folded.has(item.id) ? 'Show what is in this' : 'Fold away what is in this'}
+                      onClick={() => setFolded(folded.has(item.id)
+                        ? [...folded].filter((f) => f !== item.id)
+                        : [...folded, item.id])}>
+                      <Icon name="right" size={13} />
+                    </button>
+                  ) : <span className="fold-gap" />}
+                  <button className="gantt-title" onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
+                    {item.title}
+                  </button>
+                </span>
+                {/* A summary's progress is its parts' answer, so it is shown
+                    and not asked for. Everything else is set right here. */}
+                {scale && (
+                  <Slider compact scale={scale} readOnly={parent}
+                    value={parent ? (bar?.progress ?? 0) : Number(item.attributes[gantt.progress] ?? 0)}
+                    title={parent ? `${bar?.progress ?? 0}% — taken from what is in it` : undefined}
+                    onCommit={(percent) => onProgress(item.id, percent)} />
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <div className="gantt-time" ref={scroll}>
@@ -297,13 +312,6 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
                             onPointerDown={(e) => { e.stopPropagation(); grab(e, item, bar, 'from'); }} />
                           <span className="gantt-end to"
                             onPointerDown={(e) => { e.stopPropagation(); grab(e, item, bar, 'to'); }} />
-                          {/* Kept clear of both ends, so the hold a bar is
-                              already fully done or wholly undone still offers
-                              is the one you reached for. */}
-                          <span className="gantt-grip"
-                            style={{ left: `clamp(7px, calc(${at.progress}% - 5px), calc(100% - 17px))` }}
-                            title={`${at.progress}% done — drag to say how much`}
-                            onPointerDown={(e) => { e.stopPropagation(); grab(e, item, bar, 'progress'); }} />
                         </>
                       )}
                     </div>

@@ -3,6 +3,7 @@ import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link,
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { Confirm } from './confirm.tsx';
+import { Slider } from './slider.tsx';
 import { Guide } from './guide.tsx';
 import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
@@ -694,35 +695,6 @@ function FieldLabel({ children, missing, info }: {
         </span>
       )}
     </label>
-  );
-}
-
-/** A number that runs between two ends: a slider, with the figure beside it.
- *
- *  It writes when the slider is let go, not while it moves. A write is a write
- *  to the file, and dragging from nought to a hundred would otherwise rewrite
- *  the module a hundred times and fill the undo stack with the journey. */
-function Slider({ scale, value, onCommit }: {
-  scale: NonNullable<AttributeDef['scale']>;
-  value: number;
-  onCommit: (value: number) => void;
-}) {
-  const [at, setAt] = useState(value);
-  const live = useRef(false);
-  // What the file says, unless the slider is in hand: a value set from
-  // somewhere else — the chart, another window — shows up here as it lands.
-  useEffect(() => { if (!live.current) setAt(value); }, [value]);
-
-  const commit = (next: number) => { live.current = false; if (next !== value) onCommit(next); };
-  return (
-    <div className="slider">
-      <input type="range" min={scale.min} max={scale.max} step={scale.step ?? 1} value={at}
-        onChange={(e) => { live.current = true; setAt(Number(e.target.value)); }}
-        onPointerUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
-        onKeyUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
-        onBlur={(e) => commit(Number(e.target.value))} />
-      <span className="slider-value">{at}{scale.unit}</span>
-    </div>
   );
 }
 

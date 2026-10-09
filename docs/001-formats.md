@@ -593,20 +593,22 @@ along a calendar, in the order its tree reads.
 gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress' },
 ```
 
-A bar offers four holds, and between them everything a bar says. Drag its body
-to move the whole activity through time; pull either end to change where the
-work starts or finishes; and drag the mark at the edge of the fill to say how
-far along it is. The ends carry a cap and a grip at all times rather than only
-under the pointer — a hold you have to go looking for is a hold nobody finds —
-and they strengthen as the pointer comes over the bar. Each writes straight back onto the item — the two dates, or
-the progress — so the chart and the table are the same thing seen two ways.
-**Add** makes another item without leaving the chart.
+A bar is about when the work happens, and it has three holds that say the whole
+of that. Drag its body to move the activity through time; pull either end to
+change where the work starts or finishes. The ends carry a cap and a grip at
+all times rather than only under the pointer — a hold you have to go looking
+for is a hold nobody finds — and they strengthen as the pointer comes over the
+bar. Each writes the dates straight back onto the item, so the chart and the
+table are the same thing seen two ways. **Add** makes another item without
+leaving the chart.
 
-Progress is dragged along the work itself rather than across the calendar, so
-the same travel of the hand moves a short activity further than a long one.
-Nothing is written until the hold is let go: a write is a write to the file,
-and a drag from nought to a hundred should leave one step in the undo stack,
-not a hundred.
+How far along the work is belongs to the activity rather than to the calendar,
+so it is set beside the name rather than on the bar. The left pane is a little
+table of its own — what the work is called, and how far along it is — and the
+progress column is a slider per row, taking its name and its ends from the
+attribute the chart was pointed at. A summary shows the figure it takes from
+its parts and offers no slider: it has already been answered. Nothing is
+written until the slider is let go.
 
 Zoom is how wide a day is drawn, stepped in and out along a ladder of widths,
 and the calendar divides itself to suit: days under weeks when they are wide
