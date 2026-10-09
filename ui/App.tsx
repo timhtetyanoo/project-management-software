@@ -7,6 +7,7 @@ import { Slider } from './slider.tsx';
 import { Guide } from './guide.tsx';
 import { TradeoffDrawer } from './Tradeoff.tsx';
 import { SectionField, StoryPart } from './Story.tsx';
+import { introOf, joinSections, splitSections } from '../src/core/sections.ts';
 import { ScenarioField } from './Scenario.tsx';
 import { RichText } from './RichText.tsx';
 import { FolderPicker, WorkspaceMenu, WorkspaceSettings } from './WorkspaceSwitcher.tsx';
@@ -977,6 +978,31 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   /** The page as the definitions lay it out, for an artifact that says: each
    *  entry is an attribute, a trace link, a part of the description, or one
    *  section of it. */
+  /** The item's own description, the one every item has.
+   *
+   *  Where the artifact declares sections, this is only what was written above
+   *  the first of them — the sections have fields of their own further down
+   *  the page, and a box that showed the whole description would show their
+   *  text twice and overwrite it on the next keystroke. */
+  const descriptionField = () => {
+    const sectioned = (artifactDef?.sections ?? []).length > 0 && artifactDef;
+    const value = sectioned ? introOf(description, sectioned) : description;
+    return (
+      <div className="field" key="Description">
+        <label>Description</label>
+        <RichText value={value} workspace={workspace}
+          onSave={(text) => {
+            const whole = sectioned
+              ? joinSections(splitSections(description, sectioned), sectioned, text)
+              : text;
+            setDescription(whole);
+            save({ description: whole });
+          }}
+          onOpenItem={onOpenItem} />
+      </div>
+    );
+  };
+
   const pageEntry = (entry: string) => {
     const attr = artifactDef?.attributes[entry];
     if (attr) return attrField(entry, attr);
@@ -993,6 +1019,9 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
       return <SectionField key={entry} item={current} artifactDef={artifactDef} index={index} save={save}
         onOpenTradeoff={onOpenTradeoff} prose={prose} />;
     }
+    // Where no section is written in parts under that name, it is the plain
+    // description — the one thing every item has, wherever the page puts it.
+    if (entry === 'Description') return descriptionField();
     return null;
   };
 
@@ -1185,16 +1214,9 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             </div>
           ))}
 
-          {artifactDef?.scenario ? (<>
-            <ScenarioField item={current} save={save} onEditing={setWide} prose={prose} />
-          </>) : (
-            <div className="field">
-              <label>Description</label>
-              <RichText value={description} workspace={workspace}
-                onSave={(text) => { setDescription(text); save({ description: text }); }}
-                onOpenItem={onOpenItem} />
-            </div>
-          )}
+          {artifactDef?.scenario
+            ? <ScenarioField item={current} save={save} onEditing={setWide} prose={prose} />
+            : descriptionField()}
           </>)}
 
           {relations.length > 0 && (
