@@ -348,8 +348,11 @@ the next need is `N-9`, because `.pma/workspace.yaml` remembers what has been gi
 out. `N-2` stays `N-2`, so a retitle is a one-line change to a heading and
 touches no other file.
 
-Document order is left alone by the app: there is no reordering. Presentation is
-handled by sorting a column, which is a view concern and writes nothing.
+Document order is left alone by the app, except where items **nest**: there the
+sequence is part of what is being said — the work happens in an order — so a
+breakdown can be rearranged, and rearranging it writes the file. Everywhere else
+presentation is handled by sorting a column, which is a view concern and writes
+nothing.
 
 This is the Throughline limitation (brainstorm §13) resolved by separating the
 jobs its `N-001` was doing at once. The number is identity and never moves; order
@@ -568,9 +571,28 @@ item's own page shows both, side by side, so neither is a surprise.
 A breakdown is built downwards: every row carries a **+** in the id column, on
 hover, that makes one more item inside it. The new item says what it is part of
 from the moment it exists, and goes into the file after the last of what is
-already in there, so the file reads in the shape it describes. Something made at
-the top level, from **New**, stays there until its **Part of** says otherwise —
-which is the way to move one afterwards.
+already in there, so the file reads in the shape it describes.
+
+It is rearranged where it is drawn. On a chart of the same items, every row has
+a **grip** at its left edge, and carrying a row says two things at once — where
+it goes, and what it is part of — because they are one gesture: this line,
+there. A row says three things down its height, in equal thirds. The top third
+means above this row, the bottom third below it: either way the carried item
+becomes that row's sibling, at that row's depth. The middle third — the most of
+it, since it is the thing being aimed at — means inside it, last among whatever
+it already holds, and something childless becomes a parent that way.
+
+Everything under the carried row travels with it, in the order the file had it,
+and arrives one level deeper or shallower as a block: a breakdown is a shape,
+and a shape moves whole. The mark says which of the three it will be: a line
+where the row would sit, stepped in to the depth it would sit at, or the whole
+target row lit when it would go inside. Dropping below a row that holds others
+draws the line under the whole of what is in it, where the row will in fact come
+out. A drop that cannot be made — inside itself, or inside something it already
+holds — shows no mark at all, and the pointer says so.
+
+**Part of**, on the item's own page, stays for the move that is not a step:
+somewhere else entirely, by name.
 
 Anything holding others carries a catch that folds them away, and **Expand all**
 and **Collapse all** do the lot. What is folded is a way of reading rather than a
@@ -764,9 +786,9 @@ vocabulary only let them drift apart, so the definitions moved into the tool.)
 
 ## Deliberately not doing
 
-- No `order` attribute, and no reordering — sorting is a view concern. Where
-  items nest, a new one is made under the thing it is part of, so it lands in
-  the right place rather than being moved there.
+- No `order` attribute. Order is the file's own order, which only an artifact
+  whose items nest can rearrange; everywhere else sorting answers the question
+  and is a view concern.
 - No per-item filenames, so no rename detection, no aliases, no id/filename sync.
 - No recovery for edits made outside the app. The app is the interface.
 - No `rules:` yet, though the key stays reserved.

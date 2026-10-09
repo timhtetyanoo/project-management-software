@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ArtifactDef, GanttDef, Item } from '../src/core/types.ts';
+import type { ArtifactDef, GanttDef, Item, TreeDef } from '../src/core/types.ts';
 import { barOf, dateOf, STANDING, standingOf, today, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
-import { treeOrder } from '../src/core/tree.ts';
+import { branchOf, childrenOf, parentOf, rootsIn, treeOrder, type TreeRow } from '../src/core/tree.ts';
 import { FoldAll } from './fold.tsx';
 import { Slider } from './slider.tsx';
 import { Icon } from './icons.tsx';
 import { useDrag } from './drag.ts';
+
+/** How tall a row is drawn. The stylesheet says the same in --row; a drop is
+ *  worked out in arithmetic rather than by measuring each row, so the number
+ *  has to be here too. */
+const ROW = 30;
 
 /** How wide a day is drawn, in pixels, a step at a time. Zooming moves along
  *  this; fitting may land anywhere between its ends. */
@@ -80,12 +85,75 @@ function pulled(p: Pull, clientX: number): Pulled {
   return { from, to: Math.max(to + by, from) };
 }
 
+/** Where a carried row would land: which line of the reading it sits on, how
+ *  deep it would be, and the two things the file needs — what it becomes part
+ *  of, and what it follows.
+ *
+ *  `into` is the difference between slotting a row under another and putting
+ *  it beside one, which is the whole question a breakdown asks. */
+interface Landing { line: number; depth: number; parent: string; after: string; into: boolean }
+
+/** What a pointer means, given the rows on screen.
+ *
+ *  A row says three different things down its height, in equal thirds: the top
+ *  one, go above this; the bottom one, go below it; and the middle, go inside
+ *  it. Above and below are about the row they are measured against — the
+ *  carried item becomes its previous or next sibling, at its depth — and
+ *  inside puts it last among whatever the row already holds.
+ *
+ *  Where a row holds others and is open, below it is still below *it*, so the
+ *  mark is drawn under the whole of what is in it rather than under its first
+ *  line: a mark that points at one place and means another is worse than no
+ *  mark at all.
+ *
+ *  Null where there is nothing to say: off the pane sideways, over the row in
+ *  hand, or over anything inside it, since a thing cannot be put inside
+ *  itself. */
+function landingAt(
+  at: { x: number; y: number },
+  pane: { width: number; rowHeight: number },
+  rows: TreeRow[],
+  held: string,
+  items: Item[],
+  tree: TreeDef,
+): Landing | null {
+  if (rows.length === 0 || at.x < 0 || at.x > pane.width) return null;
+  const line = Math.min(rows.length - 1, Math.max(0, Math.floor(at.y / pane.rowHeight)));
+  const row = rows[line];
+  const inHand = new Set(branchOf(held, items, tree).map((i) => i.id));
+  if (inHand.has(row.item.id)) return null;
+
+  const kin = (id: string) => (id ? childrenOf(id, items, tree) : rootsIn(items, tree))
+    .filter((i) => !inHand.has(i.id));
+  const off = at.y - line * pane.rowHeight;
+  const third = pane.rowHeight / 3;
+
+  if (off <= third) {
+    const up = parentOf(row.item, tree) ?? '';
+    const beside = kin(up);
+    const where = beside.findIndex((i) => i.id === row.item.id);
+    return { line, depth: row.depth, parent: up, after: beside[where - 1]?.id ?? '', into: false };
+  }
+  if (off > third * 2) {
+    // Under the whole of what is in it, which is where it will come out.
+    const branch = new Set(branchOf(row.item.id, items, tree).map((i) => i.id));
+    let end = line;
+    while (end + 1 < rows.length && branch.has(rows[end + 1].item.id)) end += 1;
+    return {
+      line: end + 1, depth: row.depth, after: row.item.id,
+      parent: parentOf(row.item, tree) ?? '', into: false,
+    };
+  }
+  const inside = kin(row.item.id);
+  return { line, depth: row.depth + 1, parent: row.item.id, after: inside[inside.length - 1]?.id ?? '', into: true };
+}
+
 /** The work along a calendar: a bar per activity, in the order the breakdown
  *  reads, each stepped in under what it is part of.
  *
  *  An activity with others under it is drawn as the summary it is and is not
  *  dragged: its dates are its parts', and the way to move it is to move them. */
-export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, setFolded, onOpen, onAdd, onMove, onProgress }: {
+export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, setFolded, onOpen, onAdd, onMove, onProgress, onPlace }: {
   type: ArtifactDef;
   items: Item[];
   gantt: GanttDef;
@@ -101,6 +169,8 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
   onAdd: () => void;
   onMove: (id: string, from: string, to: string) => void;
   onProgress: (id: string, percent: number) => void;
+  /** Put an item under `parent` — empty for the top level — after `after`. */
+  onPlace: (id: string, parent: string, after: string) => void;
 }) {
   // The progress column reads its name and its ends from the attribute the
   // chart was pointed at, so nothing here knows it is called progress or that
@@ -115,7 +185,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
   const rows = useMemo(
     () => (type.tree
       ? treeOrder(items, type.tree, folded)
-      : items.map((item) => ({ item, depth: 0, parent: false }))),
+      : items.map((item) => ({ item, depth: 0, parent: false, number: '' }))),
     [items, type.tree, folded],
   );
   // Every item, folded or not: a summary still spans what is under it, and the
@@ -182,6 +252,38 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
     setLive({ id: item.id, from: bar.from, to: bar.to });
   };
 
+  /** Carrying a row to somewhere else in the breakdown. The names are a list
+   *  of equal rows, so where the pointer is in that list is arithmetic, not a
+   *  measurement of each row in turn. */
+  const names = useRef<HTMLDivElement>(null);
+  const [carry, setCarry] = useState<{ id: string; landing: Landing | null } | null>(null);
+  const landed = useRef<Landing | null>(null);
+
+  const readLanding = (e: { clientX: number; clientY: number }, id: string): Landing | null => {
+    const el = names.current;
+    if (!el || !type.tree || rows.length === 0) return null;
+    const box = el.getBoundingClientRect();
+    return landingAt(
+      { x: e.clientX - box.left, y: e.clientY - box.top },
+      { width: box.width, rowHeight: box.height / rows.length },
+      rows, id, items, type.tree,
+    );
+  };
+
+  const rowDrag = useDrag<{ id: string }>({
+    move: (e, held) => {
+      const landing = readLanding(e, held.id);
+      landed.current = landing;
+      setCarry({ id: held.id, landing });
+    },
+    end: (held, moved) => {
+      const landing = landed.current;
+      landed.current = null;
+      setCarry(null);
+      if (moved && landing) onPlace(held.id, landing.parent, landing.after);
+    },
+  });
+
   // Hand a bar back to its activity once the activity has caught up.
   useEffect(() => {
     if (!live || drag.current()) return;
@@ -232,11 +334,26 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
             <span className="gantt-head-name">{type.name}</span>
             {scale && <span className="gantt-head-prog">{progressName}</span>}
           </div>
+          <div className={`gantt-rows${carry && !carry.landing ? ' refusing' : ''}`} ref={names}>
+          {/* Where the row in hand would land: a line between two rows, or the
+              row it would go inside, lit up. */}
+          {carry?.landing && !carry.landing.into && (
+            <span className="gantt-landing"
+              style={{ top: carry.landing.line * ROW, left: 8 + carry.landing.depth * 15 }} />
+          )}
           {rows.map(({ item, depth, parent }) => {
             const bar = bars.get(item.id);
+            const into = carry?.landing?.into && carry.landing.parent === item.id;
             return (
-              <div key={item.id} className="gantt-name">
-                <span className="gantt-label" style={{ paddingLeft: 8 + depth * 15 }}>
+              <div key={item.id}
+                className={`gantt-name${carry?.id === item.id ? ' carried' : ''}${into ? ' taking' : ''}`}>
+                {type.tree && (
+                  <span className="gantt-grab" title={`Drag to move ${item.id}, or to put it inside another`}
+                    onPointerDown={(e) => { e.stopPropagation(); rowDrag.start(e, { id: item.id }); }}>
+                    <Icon name="grip" size={14} />
+                  </span>
+                )}
+                <span className="gantt-label" style={{ paddingLeft: 2 + depth * 15 }}>
                   {parent ? (
                     <button className={`fold${folded.has(item.id) ? '' : ' open'}`}
                       title={folded.has(item.id) ? 'Show what is in this' : 'Fold away what is in this'}
@@ -261,6 +378,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
               </div>
             );
           })}
+          </div>
         </div>
 
         <div className="gantt-time" ref={scroll}>

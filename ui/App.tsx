@@ -67,7 +67,8 @@ type EditOp =
   | { op: 'rename'; name: string }
   | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
   | { op: 'span'; from: string; to: string }
-  | { op: 'nest'; id: string; parent: string };
+  | { op: 'nest'; id: string; parent: string }
+  | { op: 'place'; id: string; parent: string; after: string };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -409,7 +410,8 @@ export function App() {
         onMove={(id, from, to) => void edit({ op: 'update', id,
           patch: { attributes: { [type.gantt!.from]: from, [type.gantt!.to]: to } } }, 'move')}
         onProgress={(id, percent) => void edit({ op: 'update', id,
-          patch: { attributes: { [type.gantt!.progress]: percent } } }, 'progress')} />,
+          patch: { attributes: { [type.gantt!.progress]: percent } } }, 'progress')}
+        onPlace={(id, parent, after) => void edit({ op: 'place', id, parent, after })} />,
     }] : []),
     ...(type?.plan ? [{
       key: 'plan',

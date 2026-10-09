@@ -88,6 +88,16 @@ export function treeOrder(items: Item[], tree: TreeDef, folded?: ReadonlySet<str
   return out;
 }
 
+/** The items at the top level: everything not inside anything, in file order.
+ *  An item whose parent is missing is one of them, the same way the reading
+ *  puts it on the top line. */
+export function rootsIn(items: Item[], tree: TreeDef): Item[] {
+  return items.filter((i) => {
+    const up = parentOf(i, tree);
+    return !up || !items.some((x) => x.id === up);
+  });
+}
+
 /** Every item that has something under it: what Collapse all folds. */
 export function parentsIn(items: Item[], tree: TreeDef): string[] {
   return items.filter((i) => childrenOf(i.id, items, tree).length > 0).map((i) => i.id);

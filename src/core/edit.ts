@@ -73,6 +73,54 @@ export function setParent(rootPath: string, id: string, parentId: string): void 
   write(root, loaded, artifactKey);
 }
 
+/** Put an item somewhere in the breakdown: under `parentId` — empty for the
+ *  top level — and directly after `afterId`, empty meaning first of its new
+ *  siblings. Where it sits and what it is part of are one question asked once,
+ *  because they are answered by one gesture: this line, there.
+ *
+ *  Everything under it travels with it, as one block, in the order the file
+ *  had them. A breakdown is a shape, and a shape moves whole.
+ *
+ *  One write, so one step back, rather than an unlinking, a linking and a
+ *  shuffle that happen to be next to each other. */
+export function placeItem(rootPath: string, id: string, parentId: string, afterId: string): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { artifactKey } = find(loaded, id);
+  const tree = loaded.schema.artifacts[artifactKey]?.tree;
+  if (!tree) throw new Error(`A ${artifactKey} keeps the order it was written in.`);
+  const entry = loaded.modules.get(artifactKey)!;
+  const items = entry.parsed.items;
+  if (parentId && !canNest(id, parentId, items, tree)) {
+    throw new Error(`"${id}" cannot be part of "${parentId}": it already holds it.`);
+  }
+
+  const moving = branchOf(id, items, tree);
+  const inHand = new Set(moving.map((i) => i.id));
+  if (afterId && inHand.has(afterId)) {
+    throw new Error(`"${id}" cannot be placed inside itself.`);
+  }
+
+  const item = moving[0];
+  item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === tree.role));
+  if (parentId) item.links.push({ role: tree.role, to: parentId, where: 'yaml' });
+
+  const rest = items.filter((i) => !inHand.has(i.id));
+  // After the whole of what it follows, not just its first line, so a block
+  // dropped below a parent lands below everything in it.
+  let at = 0;
+  if (afterId) {
+    const over = branchOf(afterId, rest, tree);
+    const last = over[over.length - 1]?.id ?? afterId;
+    at = rest.findIndex((i) => i.id === last) + 1;
+  } else if (parentId) {
+    at = rest.findIndex((i) => i.id === parentId) + 1;
+  }
+  rest.splice(at, 0, ...moving);
+  entry.parsed.items = rest;
+  write(root, loaded, artifactKey);
+}
+
 /** Put an artifact's plan as it now stands. The page sends the whole table
  *  rather than one row: a row has no identity of its own — two lines of a plan
  *  may say the same thing — so there is nothing to address a single edit to. */

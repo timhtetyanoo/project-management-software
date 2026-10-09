@@ -32,6 +32,9 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><circle cx="6.5" cy="7" r="2.6" /><circle cx="13.5" cy="13" r="2.6" /><path d="M8.6 8.9 11.4 11.1" /></svg>;
     case 'undo':
       return <svg {...p}><path d="M7 5.5 3.5 9l3.5 3.5" /><path d="M3.5 9h7.8a4.2 4.2 0 0 1 0 8.4H7" /></svg>;
+    // Two columns of dots: the mark a thing is carried by, everywhere.
+    case 'grip':
+      return <svg {...p}><circle cx="7.6" cy="5" r="1.05" fill="currentColor" stroke="none" /><circle cx="12.4" cy="5" r="1.05" fill="currentColor" stroke="none" /><circle cx="7.6" cy="10" r="1.05" fill="currentColor" stroke="none" /><circle cx="12.4" cy="10" r="1.05" fill="currentColor" stroke="none" /><circle cx="7.6" cy="15" r="1.05" fill="currentColor" stroke="none" /><circle cx="12.4" cy="15" r="1.05" fill="currentColor" stroke="none" /></svg>;
     case 'hand':
       return <svg {...p}><path d="M7 9V5.2a1.3 1.3 0 0 1 2.6 0V9m0-.6V4.6a1.3 1.3 0 0 1 2.6 0V9m0-.4V5.9a1.3 1.3 0 0 1 2.6 0V11a5.5 5.5 0 0 1-5.5 5.5A4.7 4.7 0 0 1 4.4 12L4 10.4a1.3 1.3 0 0 1 2.4-1L7 11" /></svg>;
     case 'select':
