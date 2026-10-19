@@ -60,6 +60,10 @@ export interface View {
   folded?: string[];
   /** The same, for the chart. */
   chartFolded?: string[];
+  /** Column widths set by dragging, in pixels, by column key. A way of
+   *  looking rather than anything about the items, so it stays in the browser
+   *  with the sort and the hidden columns. */
+  widths?: Record<string, number>;
   /** How wide a day is drawn on the chart, in pixels. Unset, or nought, fits
    *  the whole of it to the room there is. A way of looking, so it stays in
    *  the browser with the sort and the hidden columns. */

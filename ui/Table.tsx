@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Diagnostic, Item, ArtifactDef, Workspace } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 import { treeOrder } from '../src/core/tree.ts';
+import { useDrag } from './drag.ts';
 import { FoldAll } from './fold.tsx';
 
 /** One line of the table: the item, how deep it sits where its artifact nests,
@@ -15,6 +16,10 @@ interface Row { item: Item; depth: number; parent: boolean; number: string }
 /** The gap the stylesheet puts between columns, which a frozen column has to
  *  cover as well as its own width or the scrolled rows show through it. */
 const GAP = 14;
+
+/** No column goes narrower than this: a column you cannot see is a column you
+ *  cannot get hold of again. */
+const MIN_WIDTH = 56;
 
 
 export function TableControls({ type, kind, items, view, setView }: {
@@ -147,7 +152,42 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
   // A tag column with no tags in it only squeezes the titles.
   const tagged = workspace.items.some((i) => i.artifact === type?.key && i.kind === kind && i.tag);
   const columns = allColumns.filter((c) => !view.hidden.includes(c.key) && (c.kind !== 'tag' || tagged));
-  const grid = columns.map((c) => c.width).join(' ');
+
+  /** A column pulled wider or narrower, while the pointer still has it. The
+   *  view is written when it is let go: a width is kept in the browser, and
+   *  rewriting it on every pixel of travel would store the whole journey. */
+  const [pulling, setPulling] = useState<{ key: string; px: number } | null>(null);
+  const widthOf = (c: Column) => {
+    const px = pulling?.key === c.key ? pulling.px : view.widths?.[c.key];
+    return px === undefined ? c.width : `${px}px`;
+  };
+  const grid = columns.map(widthOf).join(' ');
+
+  const head = useRef<HTMLDivElement>(null);
+  /** Whether the last gesture was a pull, so the click it ends with does not
+   *  also sort the column. Cleared once that click has come and gone. */
+  const pulled = useRef(false);
+  const pull = useDrag<{ key: string; from: number; x0: number }>({
+    move: (e, held) => {
+      lastX.current = e.clientX;
+      pulled.current = true;
+      setPulling({ key: held.key, px: Math.max(MIN_WIDTH, Math.round(held.from + e.clientX - held.x0)) });
+    },
+    end: (held, moved) => {
+      setPulling(null);
+      setTimeout(() => { pulled.current = false; }, 0);
+      if (!moved) return;
+      const px = Math.max(MIN_WIDTH, Math.round(held.from + lastX.current - held.x0));
+      setView({ ...view, widths: { ...view.widths, [held.key]: px } });
+    },
+  });
+  const lastX = useRef(0);
+  /** Back to the width the column works out for itself. */
+  const letGo = (key: string) => {
+    const rest = { ...view.widths };
+    delete rest[key];
+    setView({ ...view, widths: rest });
+  };
 
   /** The columns that keep their place when the table is scrolled sideways,
    *  by how far from the left edge each one sits.
@@ -166,12 +206,13 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
     for (const column of columns) {
       out.set(column.key, at);
       if (column.kind === 'title') break;
-      const fixed = /^(\d+(?:\.\d+)?)px$/.exec(column.width);
+      const fixed = /^(\d+(?:\.\d+)?)px$/.exec(widthOf(column));
       if (!fixed) { out.delete(column.key); break; }
       at += Number(fixed[1]) + GAP;
     }
     return out;
-  }, [columns]);
+    // Re-read when a width changes: what holds still depends on what is fixed.
+  }, [columns, view.widths, pulling]);
 
   const byId = useMemo(() => new Map(workspace.items.map((i) => [i.id, i])), [workspace.items]);
 
@@ -237,13 +278,26 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
   return (
     <div className="table">
       <div className="table-inner">
-      <div className="headrow" style={{ gridTemplateColumns: grid }}>
+      <div className="headrow" ref={head} style={{ gridTemplateColumns: grid }}>
         {columns.map((column) => (
           <button key={column.key} style={stick(frozen.get(column.key))}
             className={`sorter${view.sort?.key === column.key ? ' on' : ''}${frozen.has(column.key) ? ' frozen' : ''}`}
-            onClick={() => sortBy(column.key)}>
+            onClick={() => { if (!pulled.current) sortBy(column.key); }}>
             {column.label}
             {view.sort?.key === column.key && <Icon name={view.sort.dir === 'asc' ? 'asc' : 'desc'} size={12} />}
+            {/* The edge between this column and the next. Dragging it is not
+                a press on the header, so the sort does not follow. */}
+            <span className="widener" title={`Drag to set the width of ${column.label}; double-click to let it choose again`}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                const cell = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+                lastX.current = e.clientX;
+                pull.start(e, { key: column.key, from: cell.width, x0: e.clientX });
+              }}
+              // The edge is not the header: neither the clicks a double-click
+              // is made of, nor the one a drag ends with, may sort it.
+              onClick={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => { e.stopPropagation(); letGo(column.key); }} />
           </button>
         ))}
       </div>

@@ -212,6 +212,15 @@ const HOWTOS: How[] = [
     ],
   },
   {
+    title: 'Set a table up the way you read it',
+    steps: [
+      'Press a column heading to sort by it: once for ascending, again for descending, a third time to put it back in the order the file holds.',
+      '**Columns** hides the ones you are not using and turns row grouping on and off. **Filter** narrows an enum column to the values you want.',
+      'Drag the edge of a heading to set that column\'s width. Double-click the edge to let it choose for itself again.',
+    ],
+    note: 'The id and the title hold their place when a wide table is scrolled sideways, so you can always tell which row you are reading. All of this is how you look at the table rather than anything about the items, so it stays in this browser and changes no file — and each kind of item remembers its own.',
+  },
+  {
     title: 'Make one more like this one',
     steps: [
       'Open an item and press the **copy** button at the top of the panel, beside Delete.',

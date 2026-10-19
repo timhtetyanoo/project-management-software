@@ -284,6 +284,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: linear-gradient(rgba(var(--line), 0.035), rgba(var(--line), 0.035)), var(--bg);
 }
 .headrow .frozen { z-index: 2; }
+
+/* The edge between one column and the next, to pull it wider or narrower.
+   Invisible until the pointer is on the header, since a table is read far
+   more often than it is adjusted. */
+.sorter { position: relative; }
+.widener {
+  position: absolute; top: 0; bottom: 0; right: -8px; width: 11px;
+  cursor: col-resize; touch-action: none; z-index: 3;
+}
+.widener::after {
+  content: ''; position: absolute; top: 2px; bottom: 2px; left: 4px; width: 2px;
+  border-radius: 1px; background: rgba(var(--line), 0.22); opacity: 0;
+}
+.headrow:hover .widener::after { opacity: 1; }
+.widener:hover::after { background: var(--accent); }
 .row .id { font: 500 12.5px var(--mono); color: var(--sub); }
 .row .name { font: 500 13.5px var(--sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .desc { font: 400 12.5px/1.4 var(--sans); color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
