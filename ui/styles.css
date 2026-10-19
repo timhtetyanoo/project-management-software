@@ -271,6 +271,19 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border-bottom: 1px solid rgba(var(--line), 0.055);
 }
 .row:hover { background: rgba(var(--line), 0.035); }
+
+/* A column that holds still while the rest scrolls under it needs a bottom of
+   its own, and has to cover the gap to its right as well as its own width —
+   otherwise the scrolled rows show through between the columns. The hover is
+   the row's tint laid over the page, which is what the row itself paints. */
+.row .frozen, .headrow .frozen {
+  z-index: 1; background: var(--bg);
+  padding-right: 14px; margin-right: -14px;
+}
+.row:hover .frozen {
+  background: linear-gradient(rgba(var(--line), 0.035), rgba(var(--line), 0.035)), var(--bg);
+}
+.headrow .frozen { z-index: 2; }
 .row .id { font: 500 12.5px var(--mono); color: var(--sub); }
 .row .name { font: 500 13.5px var(--sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .desc { font: 400 12.5px/1.4 var(--sans); color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

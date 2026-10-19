@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Diagnostic, Item, ArtifactDef, Workspace } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
@@ -11,6 +11,10 @@ import { FoldAll } from './fold.tsx';
  *  and whether it holds anything. Zero and false for everything that does not
  *  nest at all. */
 interface Row { item: Item; depth: number; parent: boolean; number: string }
+
+/** The gap the stylesheet puts between columns, which a frozen column has to
+ *  cover as well as its own width or the scrolled rows show through it. */
+const GAP = 14;
 
 
 export function TableControls({ type, kind, items, view, setView }: {
@@ -145,6 +149,30 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
   const columns = allColumns.filter((c) => !view.hidden.includes(c.key) && (c.kind !== 'tag' || tagged));
   const grid = columns.map((c) => c.width).join(' ');
 
+  /** The columns that keep their place when the table is scrolled sideways,
+   *  by how far from the left edge each one sits.
+   *
+   *  Which row am I looking at is the one question a wide table stops being
+   *  able to answer: scroll right past nine columns of a register and the
+   *  dates and badges are anybody's. So the id holds still, and the title
+   *  with it, and everything after them scrolls underneath.
+   *
+   *  Only while the widths before it are fixed. A column that stretches has
+   *  no left edge to pin anything to, so the freezing stops there — which in
+   *  practice means at the title, the last column before the flexible ones. */
+  const frozen = useMemo(() => {
+    const out = new Map<string, number>();
+    let at = 0;
+    for (const column of columns) {
+      out.set(column.key, at);
+      if (column.kind === 'title') break;
+      const fixed = /^(\d+(?:\.\d+)?)px$/.exec(column.width);
+      if (!fixed) { out.delete(column.key); break; }
+      at += Number(fixed[1]) + GAP;
+    }
+    return out;
+  }, [columns]);
+
   const byId = useMemo(() => new Map(workspace.items.map((i) => [i.id, i])), [workspace.items]);
 
   /** Rows group under the target of the artifact's first single-target trace
@@ -211,7 +239,8 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
       <div className="table-inner">
       <div className="headrow" style={{ gridTemplateColumns: grid }}>
         {columns.map((column) => (
-          <button key={column.key} className={`sorter${view.sort?.key === column.key ? ' on' : ''}`}
+          <button key={column.key} style={stick(frozen.get(column.key))}
+            className={`sorter${view.sort?.key === column.key ? ' on' : ''}${frozen.has(column.key) ? ' frozen' : ''}`}
             onClick={() => sortBy(column.key)}>
             {column.label}
             {view.sort?.key === column.key && <Icon name={view.sort.dir === 'asc' ? 'asc' : 'desc'} size={12} />}
@@ -242,6 +271,7 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
                 onClick={() => onOpen(item.id)} title={type?.tree ? item.id : undefined}>
                 {columns.map((column) => (
                   <Cell key={column.key} item={item} column={column} all={workspace.items}
+                    stick={frozen.get(column.key)}
                     // The shape is read down the left edge, in the one column
                     // that is about where a thing sits rather than what it is.
                     depth={column.kind === 'ref' ? depth : 0}
@@ -264,8 +294,15 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
   );
 }
 
-function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems }: {
+/** Where a frozen column sits, as a style. Undefined for one that scrolls. */
+function stick(left: number | undefined): CSSProperties | undefined {
+  return left === undefined ? undefined : { position: 'sticky', left };
+}
+
+function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems, stick: left }: {
   item: Item; column: Column; all: Item[]; depth?: number;
+  /** How far from the left edge it holds still, where it does. */
+  stick?: number;
   /** Making one more, inside this one. */
   addUnder?: { name: string; add: () => void };
   /** Where the item sits in a breakdown — `1.2.1` — shown in place of the id
@@ -278,11 +315,16 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems 
 }) {
   // The whole workspace, so a reference in the text reads as the title it names.
   const value = valueOf(item, column, all);
+  /** Every branch below returns the row's grid child, so each one carries the
+   *  holding-still where it has any. */
+  const cell = (className: string, style?: CSSProperties) => ({
+    className: left === undefined ? className : `${className} frozen`,
+    style: { ...style, ...stick(left) },
+  });
   if (column.kind === 'ref') {
     const label = item.id.split('-')[0];
     return (
-      <span className={`id${outline !== undefined ? ' nests' : ''}`}
-        style={depth ? { paddingLeft: depth * 15 } : undefined}>
+      <span {...cell(`id${outline !== undefined ? ' nests' : ''}`, depth ? { paddingLeft: depth * 15 } : undefined)}>
         {outline !== undefined && (fold ? (
           <button className={`fold${fold.open ? ' open' : ''}`}
             title={fold.open ? 'Fold away what is in this' : 'Show what is in this'}
@@ -307,14 +349,14 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems 
       </span>
     );
   }
-  if (column.kind === 'tag') return <span className="tag">{item.tag}</span>;
+  if (column.kind === 'tag') return <span {...cell('tag')}>{item.tag}</span>;
   // How deep it sits, stepped in rather than drawn: the shape reads off the
   // left edge the way a contents page does. A row that holds others carries
   // the catch that folds them, which is the row's own business rather than a
   // way of opening it.
-  if (column.kind === 'title') return <span className="name">{item.title}</span>;
-  if (column.kind === 'description') return <span className="desc">{value}</span>;
-  if (!value) return <span className="desc" />;
-  if (column.attr?.type === 'date') return <span className="date">{value}</span>;
-  return <span><Badge value={value} /></span>;
+  if (column.kind === 'title') return <span {...cell('name')}>{item.title}</span>;
+  if (column.kind === 'description') return <span {...cell('desc')}>{value}</span>;
+  if (!value) return <span {...cell('desc')} />;
+  if (column.attr?.type === 'date') return <span {...cell('date')}>{value}</span>;
+  return <span {...cell('')}><Badge value={value} /></span>;
 }
