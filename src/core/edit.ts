@@ -204,6 +204,31 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   for (const key of touched) write(root, loaded, key);
 }
 
+/** Set the same attributes on several items at once.
+ *
+ *  Only attributes: a title or a tag names one thing, and setting them on a
+ *  dozen items would name none of them. What this is for is the sweep — these
+ *  fifteen are all "should" — which is the one edit that is genuinely about a
+ *  set rather than about an item.
+ *
+ *  One pass over the files, so one write per module and one step back, rather
+ *  than fifteen of each. */
+export function updateItems(rootPath: string, ids: string[], attributes: Record<string, unknown>): void {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const touched = new Set<string>();
+  for (const id of ids) {
+    const { artifactKey, index } = find(loaded, id);
+    const item = loaded.modules.get(artifactKey)!.parsed.items[index];
+    item.attributes = { ...item.attributes, ...attributes };
+    // An emptied field is no field: a derived one goes back to working itself
+    // out, which is how one of these clears a value as well as setting one.
+    for (const [k, v] of Object.entries(attributes)) if (v === '' || v === null) delete item.attributes[k];
+    touched.add(artifactKey);
+  }
+  for (const key of touched) write(root, loaded, key);
+}
+
 /** Add one trace link. Appending rather than replacing the whole set, because
  *  the caller drawing a line on a canvas knows about one edge, not all of them. */
 export function addLink(rootPath: string, fromId: string, role: string, toId: string): void {

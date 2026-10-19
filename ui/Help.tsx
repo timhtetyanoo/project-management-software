@@ -221,6 +221,16 @@ const HOWTOS: How[] = [
     note: 'The id and the title hold their place when a wide table is scrolled sideways, so you can always tell which row you are reading. All of this is how you look at the table rather than anything about the items, so it stays in this browser and changes no file — and each kind of item remembers its own.',
   },
   {
+    title: 'Change a dozen items at once',
+    steps: [
+      'Hover a row and tick the box at its left edge. The box in the heading ticks every row the list is showing.',
+      'The bar above the list becomes what can be done to the ones you ticked: a **Set…** list for each of the item\'s choices.',
+      'Pick a value and every ticked item takes it. **— clear —** empties the field on all of them instead.',
+      'Press **Done**, or go somewhere else, and the ticks are forgotten.',
+    ],
+    note: 'Only the fields that are a choice from a list, because that is the edit a set of items can share — a title or a tag names one thing, and putting one on a dozen items names none of them. It is a single change to the files, so ⌘Z takes the whole sweep back in one press.',
+  },
+  {
     title: 'Make one more like this one',
     steps: [
       'Open an item and press the **copy** button at the top of the panel, beside Delete.',

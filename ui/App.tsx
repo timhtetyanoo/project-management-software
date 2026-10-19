@@ -46,7 +46,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', plan: 'plan', span: 'project dates', move: 'move',
+  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', plan: 'plan', span: 'project dates', move: 'move',
 };
 
 type EditOp =
@@ -71,7 +71,8 @@ type EditOp =
   | { op: 'span'; from: string; to: string }
   | { op: 'nest'; id: string; parent: string }
   | { op: 'place'; id: string; parent: string; after: string }
-  | { op: 'duplicate'; id: string };
+  | { op: 'duplicate'; id: string }
+  | { op: 'update-many'; ids: string[]; attributes: Record<string, unknown> };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -160,6 +161,10 @@ export function App() {
   /** The rows as the table is showing them, for stepping from one to the next.
    *  Kept in a ref: it is read by a key handler, never drawn. */
   const order = useRef<string[]>([]);
+  /** The rows ticked, for an edit that is about a set of items rather than
+   *  one — kept with the table they were ticked in, so a selection made in
+   *  one simply does not apply in another. Nothing has to clear it. */
+  const [picked, setPicked] = useState<{ table: string; ids: string[] }>({ table: '', ids: [] });
   const onOrder = useCallback((ids: string[]) => { order.current = ids; }, []);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -379,6 +384,7 @@ export function App() {
   // Each kind is its own table, so remembers its own sort and columns.
   const viewKey = `${type?.key ?? ''}${kind ? `:${kind.key}` : ''}`;
   const view = views[viewKey] ?? DEFAULT_VIEW;
+
   /** What is actually on screen. A mode remembered for another artifact, or
    *  one since taken away, falls back to the list rather than a blank page. */
   const mode = modes.some((m) => m.key === view.mode) ? view.mode : 'list';
@@ -388,6 +394,20 @@ export function App() {
     saveViews(updated);
   };
 
+  /** Which of the ticked rows are still here, and still this table's. */
+  const pickedSet = new Set(
+    picked.table === viewKey ? picked.ids.filter((id) => items.some((i) => i.id === id)) : [],
+  );
+  const pick = (ids: string[]) => setPicked({ table: viewKey, ids });
+  /** Rows are ticked, so the bar over the list offers what can be done to
+   *  them instead of what can be done to the list. */
+  const sweeping = mode === 'list' && pickedSet.size > 0;
+  const bulkBar = (
+    <BulkBar type={type} kind={kind?.key} picked={[...pickedSet]}
+      onSet={(name, value) => void edit({ op: 'update-many', ids: [...pickedSet], attributes: { [name]: value } })}
+      onClear={() => pick([])} />
+  );
+
   // The page's parts, in reading order: the items, then each analysis the
   // artifact declares of them. One part alone needs no heading over it.
   const parts: { key: string; title: string; count?: number; controls?: ReactNode; body: ReactNode }[] = [
@@ -395,7 +415,7 @@ export function App() {
       key: 'list',
       title: kind?.plural ?? type?.plural ?? 'Items',
       count: items.length,
-      controls: (
+      controls: sweeping ? bulkBar : (
         <>
           <label className="search">
             <Icon name="search" size={15} />
@@ -410,6 +430,7 @@ export function App() {
       ),
       body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
         view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} onOrder={onOrder}
+        picked={pickedSet} setPicked={pick}
         onAddUnder={(parent) => type && void edit({ op: 'create', artifact: type.key, parent })} />,
     },
     // The map and the plan read every item, not the ones a search left: the
@@ -573,12 +594,13 @@ export function App() {
           <span className="spacer" />
           {/* A page of several sections keeps each section's own controls with
               it; only the page's own belong up here. */}
-          {parts.length === 1 && (
+          {parts.length === 1 && !sweeping && (
             <label className="search">
               <Icon name="search" size={15} />
               <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
             </label>
           )}
+          {parts.length === 1 && sweeping && bulkBar}
           {modes.length > 1 && (
             <div className="switch">
               {modes.map((m) => (
@@ -589,7 +611,7 @@ export function App() {
               ))}
             </div>
           )}
-          {mode === 'list' && parts.length === 1
+          {mode === 'list' && parts.length === 1 && !sweeping
             && <TableControls type={type} kind={kind?.key} items={items} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}
           {/* A diagram makes items with the palette's own tool, so the topbar
@@ -598,7 +620,7 @@ export function App() {
             <Views artifact={type} saved={workspace.views[type.key] ?? []}
               workspace={workspace} all={all}
               filter={filter} setFilter={setFilter} edit={edit} />
-          ) : parts.length === 1 ? (
+          ) : parts.length === 1 && !sweeping ? (
             <button className="primary"
               onClick={() => type && void edit({ op: 'create', artifact: type.key, kind: kind?.key })}>
               <Icon name="plus" size={15} /> New {kind?.name ?? type?.name ?? 'item'}
@@ -726,6 +748,35 @@ function FieldLabel({ children, missing, info }: {
         </span>
       )}
     </label>
+  );
+}
+
+/** What can be done to a set of rows at once.
+ *
+ *  Enums only. A title or a tag names one thing, and setting either on a
+ *  dozen items names none of them; what a selection is for is the sweep —
+ *  these fifteen are all "should" — and that is always a value from a list.
+ *  One write, so one step back. */
+function BulkBar({ type, kind, picked, onSet, onClear }: {
+  type?: ArtifactDef; kind?: string; picked: string[];
+  onSet: (name: string, value: string) => void;
+  onClear: () => void;
+}) {
+  const enums = Object.entries(type?.attributes ?? {})
+    .filter(([, def]) => def.type === 'enum' && !def.hidden && !def.derive && applies(def, kind));
+  return (
+    <>
+      <span className="picked-count">{picked.length} selected</span>
+      {enums.map(([name, def]) => (
+        <select key={name} className="chip" value=""
+          onChange={(e) => e.target.value && onSet(name, e.target.value)}>
+          <option value="">Set {name}…</option>
+          {(def.values ?? []).map((v) => <option key={v} value={v}>{cap(v)}</option>)}
+          <option value="">— clear —</option>
+        </select>
+      ))}
+      <button className="chip" onClick={onClear}>Done</button>
+    </>
   );
 }
 

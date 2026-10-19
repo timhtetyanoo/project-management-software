@@ -270,7 +270,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 13px 14px; border-radius: 8px;
   border-bottom: 1px solid rgba(var(--line), 0.055);
 }
+.row { cursor: pointer; }
 .row:hover { background: rgba(var(--line), 0.035); }
+.row.picked { background: var(--accent-bg); }
+
+/* The tick that puts a row in a set. Out of the way until the pointer is on
+   the row or something is already chosen, since a table is read far more
+   often than it is swept. */
+.tickcell { display: flex; align-items: center; justify-content: center; }
+.tick { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--accent); opacity: 0; }
+.row:hover .tick, .row.picked .tick, .headrow:hover .tick, .tick:checked, .tick:focus-visible { opacity: 1; }
+.picked-count { font: 500 12.5px var(--sans); color: var(--ink); white-space: nowrap; }
+select.chip { padding-right: 24px; cursor: pointer; }
 
 /* A column that holds still while the rest scrolls under it needs a bottom of
    its own, and has to cover the gap to its right as well as its own width —

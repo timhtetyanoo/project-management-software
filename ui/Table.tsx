@@ -21,6 +21,11 @@ const GAP = 14;
  *  cannot get hold of again. */
 const MIN_WIDTH = 56;
 
+/** The column of ticks. Not one of the artifact's own columns — it is about
+ *  the table rather than about the items — so it is never hidden, sorted on
+ *  or dragged, and the schema knows nothing of it. */
+const TICK = '26px';
+
 
 export function TableControls({ type, kind, items, view, setView }: {
   type?: ArtifactDef; kind?: string; view: View; setView: (v: View) => void;
@@ -135,7 +140,7 @@ export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnosti
   return out;
 }
 
-export function Table({ workspace, type, kind, items, view, setView, onOpen, onAddUnder, onOrder }: {
+export function Table({ workspace, type, kind, items, view, setView, onOpen, onAddUnder, onOrder, picked, setPicked }: {
   workspace: Workspace; type?: ArtifactDef; kind?: string; items: Item[];
   /** Make a new item under this one, where the artifact nests. */
   onAddUnder?: (parent: string) => void;
@@ -146,6 +151,9 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
    *  table is the only thing that knows where they ended up — so stepping
    *  from one item to the next, which happens outside it, asks it. */
   onOrder?: (ids: string[]) => void;
+  /** The rows ticked, for the edit that is about a set rather than an item. */
+  picked: ReadonlySet<string>;
+  setPicked: (ids: string[]) => void;
 }) {
   const problems = useMemo(() => problemsByItem(workspace.diagnostics), [workspace.diagnostics]);
   const allColumns = columnsFor(type, kind);
@@ -161,7 +169,7 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
     const px = pulling?.key === c.key ? pulling.px : view.widths?.[c.key];
     return px === undefined ? c.width : `${px}px`;
   };
-  const grid = columns.map(widthOf).join(' ');
+  const grid = [TICK, ...columns.map(widthOf)].join(' ');
 
   const head = useRef<HTMLDivElement>(null);
   /** Whether the last gesture was a pull, so the click it ends with does not
@@ -279,6 +287,12 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
     <div className="table">
       <div className="table-inner">
       <div className="headrow" ref={head} style={{ gridTemplateColumns: grid }}>
+        <span className="tickcell">
+          <input type="checkbox" className="tick" aria-label="Select every row shown"
+            checked={shown.length > 0 && shown.every((r) => picked.has(r.item.id))}
+            ref={(el) => { if (el) el.indeterminate = picked.size > 0 && !shown.every((r) => picked.has(r.item.id)); }}
+            onChange={(e) => setPicked(e.target.checked ? shown.map((r) => r.item.id) : [])} />
+        </span>
         {columns.map((column) => (
           <button key={column.key} style={stick(frozen.get(column.key))}
             className={`sorter${view.sort?.key === column.key ? ' on' : ''}${frozen.has(column.key) ? ' frozen' : ''}`}
@@ -321,8 +335,17 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
             )}
 
             {group.items.map(({ item, depth, parent, number }) => (
-              <button key={item.id} className="row" style={{ gridTemplateColumns: grid }}
-                onClick={() => onOpen(item.id)} title={type?.tree ? item.id : undefined}>
+              <div key={item.id} className={`row${picked.has(item.id) ? ' picked' : ''}`}
+                style={{ gridTemplateColumns: grid }} role="button" tabIndex={0}
+                onClick={() => onOpen(item.id)} title={type?.tree ? item.id : undefined}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(item.id); } }}>
+                <span className="tickcell" onClick={(e) => e.stopPropagation()}>
+                  <input type="checkbox" className="tick" aria-label={`Select ${item.id}`}
+                    checked={picked.has(item.id)}
+                    onChange={(e) => setPicked(e.target.checked
+                      ? [...picked, item.id]
+                      : [...picked].filter((p) => p !== item.id))} />
+                </span>
                 {columns.map((column) => (
                   <Cell key={column.key} item={item} column={column} all={workspace.items}
                     stick={frozen.get(column.key)}
@@ -338,7 +361,7 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
                       : undefined}
                     problems={problems.get(item.id)} />
                 ))}
-              </button>
+              </div>
             ))}
           </div>
         ))
