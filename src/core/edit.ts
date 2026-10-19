@@ -293,6 +293,46 @@ function nextRef(items: Item[], label: string, everGiven = 0): number {
   return Math.max(here, everGiven) + 1;
 }
 
+/** A copy of an item, placed directly after it.
+ *
+ *  Everything the item says about itself comes along — its attributes, its
+ *  description, the links it holds — because a copy is made when the next one
+ *  is *almost* this one, and deleting a field is quicker than finding it.
+ *
+ *  Three things do not. Its id, which is identity and is never given out
+ *  twice. Its tag, which is a name chosen for one item and must stay unique,
+ *  so the copy starts unnamed. And whatever is nested under it: this makes
+ *  one item, not a branch, and the copy sits beside the original under the
+ *  same parent.
+ *
+ *  One write, so one step back. */
+export function duplicateItem(rootPath: string, id: string): string {
+  const root = resolve(rootPath);
+  const loaded = loadAll(root);
+  const { artifactKey, index } = find(loaded, id);
+  const entry = loaded.modules.get(artifactKey)!;
+  const from = entry.parsed.items[index];
+  const artifactDef = loaded.schema.artifacts[artifactKey];
+
+  const label = labelFor(artifactDef, from.kind);
+  const info = readWorkspaceFile(root);
+  const ref = nextRef(entry.parsed.items, label, info.numbers?.[label] ?? 0);
+  const made = `${label}-${ref}`;
+  writeWorkspaceFile(root, { ...info, numbers: { ...info.numbers, [label]: ref } });
+
+  const copy: Item = {
+    ...from,
+    id: made,
+    ref,
+    tag: '',
+    attributes: { ...from.attributes },
+    links: from.links.map((l) => ({ ...l })),
+  };
+  entry.parsed.items.splice(index + 1, 0, copy);
+  write(root, loaded, artifactKey);
+  return made;
+}
+
 export function createItem(
   rootPath: string, artifactKey: string, afterId?: string, kind?: string, parentId?: string,
 ): string {

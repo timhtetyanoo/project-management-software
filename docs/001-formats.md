@@ -306,8 +306,10 @@ id: FR-2
 tag: gate_interlock
 ```
 
-A tag is unique within its artifact — two requirements cannot share one — with
-case ignored, so `Gate_Interlock` clashes with `gate_interlock`. It holds letters,
+A tag is a name for one item, so a copy of an item starts without one — the
+rest of what it said comes along, but a second item answering to
+`gate_interlock` is a tag that names nothing. A tag is unique within its
+artifact — two requirements cannot share one — with case ignored, so `Gate_Interlock` clashes with `gate_interlock`. It holds letters,
 digits and underscores, starts with a letter or digit, and cannot look like an id
 (`FR-9`). The page
 refuses a clash beside the field, the save refuses it again, and the check

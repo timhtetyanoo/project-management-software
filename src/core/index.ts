@@ -8,7 +8,7 @@ export type { Bar, Standing } from './gantt.ts';
 export { parseModule } from './parse.ts';
 export { check } from './check.ts';
 export { serializeModule } from './serialize.ts';
-export { updateItem, createItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, placeItem, setMultiplicity, setParent, setPlan } from './edit.ts';
+export { updateItem, createItem, duplicateItem, deleteItem, restoreItem, addLink, removeLink, moveRelation, placeItem, setMultiplicity, setParent, setPlan } from './edit.ts';
 export { readConfig, writeConfig, rememberWorkspace } from './config.ts';
 export { browse, isWorkspace } from './browse.ts';
 export { readLayout, readLayouts, writeLayout, setNode, setNodes, forgetNode, layoutPath, LAYOUTS_DIR } from './layout.ts';

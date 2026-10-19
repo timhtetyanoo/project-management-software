@@ -5,7 +5,7 @@ import {
   APP_DIR, APP_NAME, WORKSPACE_FILE,
   addLink, browse, createItem, deleteItem, deleteView, forgetNode, initWorkspace, isWorkspace, loadWorkspace,
   readLayout,
-  moveRelation, placeItem, readConfig, removeLink, rememberWorkspace, renameView, renameWorkspace, restoreItem, saveView, setParent, setPlan, setSpan, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
+  duplicateItem, moveRelation, placeItem, readConfig, removeLink, rememberWorkspace, renameView, renameWorkspace, restoreItem, saveView, setParent, setPlan, setSpan, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
 } from './core/index.ts';
 import { workbookName, workbookOf } from './export.ts';
 import { API_PORT } from './ports.ts';
@@ -218,6 +218,9 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
     case 'nest': {
       setParent(workspacePath, String(body.id), String(body.parent ?? ''));
       return { id: body.id };
+    }
+    case 'duplicate': {
+      return { id: duplicateItem(workspacePath, String(body.id)) };
     }
     case 'place': {
       placeItem(workspacePath, String(body.id), String(body.parent ?? ''), String(body.after ?? ''));

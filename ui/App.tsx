@@ -46,7 +46,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place', plan: 'plan', span: 'project dates', move: 'move',
+  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', plan: 'plan', span: 'project dates', move: 'move',
 };
 
 type EditOp =
@@ -70,7 +70,8 @@ type EditOp =
   | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
   | { op: 'span'; from: string; to: string }
   | { op: 'nest'; id: string; parent: string }
-  | { op: 'place'; id: string; parent: string; after: string };
+  | { op: 'place'; id: string; parent: string; after: string }
+  | { op: 'duplicate'; id: string };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -226,6 +227,7 @@ export function App() {
       if (op.op === 'delete') setUndoable(step);
     }
     if (typeof body.version === 'number') seen.current = body.version;
+    if (op.op === 'duplicate' && body.id) setTrail([{ item: body.id }]);
     if (op.op === 'create' && body.id) {
       if (op.x === undefined) setTrail([{ item: body.id }]); else setOnCanvas([body.id]);
     }
@@ -1197,6 +1199,10 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             </span>
           )}
           <span className="spacer" />
+          <button className="iconbtn" title="Duplicate — a copy of this, without its tag"
+            onClick={() => void edit({ op: 'duplicate', id: item.id })}>
+            <Icon name="copy" size={15} />
+          </button>
           <button className="iconbtn danger" title="Delete"
             onClick={() => setConfirming(true)}><Icon name="trash" size={15} /></button>
           <button className="iconbtn" title="Close" onClick={onClose}><Icon name="close" size={15} /></button>

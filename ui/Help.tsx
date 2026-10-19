@@ -212,6 +212,14 @@ const HOWTOS: How[] = [
     ],
   },
   {
+    title: 'Make one more like this one',
+    steps: [
+      'Open an item and press the **copy** button at the top of the panel, beside Delete.',
+      'The copy goes straight after the original and opens, ready to be edited down.',
+    ],
+    note: 'Everything the item says about itself comes along — its fields, its text, the links it holds — since a copy is made when the next one is almost this one, and deleting a field is quicker than finding it. Its id is new, because an id is identity; its tag is left empty, because a tag is a name for one item and no two may share one; and anything nested under it stays where it is, since this makes one item and not a branch. ⌘Z takes it back in one step.',
+  },
+  {
     title: 'Follow the links between items',
     steps: [
       'On an item, click a row under a link — **Needs**, **Verifies**, **Source** — to open the item it names.',
