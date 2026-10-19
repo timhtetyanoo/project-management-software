@@ -156,6 +156,10 @@ export function App() {
   const goBack = () => setTrail((was) => was.slice(0, -1));
   const trailRef = useRef(trail);
   trailRef.current = trail;
+  /** The rows as the table is showing them, for stepping from one to the next.
+   *  Kept in a ref: it is read by a key handler, never drawn. */
+  const order = useRef<string[]>([]);
+  const onOrder = useCallback((ids: string[]) => { order.current = ids; }, []);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | 'settings' | null>(null);
@@ -264,6 +268,21 @@ export function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setJumping(true);
+        return;
+      }
+      // Up and down walk the list without leaving the drawer, which is how a
+      // register is read: open the first, then keep going. Only from the top
+      // of the trail — having followed a link somewhere else, the list you
+      // came from is no longer what the arrows would mean.
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !typing) {
+        const at = trailRef.current;
+        const only = at.length === 1 && 'item' in at[0] ? at[0].item : null;
+        const where = only ? order.current.indexOf(only) : -1;
+        if (where < 0) return;
+        const next = order.current[where + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (!next) return;
+        e.preventDefault();
+        setTrail([{ item: next }]);
         return;
       }
       if (e.key !== 'Escape') return;
@@ -388,7 +407,7 @@ export function App() {
         </>
       ),
       body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
-        view={view} setView={setView} onOpen={(id) => goFresh({ item: id })}
+        view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} onOrder={onOrder}
         onAddUnder={(parent) => type && void edit({ op: 'create', artifact: type.key, parent })} />,
     },
     // The map and the plan read every item, not the ones a search left: the

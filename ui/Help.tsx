@@ -217,6 +217,7 @@ const HOWTOS: How[] = [
       'On an item, click a row under a link — **Needs**, **Verifies**, **Source** — to open the item it names.',
       'A single link such as **Stakeholder** has an arrow beside it that opens it.',
       'The **Back** arrow at the top of the panel retraces your steps, as in a browser. Escape does the same.',
+      '**↑** and **↓** step to the item above or below in the list behind the panel, so a register can be read straight through without closing it. They follow whatever order the list is in — sorted, filtered, grouped, or stepped in as a breakdown — and do nothing once you have followed a link somewhere else, since the list you came from is no longer what they would mean.',
     ],
     note: 'Links are edited on the item that holds them, which is always the later one: a requirement names its needs, not the other way round.',
   },

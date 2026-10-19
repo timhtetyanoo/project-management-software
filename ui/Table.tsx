@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Diagnostic, Item, ArtifactDef, Workspace } from '../src/core/types.ts';
 import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
@@ -126,12 +126,17 @@ export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnosti
   return out;
 }
 
-export function Table({ workspace, type, kind, items, view, setView, onOpen, onAddUnder }: {
+export function Table({ workspace, type, kind, items, view, setView, onOpen, onAddUnder, onOrder }: {
   workspace: Workspace; type?: ArtifactDef; kind?: string; items: Item[];
   /** Make a new item under this one, where the artifact nests. */
   onAddUnder?: (parent: string) => void;
   view: View; setView: (v: View) => void;
   onOpen: (id: string) => void;
+  /** The rows as they now read, top to bottom, told whenever that changes.
+   *  Sorting, filtering, folding and grouping all move rows about, and the
+   *  table is the only thing that knows where they ended up — so stepping
+   *  from one item to the next, which happens outside it, asks it. */
+  onOrder?: (ids: string[]) => void;
 }) {
   const problems = useMemo(() => problemsByItem(workspace.diagnostics), [workspace.diagnostics]);
   const allColumns = columnsFor(type, kind);
@@ -189,6 +194,11 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
       .sort((a, b) =>
         (a.header?.position ?? Number.MAX_SAFE_INTEGER) - (b.header?.position ?? Number.MAX_SAFE_INTEGER));
   }, [shown, link, byId]);
+
+  /** Said on every change of order rather than on every render: the list is
+   *  compared as one string, so a table that merely redrew says nothing. */
+  const order = groups.flatMap((g) => g.items.map((r) => r.item.id)).join(' ');
+  useEffect(() => { onOrder?.(order ? order.split(' ') : []); }, [order, onOrder]);
 
   const sortBy = (key: string) => {
     if (view.sort?.key !== key) return setView({ ...view, sort: { key, dir: 'asc' } });
