@@ -96,11 +96,15 @@ export const SCHEMA: Schema = {
         // How this one is best reached. A line in the communication plan
         // starts from it, and may say otherwise.
         channel: { type: 'enum', values: ['email', 'phone', 'chat', 'video call', 'meeting', 'letter'] },
-        // Where the party sits on the map, 0 to 100 on each axis. Set by
-        // dragging it there, and shown here so it can be typed exactly or
-        // cleared to take the party off again.
-        interest: { type: 'number' },
-        power: { type: 'number' },
+        // Where the party sits on the map: how much it cares, and how much
+        // it can do about it. Each runs between its two extremes and nowhere
+        // else, so each is a slider rather than a number to be typed — 42 out
+        // of 100 is not an answer to how much somebody cares, and the ends
+        // are what the question is really asking. Set by dragging the party
+        // on the map, or the slider here; cleared to take it off the map
+        // again, which is what the field's own cross does.
+        interest: { type: 'number', scale: { min: 0, max: 100, ends: ['indifferent', 'invested'] } },
+        power: { type: 'number', scale: { min: 0, max: 100, ends: ['no say', 'decisive'] } },
         registered: { type: 'date', required: true },
       },
       // Mendelow's grid: what to do about a party follows from how much it

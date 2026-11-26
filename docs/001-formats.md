@@ -508,8 +508,12 @@ map: {
 ```
 
 Dragging an item writes those two attributes, so the map and the fields on the
-item's page are one thing seen two ways — type the numbers, or drag; clear them
-and the item comes off the map, into the strip of unplaced ones below it. An
+item's page are one thing seen two ways — drag the item, or drag the sliders on
+its page; clear them with the cross beside either one and the item comes off the
+map, into the strip of unplaced ones below it. The fields are sliders rather
+than boxes because that is the shape of the question: 42 out of 100 is not an
+answer to how much somebody cares, and the ends of the scale are what is
+really being asked. An
 attribute a map reads as an axis is not a table column: a pair of numbers says
 nothing in a row, and the map is where it is read. The
 quarter an item lands in is read from the two halves, which divide at the middle;
@@ -851,8 +855,22 @@ the figure beside it rather than as a box to type in:
 progress: { type: 'number', default: 0, scale: { min: 0, max: 100, step: 1, unit: '%' } },
 ```
 
+Where the figure says less than its extremes do, the scale names its two
+**ends** and they are written either side of the handle:
+
+```ts
+interest: { type: 'number', scale: { min: 0, max: 100, ends: ['indifferent', 'invested'] } },
+```
+
 It writes when the slider is let go, and what it stores is the plain number it
 always was.
+
+A slider has no way to sit at nothing — every position on it is a value — so a
+field that may be empty says so beside the handle rather than by where the
+handle is: the figure reads `—` until the handle is taken hold of, and a cross
+beside it puts the field back to empty. Otherwise a party nobody has placed
+would be indistinguishable from one placed at the very bottom left, and there
+would be no way to take one off the map again.
 
 An enum may be **derived** from other enums instead of being asked for, and is
 then shown as **Auto (what it works out to)** above the values that override it.

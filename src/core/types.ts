@@ -71,7 +71,14 @@ export interface AttributeDef {
   /** A number that runs between two ends rather than being typed free: shown
    *  as a slider with the figure beside it, and written back as the plain
    *  number it is. Only for `number`. */
-  scale?: { min: number; max: number; step?: number; unit?: string };
+  scale?: {
+    min: number; max: number; step?: number; unit?: string;
+    /** What the two ends mean, written beside them. For a scale whose figure
+     *  says less than its extremes do: 42 out of 100 is not an answer to how
+     *  much a party cares, while "low" and "high" either side of the handle
+     *  is. */
+    ends?: [string, string];
+  };
   /** Whether it shows as a badge on traceability cards. On unless said. */
   onCards?: boolean;
   /** Kept in the file and read by the page, but never shown as a field or a

@@ -1059,8 +1059,14 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
           <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
             onCommit={(list) => set(membersValue(list))} />
         ) : def.scale ? (
+          // Nothing set is not the bottom of the scale, so the field says so
+          // rather than sitting the handle at nought — and where the field is
+          // allowed to be empty it can be put back to empty.
           <Slider key={`${item.id}:${name}`} scale={def.scale}
-            value={Number(item.attributes[name] ?? def.default ?? def.scale.min)} onCommit={set} />
+            value={isSet(item.attributes[name] ?? def.default)
+              ? Number(item.attributes[name] ?? def.default)
+              : null}
+            onCommit={set} onClear={def.required ? undefined : () => set('')} />
         ) : (
           <input value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
         )}

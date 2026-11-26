@@ -986,9 +986,18 @@ select.chip { padding-right: 24px; cursor: pointer; }
   background: none; border: none; accent-color: var(--accent); cursor: pointer;
 }
 .slider-value {
-  flex: none; min-width: 48px; text-align: right;
+  flex: none; min-width: 40px; text-align: right;
   font: 400 13px var(--mono); color: var(--sub); font-variant-numeric: tabular-nums;
 }
+/* The two ends named, where the figure alone says less than they do. */
+.slider-end {
+  flex: none; max-width: 92px;
+  font: 400 11.5px var(--sans); color: var(--ter); white-space: nowrap;
+}
+.slider.unset input[type="range"] { opacity: 0.45; }
+.slider.unset .slider-value { color: var(--faint); }
+.slider-clear { flex: none; margin-left: -4px; }
+
 /* In a column, where a row is 30px tall and there are a dozen of them. */
 .slider.compact { gap: 7px; }
 .slider.compact input[type="range"] { height: 14px; }
