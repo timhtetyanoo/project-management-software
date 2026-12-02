@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { Backend } from './backend.ts';
 import { Icon } from './icons.tsx';
 import { APP_DIR } from '../src/core/app.ts';
 
@@ -92,9 +93,12 @@ export function WorkspaceSettings({ name, span, onRename, onSpan, onClose }: {
 
 /** Folder picker. The browser cannot hand a web page a real path, so this
  *  walks the filesystem through the local server instead of a native dialog. */
-export function FolderPicker({ mode, start, onPick, onClose }: {
+export function FolderPicker({ mode, start, backend, onPick, onClose }: {
   mode: 'open' | 'new';
   start: string;
+  /** Asked for the folders to show. Only ever reached where the host has
+   *  paths to browse at all. */
+  backend: Backend;
   onPick: (path: string, name?: string) => void;
   onClose: () => void;
 }) {
@@ -103,9 +107,10 @@ export function FolderPicker({ mode, start, onPick, onClose }: {
   const [name, setName] = useState('');
 
   const load = useCallback(async (path?: string) => {
-    const body = await (await fetch(`/api/browse?path=${encodeURIComponent(path ?? '')}`)).json();
+    const body = await backend.browse(path);
+    if (!body) { setError('This version opens a folder with the browser\'s own picker.'); return; }
     if (body.ok) { setListing(body); setError(null); } else setError(body.error);
-  }, []);
+  }, [backend]);
 
   useEffect(() => { void load(start); }, [load, start]);
 

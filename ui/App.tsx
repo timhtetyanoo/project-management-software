@@ -11,6 +11,7 @@ import { introOf, joinSections, splitSections } from '../src/core/sections.ts';
 import { ScenarioField } from './Scenario.tsx';
 import { RichText } from './RichText.tsx';
 import { FolderPicker, WorkspaceMenu, WorkspaceSettings } from './WorkspaceSwitcher.tsx';
+import { overHttp, type Backend } from './backend.ts';
 import { Diagram } from './Diagram.tsx';
 import { MapView } from './Map.tsx';
 import { PlanView } from './Plan.tsx';
@@ -133,7 +134,14 @@ function saveViews(views: Record<string, View>): void {
 /** Browsing starts one level up from the open workspace, so its siblings show. */
 const parentOf = (path: string) => path.replace(/\/[^/]+$/, '') || path;
 
-export function App() {
+export function App({ backend = overHttp, onPickFolder }: {
+  /** Where the workspace comes from: the local server, or a folder this page
+   *  was granted. Nothing below here knows which. */
+  backend?: Backend;
+  /** Where choosing another folder is the browser's own picker rather than a
+   *  path typed into ours — the static build, which has no paths. */
+  onPickFolder?: (mode: 'open' | 'new') => void;
+} = {}) {
   const [payload, setPayload] = useState<Payload | null>(null);
   /** Which half of the workspace is on screen — Product or Project. */
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
@@ -199,10 +207,10 @@ export function App() {
   /** The change count of the workspace as last loaded, for the change poll. */
   const seen = useRef(-1);
   const reload = useCallback(async () => {
-    const body = await (await fetch('/api/workspace')).json();
+    const body = await backend.workspace();
     if (typeof body.version === 'number') seen.current = body.version;
     setPayload(body);
-  }, []);
+  }, [backend]);
   useEffect(() => { void reload(); }, [reload]);
 
   // Follow the files, so an edit made in any editor reaches the UI.
@@ -211,19 +219,17 @@ export function App() {
     void (async () => {
       while (live) {
         try {
-          const { changed } = await (await fetch(`/api/changes?since=${seen.current}`)).json();
+          const { changed } = await backend.changes(seen.current);
           if (!live) return;
           if (changed) await reload();
         } catch { await new Promise((r) => setTimeout(r, 2000)); }
       }
     })();
     return () => { live = false; };
-  }, [reload]);
+  }, [reload, backend]);
 
   const edit = useCallback(async (op: EditOp, label?: string) => {
-    const body = await (await fetch('/api/edit', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(op),
-    })).json();
+    const body = await backend.edit(op);
     if (!body.workspace) { setError(body.error ?? 'Edit failed.'); return; }
     setError(null);
     if (body.undo) {
@@ -240,7 +246,7 @@ export function App() {
     if (op.op === 'open' || op.op === 'init') { setTrail([]); setTypeKey(null); setPicker(null); }
     setPayload(body);
     return body as { id?: string; removed?: unknown; box?: { x: number; y: number; w?: number; h?: number } };
-  }, []);
+  }, [backend]);
 
   /** One step back. The stack is dropped past the one being taken, since what
    *  came after it was undone with it. */
@@ -310,10 +316,13 @@ export function App() {
         <div className="fatal">
           <h2>Could not load the workspace</h2>
           <pre>{payload.error}</pre>
-          <button className="primary" onClick={() => setPicker('open')}>Open another workspace</button>
+          <button className="primary"
+            onClick={() => (onPickFolder ? onPickFolder('open') : setPicker('open'))}>
+            Open another workspace
+          </button>
         </div>
         {picker === 'open' && (
-          <FolderPicker mode="open" start={parentOf(payload.path)}
+          <FolderPicker mode="open" start={parentOf(payload.path)} backend={backend}
             onPick={(path) => void edit({ op: 'open', path })}
             onClose={() => setPicker(null)} />
         )}
@@ -710,8 +719,8 @@ export function App() {
       {picker === 'menu' && (
         <WorkspaceMenu path={payload.path}
           onSettings={() => setPicker('settings')}
-          onOpen={() => setPicker('open')}
-          onNew={() => setPicker('new')}
+          onOpen={() => (onPickFolder ? onPickFolder('open') : setPicker('open'))}
+          onNew={() => (onPickFolder ? onPickFolder('new') : setPicker('new'))}
           onClose={() => setPicker(null)} />
       )}
 
@@ -723,7 +732,7 @@ export function App() {
       )}
 
       {(picker === 'open' || picker === 'new') && (
-        <FolderPicker mode={picker} start={parentOf(payload.path)}
+        <FolderPicker mode={picker} start={parentOf(payload.path)} backend={backend}
           onPick={(path, name) =>
             void (name ? edit({ op: 'init', path, name }) : edit({ op: 'open', path }))}
           onClose={() => setPicker(null)} />
