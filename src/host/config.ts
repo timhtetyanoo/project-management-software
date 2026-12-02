@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { APP_KEY } from './app.ts';
+import { APP_KEY } from '../core/app.ts';
 
 /** App configuration, kept in the user's config directory and never inside a
  *  workspace. A workspace folder stays portable: nothing about which workspaces this

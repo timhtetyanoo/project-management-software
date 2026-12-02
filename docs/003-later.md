@@ -35,6 +35,26 @@ the item above it. It was doing that before any of this and nothing is lost, but
 module-level sections would be better collected as such, with an unknown one
 kept verbatim rather than absorbed.
 
+## Somewhere else to run
+
+The engine reads and writes through a `Files` interface — read, write, remove,
+and nothing that lists a directory — so a second implementation of three
+methods is the whole of what a different host needs. The obvious one is a page
+served as a static site, reaching a real folder through a directory handle the
+person granted it, which would make the tool a link rather than an install.
+
+What stops that being a decision today is the browsers: directory handles are
+Chromium's, Firefox and Safari both hold positions against the API, and a tool
+that only opens in Chrome is a tool you cannot hand to a colleague. The seam is
+cut; whether to use it is a question about who the tool is for, not about the
+code.
+
+Two things such a host would have to answer for itself, since neither is the
+engine's: where the folder came from (a picker, and the handle kept somewhere
+across visits) and how it notices an edit made outside it. `server.ts` watches
+the filesystem for the second; a page would poll, or use a change-observing API
+if one ever settles.
+
 ## Known costs
 
 ### The workbook dependency

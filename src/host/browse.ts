@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { workspaceFileOf } from './workspacefile.ts';
+import { LEGACY_FILE, WORKSPACE_FILE } from '../core/workspacefile.ts';
 
 export interface DirEntry {
   name: string;
@@ -17,8 +17,12 @@ export interface Listing {
   entries: DirEntry[];
 }
 
+/** Whether a folder is a workspace: whether it holds the file that says so,
+ *  under either of the two names that file has had. Asked of folders the
+ *  engine has never been pointed at, so it looks rather than going through the
+ *  engine's own file layer. */
 export function isWorkspace(path: string): boolean {
-  return workspaceFileOf(path) !== null;
+  return [WORKSPACE_FILE, LEGACY_FILE].some((name) => existsSync(join(path, name)));
 }
 
 /** List the directories under `path`, marking which are already workspaces.

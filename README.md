@@ -35,7 +35,8 @@ edits made in any editor show up without a refresh.
 
 | Path | What |
 |------|------|
-| `src/core/` | The engine. The tool's definitions, and loading, checking and writing a workspace against them. |
+| `src/core/` | The engine. The tool's definitions, and loading, checking and writing a workspace against them. Touches no filesystem: it reads and writes through the `Files` interface it declares. |
+| `src/host/` | What the engine needs from this machine: `Files` on `node:fs`, browsing for a folder, and which folders have been opened. |
 | `src/server.ts` | Local HTTP API + change long-poll. |
 | `src/cli.ts` | `pma check <path>`, `pma export <path> [file]`. |
 | `src/export.ts` | The workspace as an xlsx workbook, for people who will not open the tool. |
@@ -46,6 +47,12 @@ edits made in any editor show up without a refresh.
 **The rule:** nothing in `server.ts`, `cli.ts` or `ui/` may name an artifact or know
 a rule about one. The screens read the definitions; if something needs a rule, it
 belongs in `src/core/`.
+
+**And its other half:** nothing in `src/core/` may import a node builtin. The
+engine says what it needs of a disk — read a file, write a file, take a file
+away — and is handed something that can do it. That is what keeps it an engine
+rather than a program, and it is what would let the same code run somewhere with
+no `node:fs` to import.
 
 ## What works
 

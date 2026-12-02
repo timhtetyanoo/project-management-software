@@ -1,18 +1,17 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parse as parseYaml, stringify } from 'yaml';
 import { APP_DIR } from './app.ts';
+import type { Files } from './files.ts';
 
 /** What a workspace says about itself: its name, and the numbers it has given
  *  out. What it holds is the tool's to define, so this file is all a folder
  *  needs to be a workspace. `format` names the version of the tool's format the
  *  workspace was written in, so a later change to that format can tell which
  *  workspaces to bring forward. */
-export const WORKSPACE_FILE = join(APP_DIR, 'workspace.yaml');
+export const WORKSPACE_FILE = `${APP_DIR}/workspace.yaml`;
 /** Format 1 called it `project.yaml`, when a workspace was called a project.
  *  Still read, so an older folder opens; rewritten under the current name the
  *  next time the file is written. Droppable once nothing is left on format 1. */
-export const LEGACY_FILE = join(APP_DIR, 'project.yaml');
+export const LEGACY_FILE = `${APP_DIR}/project.yaml`;
 export const FORMAT = 2;
 
 export interface WorkspaceInfo {
@@ -30,20 +29,30 @@ export interface WorkspaceInfo {
 
 export class WorkspaceError extends Error {}
 
-/** Which of the two names this folder's file is under, or null for neither. */
-export function workspaceFileOf(root: string): string | null {
+/** Which of the two names this workspace's file is under, with what it says,
+ *  or null for neither. Read once: asking whether a file is there and then
+ *  reading it is two answers to one question, and over a slow file layer it
+ *  is two round trips as well. */
+async function stored(files: Files): Promise<{ name: string; text: string } | null> {
   for (const name of [WORKSPACE_FILE, LEGACY_FILE]) {
-    if (existsSync(join(root, name))) return name;
+    const text = await files.read(name);
+    if (text !== null) return { name, text };
   }
   return null;
 }
 
-export function readWorkspaceFile(root: string): WorkspaceInfo {
-  const name = workspaceFileOf(root);
-  if (!name) throw new WorkspaceError(`${root} is not a workspace — it has no ${WORKSPACE_FILE}.`);
+/** Which of the two names this folder's file is under, or null for neither. */
+export async function workspaceFileOf(files: Files): Promise<string | null> {
+  return (await stored(files))?.name ?? null;
+}
+
+export async function readWorkspaceFile(files: Files): Promise<WorkspaceInfo> {
+  const file = await stored(files);
+  if (!file) throw new WorkspaceError(`${files.root} is not a workspace — it has no ${WORKSPACE_FILE}.`);
+  const { name } = file;
   let raw: Record<string, unknown>;
   try {
-    raw = (parseYaml(readFileSync(join(root, name), 'utf8')) ?? {}) as Record<string, unknown>;
+    raw = (parseYaml(file.text) ?? {}) as Record<string, unknown>;
   } catch (err) {
     throw new WorkspaceError(`Could not read ${name}: ${(err as Error).message}`);
   }
@@ -75,30 +84,30 @@ export function readWorkspaceFile(root: string): WorkspaceInfo {
 
 /** Say how long the project runs. Either end may be left empty, and then the
  *  work itself decides that end. */
-export function setSpan(root: string, span: { from?: string; to?: string }): void {
-  const held = readWorkspaceFile(root);
-  writeWorkspaceFile(root, { ...held, span: { from: span.from || undefined, to: span.to || undefined } });
+export async function setSpan(files: Files, span: { from?: string; to?: string }): Promise<void> {
+  const was = await readWorkspaceFile(files);
+  await writeWorkspaceFile(files, { ...was, span: { from: span.from || undefined, to: span.to || undefined } });
 }
 
 /** Give the workspace another name, keeping everything else it says about
  *  itself. Nothing inside it is named after it — an id, a module and a link
  *  all stand on their own — so this is only ever the label on the folder. */
-export function renameWorkspace(root: string, name: string): void {
-  const held = readWorkspaceFile(root);
+export async function renameWorkspace(files: Files, name: string): Promise<void> {
+  const was = await readWorkspaceFile(files);
   const next = name.trim();
   if (!next) throw new WorkspaceError('A workspace needs a name.');
-  if (next !== held.name) writeWorkspaceFile(root, { ...held, name: next });
+  if (next !== was.name) await writeWorkspaceFile(files, { ...was, name: next });
 }
 
-export function writeWorkspaceFile(root: string, info: WorkspaceInfo): void {
+export async function writeWorkspaceFile(files: Files, info: WorkspaceInfo): Promise<void> {
   const out: Record<string, unknown> = { format: FORMAT, name: info.name };
   const span = Object.fromEntries(Object.entries(info.span ?? {}).filter(([, v]) => v));
   if (Object.keys(span).length > 0) out.span = span;
   // Sorted, so the file reads the same however the numbers were handed out.
   const numbers = Object.entries(info.numbers ?? {}).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b));
   if (numbers.length > 0) out.numbers = Object.fromEntries(numbers);
-  writeFileSync(join(root, WORKSPACE_FILE), stringify(out, { lineWidth: 0 }), 'utf8');
+  await files.write(WORKSPACE_FILE, stringify(out, { lineWidth: 0 }));
   // One file, under one name: a folder carried forward from format 1 does not
   // keep a stale copy of what it used to say.
-  rmSync(join(root, LEGACY_FILE), { force: true });
+  await files.remove(LEGACY_FILE);
 }

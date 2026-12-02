@@ -1,8 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import { parse as parseYaml, stringify } from 'yaml';
 import type { Schema } from './types.ts';
 import { APP_DIR } from './app.ts';
+import type { Files } from './files.ts';
 
 /** Where a node sits on a diagram canvas, and how big it is, in canvas pixels.
  *  `w`/`h` are optional: a node without them is drawn at its natural size. */
@@ -23,17 +22,17 @@ export type Layout = Record<string, NodeBox>;
  *  have more than one diagram as more types gain canvases. The directory also
  *  leaves room for several diagrams of the same type later
  *  (`.pma/layouts/concept/<name>.yaml`) without moving what is already there. */
-export const LAYOUTS_DIR = join(APP_DIR, 'layouts');
+export const LAYOUTS_DIR = `${APP_DIR}/layouts`;
 
 export function layoutPath(artifact: string): string {
-  return join(LAYOUTS_DIR, `${artifact}.yaml`);
+  return `${LAYOUTS_DIR}/${artifact}.yaml`;
 }
 
-export function readLayout(root: string, artifact: string): Layout {
-  const file = join(root, layoutPath(artifact));
-  if (!existsSync(file)) return {};
+export async function readLayout(files: Files, artifact: string): Promise<Layout> {
+  const text = await files.read(layoutPath(artifact));
+  if (text === null) return {};
   try {
-    const raw = (parseYaml(readFileSync(file, 'utf8')) ?? {}) as Record<string, unknown>;
+    const raw = (parseYaml(text) ?? {}) as Record<string, unknown>;
     const nodes = (raw.nodes ?? {}) as Record<string, unknown>;
     const out: Layout = {};
     for (const [id, value] of Object.entries(nodes)) {
@@ -52,17 +51,15 @@ export function readLayout(root: string, artifact: string): Layout {
 }
 
 /** Every diagram's layout, keyed by artifact. */
-export function readLayouts(root: string, schema: Schema): Record<string, Layout> {
+export async function readLayouts(files: Files, schema: Schema): Promise<Record<string, Layout>> {
   const out: Record<string, Layout> = {};
   for (const type of Object.values(schema.artifacts)) {
-    if (type.diagram) out[type.key] = readLayout(root, type.key);
+    if (type.diagram) out[type.key] = await readLayout(files, type.key);
   }
   return out;
 }
 
-export function writeLayout(root: string, artifact: string, layout: Layout): void {
-  const file = join(root, layoutPath(artifact));
-  mkdirSync(dirname(file), { recursive: true });
+export async function writeLayout(files: Files, artifact: string, layout: Layout): Promise<void> {
   const nodes = Object.fromEntries(
     Object.entries(layout)
       .filter(([, b]) => b && Number.isFinite(b.x) && Number.isFinite(b.y))
@@ -75,13 +72,13 @@ export function writeLayout(root: string, artifact: string, layout: Layout): voi
         return [id, box];
       }),
   );
-  writeFileSync(file, stringify({ nodes }, { lineWidth: 0 }), 'utf8');
+  await files.write(layoutPath(artifact), stringify({ nodes }, { lineWidth: 0 }));
 }
 
 /** Merge a change into one node. Size is left alone unless given, so moving a
  *  resized box does not reset it to its natural size. */
-export function setNode(root: string, artifact: string, id: string, box: Partial<NodeBox>): void {
-  const layout = readLayout(root, artifact);
+export async function setNode(files: Files, artifact: string, id: string, box: Partial<NodeBox>): Promise<void> {
+  const layout = await readLayout(files, artifact);
   const current = layout[id] ?? { x: 0, y: 0 };
   layout[id] = {
     ...current,
@@ -90,23 +87,23 @@ export function setNode(root: string, artifact: string, id: string, box: Partial
     ...(Number.isFinite(box.w) ? { w: box.w! } : {}),
     ...(Number.isFinite(box.h) ? { h: box.h! } : {}),
   };
-  writeLayout(root, artifact, layout);
+  await writeLayout(files, artifact, layout);
 }
 
 /** Move many nodes at once, in one write — an arrangement is one change, and
  *  undoing it should be one step. Sizes are kept: only positions move. */
-export function setNodes(root: string, artifact: string, boxes: Record<string, { x: number; y: number }>): void {
-  const layout = readLayout(root, artifact);
+export async function setNodes(files: Files, artifact: string, boxes: Record<string, { x: number; y: number }>): Promise<void> {
+  const layout = await readLayout(files, artifact);
   for (const [id, box] of Object.entries(boxes)) {
     if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) continue;
     layout[id] = { ...(layout[id] ?? { x: 0, y: 0 }), x: box.x, y: box.y };
   }
-  writeLayout(root, artifact, layout);
+  await writeLayout(files, artifact, layout);
 }
 
-export function forgetNode(root: string, artifact: string, id: string): void {
-  const layout = readLayout(root, artifact);
+export async function forgetNode(files: Files, artifact: string, id: string): Promise<void> {
+  const layout = await readLayout(files, artifact);
   if (!(id in layout)) return;
   delete layout[id];
-  writeLayout(root, artifact, layout);
+  await writeLayout(files, artifact, layout);
 }

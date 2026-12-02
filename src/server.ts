@@ -3,10 +3,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wat
 import { extname, join, resolve } from 'node:path';
 import {
   APP_DIR, APP_NAME, WORKSPACE_FILE,
-  addLink, browse, createItem, deleteItem, deleteView, forgetNode, initWorkspace, isWorkspace, loadWorkspace,
-  readLayout,
-  duplicateItem, moveRelation, updateItems, placeItem, readConfig, removeLink, rememberWorkspace, renameView, renameWorkspace, restoreItem, saveView, setParent, setPlan, setSpan, WorkspaceError, setMultiplicity, setNode, setNodes, updateItem,
+  addLink, createItem, deleteItem, deleteView, duplicateItem, forgetNode, initWorkspace, loadWorkspace,
+  moveRelation, placeItem, readLayout, removeLink, renameView, renameWorkspace, restoreItem, saveView,
+  setMultiplicity, setNode, setNodes, setParent, setPlan, setSpan, updateItem, updateItems, WorkspaceError,
 } from './core/index.ts';
+import { browse, filesAt, isWorkspace, readConfig, rememberWorkspace } from './host/index.ts';
 import { workbookName, workbookOf } from './export.ts';
 import { API_PORT } from './ports.ts';
 
@@ -44,13 +45,13 @@ function watchWorkspace(): void {
 /** The workspace is re-read on every request rather than cached. Loading is a
  *  handful of files and a parse; being correct under external edits is worth
  *  more than the microseconds. */
-function workspaceJson() {
+async function workspaceJson() {
   watchWorkspace();
   const { recent } = readConfig();
   // Read before loading: a change during the load then counts as unseen.
   const seen = version;
   try {
-    return { ok: true as const, version: seen, workspace: loadWorkspace(workspacePath), path: workspacePath, recent };
+    return { ok: true as const, version: seen, workspace: await loadWorkspace(filesAt(workspacePath)), path: workspacePath, recent };
   } catch (err) {
     return {
       ok: false as const,
@@ -137,9 +138,9 @@ function readBody(req: import('node:http').IncomingMessage): Promise<any> {
 
 /** A layout file is per artifact, so a position edit has to know which type an
  *  item belongs to. The id alone does not say. */
-function artifactOf(id: string): string | undefined {
+async function artifactOf(id: string): Promise<string | undefined> {
   try {
-    return loadWorkspace(workspacePath).items.find((i) => i.id === id)?.artifact;
+    return (await loadWorkspace(filesAt(workspacePath))).items.find((i) => i.id === id)?.artifact;
   } catch {
     return undefined;
   }
@@ -147,99 +148,103 @@ function artifactOf(id: string): string | undefined {
 
 /** Every edit is a whole-module rewrite, so the reply is the reloaded workspace
  *  rather than a patch — the UI never has to guess what changed. */
-function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown } {
+async function applyEdit(body: any): Promise<{ id?: string; removed?: unknown; box?: unknown }> {
+  /** The open workspace's files, for the engine. Which folder that is can
+   *  change within this call — opening another one — so the engine's own
+   *  operations all run against the folder the edit arrived for. */
+  const at = filesAt(workspacePath);
   switch (body.op) {
     case 'undo': {
       restoreFiles(workspacePath, body.was ?? {}, body.expected ?? {});
       return {};
     }
-    case 'update': updateItem(workspacePath, body.id, body.patch ?? {}); return { id: body.id };
+    case 'update': await updateItem(at, body.id, body.patch ?? {}); return { id: body.id };
     case 'create': {
-      const id = createItem(workspacePath, body.artifact, body.afterId, body.kind, body.parent);
+      const id = await createItem(at, body.artifact, body.afterId, body.kind, body.parent);
       if (typeof body.x === 'number' && typeof body.y === 'number') {
-        setNode(workspacePath, String(body.artifact), id, { x: body.x, y: body.y });
+        await setNode(at, String(body.artifact), id, { x: body.x, y: body.y });
       }
       return { id };
     }
     case 'delete': {
-      const type = artifactOf(body.id);
-      const box = type ? readLayout(workspacePath, type)[body.id] : undefined;
-      const removed = deleteItem(workspacePath, body.id);
-      if (type) forgetNode(workspacePath, type, body.id);
+      const type = await artifactOf(body.id);
+      const box = type ? (await readLayout(at, type))[body.id] : undefined;
+      const removed = await deleteItem(at, body.id);
+      if (type) await forgetNode(at, type, body.id);
       // Handed back so the caller can offer an undo without having had to
       // snapshot the item itself beforehand.
       return { removed, box };
     }
     case 'restore': {
-      restoreItem(workspacePath, body.removed);
+      await restoreItem(at, body.removed);
       if (body.box) {
-        setNode(workspacePath, body.removed.artifactKey, body.removed.item.id, body.box);
+        await setNode(at, body.removed.artifactKey, body.removed.item.id, body.box);
       }
       return { id: body.removed?.item?.id };
     }
-    case 'link': addLink(workspacePath, body.from, body.role, body.to); return { id: body.from };
-    case 'unlink': removeLink(workspacePath, body.from, body.role, body.to); return { id: body.from };
+    case 'link': await addLink(at, body.from, body.role, body.to); return { id: body.from };
+    case 'unlink': await removeLink(at, body.from, body.role, body.to); return { id: body.from };
     case 'move-relation': {
-      moveRelation(workspacePath, body.was, body.now);
+      await moveRelation(at, body.was, body.now);
       return { id: body.now?.from };
     }
     case 'multiplicity': {
       const end = body.end === 'source' ? 'source' : 'target';
-      setMultiplicity(workspacePath, body.from, body.role, body.to, end, String(body.value ?? ''));
+      await setMultiplicity(at, body.from, body.role, body.to, end, String(body.value ?? ''));
       return { id: body.from };
     }
     case 'node': {
-      const type = artifactOf(body.id);
+      const type = await artifactOf(body.id);
       if (!type) throw new Error(`No item with id "${body.id}".`);
-      setNode(workspacePath, type, body.id, {
+      await setNode(at, type, body.id, {
         x: body.x, y: body.y, w: body.w, h: body.h,
       });
       return { id: body.id };
     }
     case 'arrange': {
-      setNodes(workspacePath, String(body.artifact), body.nodes ?? {});
+      await setNodes(at, String(body.artifact), body.nodes ?? {});
       return {};
     }
     case 'save-view': {
-      saveView(workspacePath, String(body.artifact), {
+      await saveView(at, String(body.artifact), {
         name: String(body.name ?? ''),
         items: Array.isArray(body.items) ? body.items.map(String) : [],
       });
       return {};
     }
     case 'rename-view': {
-      renameView(workspacePath, String(body.artifact), String(body.from ?? ''), String(body.to ?? ''));
+      await renameView(at, String(body.artifact), String(body.from ?? ''), String(body.to ?? ''));
       return {};
     }
     case 'delete-view': {
-      deleteView(workspacePath, String(body.artifact), String(body.name ?? ''));
+      await deleteView(at, String(body.artifact), String(body.name ?? ''));
       return {};
     }
     case 'nest': {
-      setParent(workspacePath, String(body.id), String(body.parent ?? ''));
+      await setParent(at, String(body.id), String(body.parent ?? ''));
       return { id: body.id };
     }
     case 'update-many': {
-      updateItems(workspacePath, Array.isArray(body.ids) ? body.ids.map(String) : [], body.attributes ?? {});
+      await updateItems(at, Array.isArray(body.ids) ? body.ids.map(String) : [], body.attributes ?? {});
       return {};
     }
     case 'duplicate': {
-      return { id: duplicateItem(workspacePath, String(body.id)) };
+      return { id: await duplicateItem(at, String(body.id)) };
     }
     case 'place': {
-      placeItem(workspacePath, String(body.id), String(body.parent ?? ''), String(body.after ?? ''));
+      await placeItem(at, String(body.id), String(body.parent ?? ''), String(body.after ?? ''));
       return { id: body.id };
     }
     case 'plan': {
-      setPlan(workspacePath, String(body.artifact), Array.isArray(body.rows) ? body.rows : []);
+      await setPlan(at, String(body.artifact), Array.isArray(body.rows) ? body.rows : []);
       return {};
     }
     case 'span': {
-      setSpan(workspacePath, { from: body.from || undefined, to: body.to || undefined });
+      await setSpan(at, { from: body.from || undefined, to: body.to || undefined });
       return {};
     }
     case 'rename': {
-      renameWorkspace(workspacePath, String(body.name ?? ''));
+      await renameWorkspace(at, String(body.name ?? ''));
       return {};
     }
     case 'open': {
@@ -250,7 +255,7 @@ function applyEdit(body: any): { id?: string; removed?: unknown; box?: unknown }
       return {};
     }
     case 'init': {
-      const created = initWorkspace(String(body.path ?? ''), String(body.name ?? ''));
+      const created = await initWorkspace(filesAt(String(body.path ?? '')), String(body.name ?? ''));
       workspacePath = created;
       rememberWorkspace(created);
       return {};
@@ -264,7 +269,7 @@ const server = createServer((req, res) => {
 
   if (url.pathname === '/api/edit' && req.method === 'POST') {
     void readBody(req).then(
-      (body) => {
+      async (body) => {
         try {
           // Around every edit but the ones that change which workspace is open:
           // what the files held before, and what they hold now. The page keeps
@@ -272,7 +277,7 @@ const server = createServer((req, res) => {
           // stands.
           const switching = body.op === 'open' || body.op === 'init';
           const before = switching ? {} : snapshot(workspacePath);
-          const result = applyEdit(body);
+          const result = await applyEdit(body);
           const after = switching ? {} : snapshot(workspacePath);
           const touched = changed(before, after);
           const undo = touched.length === 0 || body.op === 'undo' ? undefined : {
@@ -280,7 +285,7 @@ const server = createServer((req, res) => {
             expected: Object.fromEntries(touched.map((rel) => [rel, after[rel] ?? null])),
           };
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ...result, undo, ...workspaceJson() }));
+          res.end(JSON.stringify({ ...result, undo, ...(await workspaceJson()) }));
         } catch (err) {
           res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: false, error: (err as Error).message }));
@@ -298,7 +303,7 @@ const server = createServer((req, res) => {
   if (url.pathname === '/api/export') {
     void (async () => {
       try {
-        const workspace = loadWorkspace(workspacePath);
+        const workspace = await loadWorkspace(filesAt(workspacePath));
         const file = await workbookOf(workspace);
         res.writeHead(200, {
           'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -326,8 +331,10 @@ const server = createServer((req, res) => {
   }
 
   if (url.pathname === '/api/workspace') {
-    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(workspaceJson()));
+    void (async () => {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(await workspaceJson()));
+    })();
     return;
   }
 

@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { check } from './check.ts';
 import { SCHEMA } from './definitions.ts';
 import { readWorkspaceFile } from './workspacefile.ts';
@@ -8,13 +6,13 @@ import { readLayouts } from './layout.ts';
 import { readAllViews } from './views.ts';
 import { checkPlan } from './plan.ts';
 import type { Diagnostic, IncomingLink, Item, PlanRow, Workspace } from './types.ts';
+import type { Files } from './files.ts';
 
 /** Load a workspace from a folder: read what it says about itself, parse each
  *  artifact's module, resolve links, compute incoming ones, and check the lot
  *  against the tool's definitions. */
-export function loadWorkspace(path: string): Workspace {
-  const root = resolve(path);
-  const info = readWorkspaceFile(root);
+export async function loadWorkspace(files: Files): Promise<Workspace> {
+  const info = await readWorkspaceFile(files);
 
   const items: Item[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -24,8 +22,7 @@ export function loadWorkspace(path: string): Workspace {
   for (const artifactDef of Object.values(SCHEMA.artifacts)) {
     // No file yet means none of this artifact yet: a new workspace starts
     // empty, and a module is written the first time it has something in it.
-    const file = join(root, artifactDef.module);
-    const parsed = parseModule(existsSync(file) ? readFileSync(file, 'utf8') : '', artifactDef);
+    const parsed = parseModule(await files.read(artifactDef.module) ?? '', artifactDef);
     diagnostics.push(...parsed.diagnostics);
     for (const item of parsed.items) {
       moduleOf.set(item.id, artifactDef.module);
@@ -41,9 +38,9 @@ export function loadWorkspace(path: string): Workspace {
   }
 
   return {
-    root, name: info.name,
-    schema: SCHEMA, items, plans, span: info.span, layouts: readLayouts(root, SCHEMA),
-    views: readAllViews(root, SCHEMA),
+    root: files.root, name: info.name,
+    schema: SCHEMA, items, plans, span: info.span, layouts: await readLayouts(files, SCHEMA),
+    views: await readAllViews(files, SCHEMA),
     incoming: computeIncoming(items), diagnostics,
   };
 }

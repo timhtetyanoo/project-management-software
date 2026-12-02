@@ -1,5 +1,3 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { SCHEMA } from './definitions.ts';
 import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
@@ -7,6 +5,7 @@ import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import { readWorkspaceFile, writeWorkspaceFile } from './workspacefile.ts';
 import { branchOf, canNest } from './tree.ts';
 import type { Item, Multiplicity, PlanRow, Schema, Link } from './types.ts';
+import type { Files } from './files.ts';
 
 const INLINE_LINK = /\[\[([A-Za-z][\w-]*):([\w-]+)\]\]/g;
 
@@ -25,21 +24,24 @@ interface Loaded {
   modules: Map<string, { path: string; parsed: ParsedModule }>;
 }
 
-function loadAll(root: string): Loaded {
+/** Every module, parsed. An edit reads the whole workspace because an edit may
+ *  reach across it — renaming a tag rewrites the prose that named it — and
+ *  writes back only what it changed. */
+async function loadAll(files: Files): Promise<Loaded> {
   const schema = SCHEMA;
   const modules = new Map<string, { path: string; parsed: ParsedModule }>();
   for (const artifactDef of Object.values(schema.artifacts)) {
-    const path = join(root, artifactDef.module);
-    const parsed = parseModule(existsSync(path) ? readFileSync(path, 'utf8') : '', artifactDef);
+    const path = artifactDef.module;
+    const parsed = parseModule(await files.read(path) ?? '', artifactDef);
     modules.set(artifactDef.key, { path, parsed });
   }
   return { schema, modules };
 }
 
-function write(root: string, loaded: Loaded, artifactKey: string): void {
+async function write(files: Files, loaded: Loaded, artifactKey: string): Promise<void> {
   const entry = loaded.modules.get(artifactKey);
   if (!entry) throw new Error(`No module for artifact "${artifactKey}".`);
-  writeFileSync(
+  await files.write(
     entry.path,
     serializeModule({
       artifact: artifactKey,
@@ -50,16 +52,14 @@ function write(root: string, loaded: Loaded, artifactKey: string): void {
       planNote: entry.parsed.planNote,
       schema: loaded.schema,
     }),
-    'utf8',
   );
 }
 
 /** Put an item under another of its own artifact, or under nothing at all.
  *  One write, so one step back — moving something is one thing done, not an
  *  unlinking and a linking that happen to be next to each other. */
-export function setParent(rootPath: string, id: string, parentId: string): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function setParent(files: Files, id: string, parentId: string): Promise<void> {
+  const loaded = await loadAll(files);
   const { artifactKey, index } = find(loaded, id);
   const tree = loaded.schema.artifacts[artifactKey]?.tree;
   if (!tree) throw new Error(`A ${artifactKey} is not part of anything.`);
@@ -70,7 +70,7 @@ export function setParent(rootPath: string, id: string, parentId: string): void 
   const item = items[index];
   item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === tree.role));
   if (parentId) item.links.push({ role: tree.role, to: parentId, where: 'yaml' });
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
 }
 
 /** Put an item somewhere in the breakdown: under `parentId` — empty for the
@@ -83,9 +83,8 @@ export function setParent(rootPath: string, id: string, parentId: string): void 
  *
  *  One write, so one step back, rather than an unlinking, a linking and a
  *  shuffle that happen to be next to each other. */
-export function placeItem(rootPath: string, id: string, parentId: string, afterId: string): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function placeItem(files: Files, id: string, parentId: string, afterId: string): Promise<void> {
+  const loaded = await loadAll(files);
   const { artifactKey } = find(loaded, id);
   const tree = loaded.schema.artifacts[artifactKey]?.tree;
   if (!tree) throw new Error(`A ${artifactKey} keeps the order it was written in.`);
@@ -118,15 +117,14 @@ export function placeItem(rootPath: string, id: string, parentId: string, afterI
   }
   rest.splice(at, 0, ...moving);
   entry.parsed.items = rest;
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
 }
 
 /** Put an artifact's plan as it now stands. The page sends the whole table
  *  rather than one row: a row has no identity of its own — two lines of a plan
  *  may say the same thing — so there is nothing to address a single edit to. */
-export function setPlan(rootPath: string, artifactKey: string, rows: PlanRow[]): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function setPlan(files: Files, artifactKey: string, rows: PlanRow[]): Promise<void> {
+  const loaded = await loadAll(files);
   const artifactDef = loaded.schema.artifacts[artifactKey];
   if (!artifactDef?.plan) throw new Error(`"${artifactKey}" has no plan.`);
   const entry = loaded.modules.get(artifactKey);
@@ -140,7 +138,7 @@ export function setPlan(rootPath: string, artifactKey: string, rows: PlanRow[]):
     }
     return clean;
   });
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
 }
 
 function find(loaded: Loaded, id: string): { artifactKey: string; index: number } {
@@ -157,9 +155,8 @@ function inlineLinks(description: string): Link[] {
   return [...description.matchAll(INLINE_LINK)].map((m) => ({ role: m[1], to: m[2], where: 'inline' as const }));
 }
 
-export function updateItem(rootPath: string, id: string, patch: ItemPatch): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function updateItem(files: Files, id: string, patch: ItemPatch): Promise<void> {
+  const loaded = await loadAll(files);
   const { artifactKey, index } = find(loaded, id);
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
@@ -201,7 +198,7 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
   }
   item.links.push(...inlineLinks(item.description));
 
-  for (const key of touched) write(root, loaded, key);
+  for (const key of touched) await write(files, loaded, key);
 }
 
 /** Set the same attributes on several items at once.
@@ -213,9 +210,8 @@ export function updateItem(rootPath: string, id: string, patch: ItemPatch): void
  *
  *  One pass over the files, so one write per module and one step back, rather
  *  than fifteen of each. */
-export function updateItems(rootPath: string, ids: string[], attributes: Record<string, unknown>): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function updateItems(files: Files, ids: string[], attributes: Record<string, unknown>): Promise<void> {
+  const loaded = await loadAll(files);
   const touched = new Set<string>();
   for (const id of ids) {
     const { artifactKey, index } = find(loaded, id);
@@ -226,14 +222,13 @@ export function updateItems(rootPath: string, ids: string[], attributes: Record<
     for (const [k, v] of Object.entries(attributes)) if (v === '' || v === null) delete item.attributes[k];
     touched.add(artifactKey);
   }
-  for (const key of touched) write(root, loaded, key);
+  for (const key of touched) await write(files, loaded, key);
 }
 
 /** Add one trace link. Appending rather than replacing the whole set, because
  *  the caller drawing a line on a canvas knows about one edge, not all of them. */
-export function addLink(rootPath: string, fromId: string, role: string, toId: string): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function addLink(files: Files, fromId: string, role: string, toId: string): Promise<void> {
+  const loaded = await loadAll(files);
   const { artifactKey, index } = find(loaded, fromId);
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
@@ -241,33 +236,30 @@ export function addLink(rootPath: string, fromId: string, role: string, toId: st
   if (already || fromId === toId) return;
 
   item.links.push({ role, to: toId, where: 'yaml' });
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
 }
 
 /** Remove one trace link. Only links written in the yaml block can be removed
  *  this way — an inline one lives inside a sentence, and deleting it silently
  *  would edit the user's prose. */
-export function removeLink(rootPath: string, fromId: string, role: string, toId: string): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function removeLink(files: Files, fromId: string, role: string, toId: string): Promise<void> {
+  const loaded = await loadAll(files);
   const { artifactKey, index } = find(loaded, fromId);
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
   const before = item.links.length;
   item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === role && l.to === toId));
   if (item.links.length === before) return;
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
 }
 
 /** Set or clear the multiplicity at one end of an existing link. An empty
  *  value clears that end, and a link with neither end set goes back to being
  *  written as a bare id. */
-export function setMultiplicity(
-  rootPath: string, fromId: string, role: string, toId: string,
+export async function setMultiplicity(files: Files, fromId: string, role: string, toId: string,
   end: 'source' | 'target', value: string,
-): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+): Promise<void> {
+  const loaded = await loadAll(files);
   const { artifactKey, index } = find(loaded, fromId);
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
@@ -276,18 +268,17 @@ export function setMultiplicity(
 
   const next: Multiplicity = { ...link.multiplicity, [end]: value.trim() || undefined };
   link.multiplicity = next.source || next.target ? next : undefined;
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
 }
 
 /** Change a relation's kind or either of its ends, as one edit, carrying its
  *  multiplicity where the new kind can hold one. */
-export function moveRelation(
-  rootPath: string,
+export async function moveRelation(
+  files: Files,
   was: { from: string; role: string; to: string },
   now: { from: string; role: string; to: string },
-): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+): Promise<void> {
+  const loaded = await loadAll(files);
   const src = find(loaded, was.from);
   const source = loaded.modules.get(src.artifactKey)!.parsed.items[src.index];
   const link = source.links.find((l) => l.where === 'yaml' && l.role === was.role && l.to === was.to);
@@ -306,8 +297,8 @@ export function moveRelation(
       ...(link.multiplicity && hasMultiplicity(def) ? { multiplicity: link.multiplicity } : {}),
     });
   }
-  write(root, loaded, src.artifactKey);
-  if (dst.artifactKey !== src.artifactKey) write(root, loaded, dst.artifactKey);
+  await write(files, loaded, src.artifactKey);
+  if (dst.artifactKey !== src.artifactKey) await write(files, loaded, dst.artifactKey);
 }
 
 /** The next number for a label: above the highest any item with it holds, and
@@ -331,19 +322,18 @@ function nextRef(items: Item[], label: string, everGiven = 0): number {
  *  same parent.
  *
  *  One write, so one step back. */
-export function duplicateItem(rootPath: string, id: string): string {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function duplicateItem(files: Files, id: string): Promise<string> {
+  const loaded = await loadAll(files);
   const { artifactKey, index } = find(loaded, id);
   const entry = loaded.modules.get(artifactKey)!;
   const from = entry.parsed.items[index];
   const artifactDef = loaded.schema.artifacts[artifactKey];
 
   const label = labelFor(artifactDef, from.kind);
-  const info = readWorkspaceFile(root);
+  const info = await readWorkspaceFile(files);
   const ref = nextRef(entry.parsed.items, label, info.numbers?.[label] ?? 0);
   const made = `${label}-${ref}`;
-  writeWorkspaceFile(root, { ...info, numbers: { ...info.numbers, [label]: ref } });
+  await writeWorkspaceFile(files, { ...info, numbers: { ...info.numbers, [label]: ref } });
 
   const copy: Item = {
     ...from,
@@ -354,15 +344,13 @@ export function duplicateItem(rootPath: string, id: string): string {
     links: from.links.map((l) => ({ ...l })),
   };
   entry.parsed.items.splice(index + 1, 0, copy);
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
   return made;
 }
 
-export function createItem(
-  rootPath: string, artifactKey: string, afterId?: string, kind?: string, parentId?: string,
-): string {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function createItem(files: Files, artifactKey: string, afterId?: string, kind?: string, parentId?: string,
+): Promise<string> {
+  const loaded = await loadAll(files);
   const entry = loaded.modules.get(artifactKey);
   if (!entry) throw new Error(`Unknown artifact "${artifactKey}".`);
   const artifactDef = loaded.schema.artifacts[artifactKey];
@@ -372,10 +360,10 @@ export function createItem(
   // the item's id from the start: there is no placeholder to replace once it
   // has a title.
   const label = labelFor(artifactDef, kindDef?.key);
-  const info = readWorkspaceFile(root);
+  const info = await readWorkspaceFile(files);
   const ref = nextRef(entry.parsed.items, label, info.numbers?.[label] ?? 0);
   const id = `${label}-${ref}`;
-  writeWorkspaceFile(root, { ...info, numbers: { ...info.numbers, [label]: ref } });
+  await writeWorkspaceFile(files, { ...info, numbers: { ...info.numbers, [label]: ref } });
 
   const item: Item = {
     id, artifact: artifactKey, ...(kindDef ? { kind: kindDef.key } : {}), title: 'New item', description: '',
@@ -402,7 +390,7 @@ export function createItem(
   const at = after ? entry.parsed.items.findIndex((i) => i.id === after) + 1 : entry.parsed.items.length;
   entry.parsed.items.splice(at, 0, item);
 
-  write(root, loaded, artifactKey);
+  await write(files, loaded, artifactKey);
   return id;
 }
 
@@ -423,9 +411,8 @@ export interface DeletedItem {
  *  something that does not exist" errors. Inline links in prose are left alone:
  *  they live inside a sentence, and rewriting someone's paragraph is not this
  *  operation's business — the checker reports them instead. */
-export function deleteItem(rootPath: string, id: string): DeletedItem {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function deleteItem(files: Files, id: string): Promise<DeletedItem> {
+  const loaded = await loadAll(files);
   const { artifactKey, index } = find(loaded, id);
   const item = loaded.modules.get(artifactKey)!.parsed.items[index];
 
@@ -446,14 +433,13 @@ export function deleteItem(rootPath: string, id: string): DeletedItem {
 
   const snapshot: DeletedItem = { artifactKey, index, item: structuredClone(item), inbound };
   loaded.modules.get(artifactKey)!.parsed.items.splice(index, 1);
-  for (const key of touched) write(root, loaded, key);
+  for (const key of touched) await write(files, loaded, key);
   return snapshot;
 }
 
 /** Put back what `deleteItem` took, in the place it came from. */
-export function restoreItem(rootPath: string, snapshot: DeletedItem): void {
-  const root = resolve(rootPath);
-  const loaded = loadAll(root);
+export async function restoreItem(files: Files, snapshot: DeletedItem): Promise<void> {
+  const loaded = await loadAll(files);
   const entry = loaded.modules.get(snapshot.artifactKey);
   if (!entry) throw new Error(`Unknown artifact "${snapshot.artifactKey}".`);
   if (entry.parsed.items.some((i) => i.id === snapshot.item.id)) return;
@@ -475,5 +461,5 @@ export function restoreItem(rootPath: string, snapshot: DeletedItem): void {
     }
   }
 
-  for (const key of touched) write(root, loaded, key);
+  for (const key of touched) await write(files, loaded, key);
 }
