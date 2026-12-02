@@ -1,11 +1,9 @@
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, watch } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
   APP_DIR, APP_NAME, WORKSPACE_FILE,
-  addLink, createItem, deleteItem, deleteView, duplicateItem, forgetNode, initWorkspace, loadWorkspace,
-  moveRelation, placeItem, readLayout, removeLink, renameView, renameWorkspace, restoreItem, saveView,
-  setMultiplicity, setNode, setNodes, setParent, setPlan, setSpan, updateItem, updateItems, WorkspaceError,
+  applyOp, changed, initWorkspace, loadWorkspace, WorkspaceError, type Snapshot,
 } from './core/index.ts';
 import { browse, filesAt, isWorkspace, readConfig, rememberWorkspace } from './host/index.ts';
 import { workbookName, workbookOf } from './export.ts';
@@ -84,37 +82,12 @@ function workspaceFiles(root: string): string[] {
 
 /** What every one of those files holds, with `null` for one that is not there
  *  — so undoing a create knows to take the file away again. */
-function snapshot(root: string): Record<string, string | null> {
-  const out: Record<string, string | null> = {};
+function snapshot(root: string): Snapshot {
+  const out: Snapshot = {};
   for (const rel of workspaceFiles(root)) {
     try { out[rel] = readFileSync(join(root, rel), 'utf8'); } catch { out[rel] = null; }
   }
   return out;
-}
-
-/** The paths that differ between two snapshots, either way round. */
-function changed(before: Record<string, string | null>, after: Record<string, string | null>): string[] {
-  const paths = new Set([...Object.keys(before), ...Object.keys(after)]);
-  return [...paths].filter((rel) => (before[rel] ?? null) !== (after[rel] ?? null));
-}
-
-/** Put files back as they were, refusing when one has moved on since — an
- *  undo that overwrote someone else's edit would be worse than no undo. */
-function restoreFiles(root: string, was: Record<string, string | null>, expected: Record<string, string | null>): void {
-  for (const rel of Object.keys(was)) {
-    const path = join(root, rel);
-    if (!resolve(path).startsWith(resolve(root))) throw new Error(`"${rel}" is outside the workspace.`);
-    const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
-    if (rel in expected && now !== (expected[rel] ?? null)) {
-      throw new Error(`${rel} has changed since; undoing would overwrite it.`);
-    }
-  }
-  for (const [rel, text] of Object.entries(was)) {
-    const path = join(root, rel);
-    if (text === null) { rmSync(path, { force: true }); continue; }
-    mkdirSync(join(path, '..'), { recursive: true });
-    writeFileSync(path, text, 'utf8');
-  }
 }
 
 const MIME: Record<string, string> = {
@@ -136,117 +109,16 @@ function readBody(req: import('node:http').IncomingMessage): Promise<any> {
   });
 }
 
-/** A layout file is per artifact, so a position edit has to know which type an
- *  item belongs to. The id alone does not say. */
-async function artifactOf(id: string): Promise<string | undefined> {
-  try {
-    return (await loadWorkspace(filesAt(workspacePath))).items.find((i) => i.id === id)?.artifact;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Every edit is a whole-module rewrite, so the reply is the reloaded workspace
  *  rather than a patch — the UI never has to guess what changed. */
+/** Every edit is a whole-module rewrite, so the reply is the reloaded workspace
+ *  rather than a patch — the UI never has to guess what changed.
+ *
+ *  Only the two that change which workspace is open are the server's own. The
+ *  rest are the engine's, and are applied against the folder the edit arrived
+ *  for, so a page and a command line make the same change. */
 async function applyEdit(body: any): Promise<{ id?: string; removed?: unknown; box?: unknown }> {
-  /** The open workspace's files, for the engine. Which folder that is can
-   *  change within this call — opening another one — so the engine's own
-   *  operations all run against the folder the edit arrived for. */
-  const at = filesAt(workspacePath);
   switch (body.op) {
-    case 'undo': {
-      restoreFiles(workspacePath, body.was ?? {}, body.expected ?? {});
-      return {};
-    }
-    case 'update': await updateItem(at, body.id, body.patch ?? {}); return { id: body.id };
-    case 'create': {
-      const id = await createItem(at, body.artifact, body.afterId, body.kind, body.parent);
-      if (typeof body.x === 'number' && typeof body.y === 'number') {
-        await setNode(at, String(body.artifact), id, { x: body.x, y: body.y });
-      }
-      return { id };
-    }
-    case 'delete': {
-      const type = await artifactOf(body.id);
-      const box = type ? (await readLayout(at, type))[body.id] : undefined;
-      const removed = await deleteItem(at, body.id);
-      if (type) await forgetNode(at, type, body.id);
-      // Handed back so the caller can offer an undo without having had to
-      // snapshot the item itself beforehand.
-      return { removed, box };
-    }
-    case 'restore': {
-      await restoreItem(at, body.removed);
-      if (body.box) {
-        await setNode(at, body.removed.artifactKey, body.removed.item.id, body.box);
-      }
-      return { id: body.removed?.item?.id };
-    }
-    case 'link': await addLink(at, body.from, body.role, body.to); return { id: body.from };
-    case 'unlink': await removeLink(at, body.from, body.role, body.to); return { id: body.from };
-    case 'move-relation': {
-      await moveRelation(at, body.was, body.now);
-      return { id: body.now?.from };
-    }
-    case 'multiplicity': {
-      const end = body.end === 'source' ? 'source' : 'target';
-      await setMultiplicity(at, body.from, body.role, body.to, end, String(body.value ?? ''));
-      return { id: body.from };
-    }
-    case 'node': {
-      const type = await artifactOf(body.id);
-      if (!type) throw new Error(`No item with id "${body.id}".`);
-      await setNode(at, type, body.id, {
-        x: body.x, y: body.y, w: body.w, h: body.h,
-      });
-      return { id: body.id };
-    }
-    case 'arrange': {
-      await setNodes(at, String(body.artifact), body.nodes ?? {});
-      return {};
-    }
-    case 'save-view': {
-      await saveView(at, String(body.artifact), {
-        name: String(body.name ?? ''),
-        items: Array.isArray(body.items) ? body.items.map(String) : [],
-      });
-      return {};
-    }
-    case 'rename-view': {
-      await renameView(at, String(body.artifact), String(body.from ?? ''), String(body.to ?? ''));
-      return {};
-    }
-    case 'delete-view': {
-      await deleteView(at, String(body.artifact), String(body.name ?? ''));
-      return {};
-    }
-    case 'nest': {
-      await setParent(at, String(body.id), String(body.parent ?? ''));
-      return { id: body.id };
-    }
-    case 'update-many': {
-      await updateItems(at, Array.isArray(body.ids) ? body.ids.map(String) : [], body.attributes ?? {});
-      return {};
-    }
-    case 'duplicate': {
-      return { id: await duplicateItem(at, String(body.id)) };
-    }
-    case 'place': {
-      await placeItem(at, String(body.id), String(body.parent ?? ''), String(body.after ?? ''));
-      return { id: body.id };
-    }
-    case 'plan': {
-      await setPlan(at, String(body.artifact), Array.isArray(body.rows) ? body.rows : []);
-      return {};
-    }
-    case 'span': {
-      await setSpan(at, { from: body.from || undefined, to: body.to || undefined });
-      return {};
-    }
-    case 'rename': {
-      await renameWorkspace(at, String(body.name ?? ''));
-      return {};
-    }
     case 'open': {
       const next = resolve(String(body.path ?? ''));
       if (!isWorkspace(next)) throw new Error(`${next} is not a workspace — it has no ${WORKSPACE_FILE}.`);
@@ -260,7 +132,7 @@ async function applyEdit(body: any): Promise<{ id?: string; removed?: unknown; b
       rememberWorkspace(created);
       return {};
     }
-    default: throw new Error(`Unknown edit "${body.op}".`);
+    default: return applyOp(filesAt(workspacePath), body);
   }
 }
 
