@@ -1,0 +1,57 @@
+# Publish the static version to GitHub Pages.
+#
+# The same build as `npm run build`; the only difference is where the page will
+# be served from. A project site lives under the repository's own name, so every
+# asset has to be asked for relative to that — hence PMA_BASE. A user or
+# organisation site is served at the root, and wants PMA_BASE: /
+#
+# The page works out at load time whether anything is behind it, so there is no
+# second build and nothing to keep in step: served by the local process it talks
+# to it, served from here it asks the browser for a folder instead.
+#
+# Needs Pages turned on for the repository first, with GitHub Actions as the
+# source (Settings → Pages → Build and deployment → Source).
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time, and a newer push wins.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+        env:
+          PMA_BASE: /${{ github.event.repository.name }}/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/ui
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

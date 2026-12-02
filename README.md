@@ -31,6 +31,26 @@ npm run export   # write demo/ out as an xlsx workbook
 `npm run dev` serves the UI from a local process with real filesystem access, so
 edits made in any editor show up without a refresh.
 
+### Hosted, with the files still on your machine
+
+The same build also runs with no local process at all: served as a static site,
+the page asks the browser for a folder and runs the engine itself. Your markdown
+never leaves the machine — the page is the only thing that came from the
+network. `.github/workflows/pages.yml` publishes it to GitHub Pages; turn Pages
+on for the repository first, with GitHub Actions as the source.
+
+There is one build, not two. The page finds out at load time whether anything is
+behind it: if nothing answers for the API, there is nothing there but the
+browser, and it asks for a folder instead.
+
+**It needs a Chromium browser** — Chrome, Edge, Opera. Reaching a real folder
+means `showDirectoryPicker`, which Firefox and Safari have both declined to
+implement; the page says so rather than failing at the first click. Two things
+the hosted version does not do: it cannot browse for a folder by path, because a
+folder arrives as a grant rather than as a path, and it cannot watch the
+filesystem, so an edit made in an editor is noticed by checking modification
+times rather than at once.
+
 ## Layout
 
 | Path | What |

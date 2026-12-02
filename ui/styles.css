@@ -1014,6 +1014,19 @@ select.chip { padding-right: 24px; cursor: pointer; }
   border-radius: 2px; background: rgba(var(--line), 0.32);
 }
 
+/* ── choosing a folder, where there is no server holding one ─ */
+.welcome {
+  max-width: 560px; margin: 0 auto; padding: 18vh 26px 48px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.welcome h1 { font: 600 24px var(--sans); color: var(--ink); margin: 0; }
+.welcome p { font: 400 14px/1.6 var(--sans); color: var(--sub); margin: 0; }
+.welcome p.hint { color: var(--ter); }
+.welcome-do { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.welcome-recent { margin-top: 18px; }
+.welcome-row { display: flex; align-items: center; gap: 4px; }
+.welcome-row .pop-row { flex: 1; }
+
 /* ── table controls ──────────────────────────────────────── */
 .anchor { position: relative; flex: none; }
 
