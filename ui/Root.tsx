@@ -91,7 +91,7 @@ export function Root() {
     if (!already) {
       // Named after the folder, which is the name it already has. It can be
       // renamed afterwards in Project settings like any other.
-      const reply = await inPage(handle).edit({ op: 'init', path: '', name: handle.name });
+      const reply = await inPage(handle).edit({ op: 'init', name: handle.name });
       if (reply?.ok === false) { await chooser(String(reply.error)); return; }
     }
     await use(handle);

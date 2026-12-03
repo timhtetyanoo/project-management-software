@@ -1,4 +1,4 @@
-import { APP_DIR, applyOp, changed, loadWorkspace, type Snapshot } from '../src/core/index.ts';
+import { APP_DIR, applyOp, changed, initWorkspace, loadWorkspace, type Snapshot } from '../src/core/index.ts';
 import { filesIn, workspaceFiles } from '../src/browser/files.ts';
 import type { Backend } from './backend.ts';
 
@@ -74,12 +74,20 @@ export function inPage(handle: FileSystemDirectoryHandle): Backend {
     async edit(op) {
       const body = op as { op?: string };
       try {
-        // An edit that changes which folder is open has no meaning here: a
-        // folder arrives from the picker, as a grant, never as a path.
+        // The two that are about which folder is open rather than about what
+        // is in one. A folder arrives here as a grant from the picker, never
+        // as a path, so opening another is the host's own business — and
+        // making this one a workspace means this one, the folder already in
+        // hand. Neither is undoable, so neither is snapshotted.
         if (body.op === 'open') throw new Error('Choose a folder with Open folder instead.');
-        const before = body.op === 'init' ? {} : await snapshot();
+        if (body.op === 'init') {
+          await initWorkspace(files, String((op as { name?: unknown }).name ?? ''));
+          version += 1;
+          return { ...(await read()) };
+        }
+        const before = await snapshot();
         const result = await applyOp(files, op);
-        const after = body.op === 'init' ? {} : await snapshot();
+        const after = await snapshot();
         const touched = changed(before, after);
         version += 1;
         const undo = touched.length === 0 || body.op === 'undo' ? undefined : {
