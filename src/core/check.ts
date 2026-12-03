@@ -1,6 +1,6 @@
 import { acceptsFrom, acceptsTo } from './definitions.ts';
 import { refsIn, resolveRef } from './refs.ts';
-import { applies, isSet, isStandalone, hasMultiplicity, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
+import { applies, isSet, isStandalone, hasMultiplicity, valuesOf, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
 import { loops } from './tree.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
@@ -57,11 +57,20 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
             : `A ${kind} has no "${name}".`,
         });
       }
-      if (def.type === 'enum' && def.values && !def.values.includes(String(value))) {
-        out.push({
-          severity: 'error', ...where,
-          message: `Attribute "${name}" is "${value}", which is not one of: ${def.values.join(', ')}.`,
-        });
+      if (def.type === 'enum' && def.values) {
+        if (!def.many && Array.isArray(value)) {
+          out.push({
+            severity: 'error', ...where,
+            message: `Attribute "${name}" holds a list, but only one value may be chosen.`,
+          });
+        }
+        for (const one of valuesOf(value)) {
+          if (def.values.includes(one)) continue;
+          out.push({
+            severity: 'error', ...where,
+            message: `Attribute "${name}" is "${one}", which is not one of: ${def.values.join(', ')}.`,
+          });
+        }
       }
       if (def.type === 'number' && typeof value !== 'number') {
         out.push({ severity: 'error', ...where, message: `Attribute "${name}" should be a number.` });

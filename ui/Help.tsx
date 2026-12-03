@@ -88,7 +88,7 @@ const SOON: { key: string; what: string; holds?: string; example?: string }[] = 
   {
     key: 'party',
     what: 'The people and organisations involved in running the project — a sponsor, a contractor, a regulator — as against the classes of interest the product half calls stakeholders. The two overlap without being the same thing.',
-    holds: 'Whether it is a person or an entity, how it prefers to be reached, where it sits on the stakeholder map, and the date it entered the picture. Its page also carries the map itself and the communication plan.',
+    holds: 'Whether it is a person or an entity, what it is to the project, every way it prefers to be reached — more than one where more than one is true — where it sits on the stakeholder map, and the date it entered the picture. Its page also carries the map itself and the communication plan.',
     example: 'Waterway authority · Harbourmaster · Hydraulics contractor',
   },
   { key: 'risk', what: 'What could go wrong, how likely it is, what it would cost, and what you mean to do about it.' },
@@ -271,7 +271,7 @@ const HOWTOS: How[] = [
     steps: [
       'Open **Stakeholder (party) analysis** and scroll to **Communication plan**.',
       'Press **+ Line**, pick who it is with, and say what it is about.',
-      '**How** starts from that party\u2019s preferred channel; change it where this particular conversation wants another. **When** is the cadence — weekly through quarterly, at milestones, or as needed.',
+      '**How** starts from the first channel that party prefers; change it where this particular conversation wants another. **When** is the cadence — weekly through quarterly, at milestones, or as needed.',
     ],
     note: 'A line per conversation to be had, regular or as it comes up. The plan lives at the foot of `parties.md`, so it travels with the parties it is about.',
   },

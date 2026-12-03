@@ -34,6 +34,11 @@ export function membersValue(members: Member[]): Record<string, string | null> {
 export interface AttributeDef {
   type: AttributeKind;
   values?: string[];
+  /** Whether more than one of its values may be chosen at once — a party
+   *  reached by email and at the monthly meeting is reached by both, and
+   *  making it pick would be making it lie. Written as a list, and read
+   *  through `valuesOf` wherever it is shown or searched. Only for `enum`. */
+  many?: boolean;
   default?: unknown;
   required?: boolean;
   /** One or two sentences on what the field means, shown behind an (i) beside
@@ -96,6 +101,16 @@ export function applies(def: AttributeDef, kind: string | undefined, attributes?
   if (def.when.kinds && !(kind !== undefined && def.when.kinds.includes(kind))) return false;
   if (def.when.set && attributes && !isSet(attributes[def.when.set])) return false;
   return true;
+}
+
+/** What an attribute holds, as a list: one value for an ordinary attribute,
+ *  several for one that may hold more than one, and none where it says
+ *  nothing. Everything that shows, sorts, filters or exports a value goes
+ *  through here, so neither shape is a special case anywhere else. */
+export function valuesOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+  const one = value === undefined || value === null ? '' : String(value).trim();
+  return one ? [one] : [];
 }
 
 /** Whether an attribute says anything. Nought is something; an empty box is

@@ -24,7 +24,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { applies, isSet, isStandalone, derivedValue, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { canNest, treeOrder } from '../src/core/tree.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
@@ -1036,7 +1036,28 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             </button>
           )}
         </FieldLabel>
-        {def.type === 'enum' ? (
+        {def.type === 'enum' && def.many ? (
+          // Several may be true at once, so they are offered as a row to turn
+          // on and off rather than as a list to pick one from. A value nobody
+          // has chosen is still shown, faintly: the choice is the whole set.
+          <div className="picks">
+            {(def.values ?? []).map((v) => {
+              const on = valuesOf(item.attributes[name]).includes(v);
+              return (
+                <button key={v} className={`pick${on ? ' on' : ''}`} aria-pressed={on}
+                  onClick={() => {
+                    const was = valuesOf(item.attributes[name]);
+                    const next = on ? was.filter((x) => x !== v) : [...was, v];
+                    // Kept in the order the definitions declare them, so the
+                    // file reads the same however they were clicked.
+                    set((def.values ?? []).filter((x) => next.includes(x)));
+                  }}>
+                  {cap(v)}
+                </button>
+              );
+            })}
+          </div>
+        ) : def.type === 'enum' ? (
           // A derived field offers "Auto", what it works out to, above the
           // values that override it; choosing Auto clears the override.
           <select value={String(item.attributes[name] ?? (def.derive ? '' : def.default) ?? '')}

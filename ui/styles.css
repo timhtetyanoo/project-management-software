@@ -925,6 +925,24 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .browse-row { cursor: pointer; }
 
 
+/* Several of a list may be true at once, so they are offered as a row to turn
+   on and off. An unchosen one still shows: the choice is the whole set, and a
+   row that hid them would only say what was already said. */
+.picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick {
+  padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(var(--line), 0.14); background: var(--surface);
+  font: 400 12.5px var(--sans); color: var(--ter); white-space: nowrap;
+}
+.pick:hover { color: var(--ink); border-color: rgba(var(--line), 0.28); }
+.pick.on {
+  background: var(--accent-bg); color: var(--accent-ink);
+  border-color: transparent; font-weight: 500;
+}
+
+/* A cell holding more than one badge, which wraps rather than spilling. */
+.badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+
 /* ── milestone trend ─────────────────────────────────────── */
 /* Told along the bottom, expected up the side, both the same calendar: the
    diagonal is where the two agree. Lines are given a hue each and take their

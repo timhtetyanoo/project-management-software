@@ -1,5 +1,6 @@
 export { APP_KEY, APP_NAME, APP_DIR } from './app.ts';
 export type { Files } from './files.ts';
+export { valuesOf } from './types.ts';
 export { applyOp } from './apply.ts';
 export type { EditResult } from './apply.ts';
 export { changed, restoreFiles } from './snapshot.ts';

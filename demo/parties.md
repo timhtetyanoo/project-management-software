@@ -4,9 +4,10 @@
 id: P-1
 tag: rws
 type: entity
-channel: meeting
-interest: 72
-power: 92
+role: Sponsor and asset owner
+channel: [email, meeting]
+interest: 71
+power: 89
 registered: 2026-02-03
 ```
 
@@ -18,7 +19,8 @@ Owns the canal and pays for the renewal. Its asset manager chairs the monthly re
 id: P-2
 tag: hm
 type: person
-channel: phone
+role: Operator of the waterway
+channel: [phone, chat]
 interest: 86
 power: 34
 registered: 2026-02-10
@@ -32,9 +34,10 @@ Runs the water day to day and takes the calls when a closure surprises somebody.
 id: P-3
 tag: insp
 type: entity
-channel: meeting
-interest: 38
-power: 84
+role: Certifying authority
+channel: [meeting, letter]
+interest: 22
+power: 58
 registered: 2026-02-24
 ```
 
@@ -46,9 +49,10 @@ Certifies the lock before it may carry traffic. Uninterested in how the work goe
 id: P-4
 tag: acme
 type: entity
-channel: email
-interest: 48
-power: 62
+role: Gate fabrication and installation
+channel: [email, video call]
+interest: 56
+power: 71
 registered: 2026-04-07
 ```
 
@@ -60,7 +64,8 @@ Fabricates and installs the gates. Holds the schedule in its hands from November
 id: P-5
 tag: boa
 type: entity
-channel: email
+role: Represents the traffic
+channel: [email]
 interest: 80
 power: 22
 registered: 2026-03-17
@@ -74,7 +79,8 @@ Speaks for the commercial traffic that pays the canal's way. Loud, and without a
 id: P-6
 tag: muni
 type: entity
-channel: letter
+role: Consents and local liaison
+channel: [letter, meeting]
 interest: 24
 power: 28
 registered: 2026-03-02
@@ -86,10 +92,10 @@ Owns the towpath and the car park the site compound sits on. Needs to know, and 
 
 ```yaml
 plan:
-  - { with: P-1, about: Progress against the baseline, and anything that moves a date, how: meeting, when: monthly }
+  - { with: P-1, about: Progress against the baseline, how: meeting, when: monthly }
   - { with: P-4, about: Works coordination and the week ahead, how: video call, when: fortnightly }
   - { with: P-3, about: Evidence pack for certification, how: meeting, when: at milestones }
-  - { with: P-2, about: Closures, diversions and anything a skipper will notice, how: phone, when: as needed }
+  - { with: P-2, about: Closures, how: phone, when: as needed }
   - { with: P-5, about: Bulletin on the works and the expected reopening, how: email, when: quarterly }
-  - { with: P-6, about: Compound, towpath and parking, how: letter, when: quarterly }
+  - { with: P-6, about: Compound, how: letter, when: quarterly }
 ```

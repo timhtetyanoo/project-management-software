@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import {
-  acceptsFrom, applies, attributeValue, isStandalone, plainRefs, readScenario, readTradeoff,
+  acceptsFrom, applies, attributeValue, isStandalone, plainRefs, readScenario, readTradeoff, valuesOf,
   round, splitSections, STEP_KEYWORDS, storyOf, summaryOf, totals, traceLayout,
   type ArtifactDef, type Item, type Workspace, type Tradeoff,
 } from './core/index.ts';
@@ -101,7 +101,9 @@ function sheetFor(workspace: Workspace, def: ArtifactDef, taken: Set<string>, wo
     for (const [name, a] of attrs) {
       if (!applies(a, item.kind)) continue;
       const value = attributeValue(item.attributes, name, def);
-      row[`a:${name}`] = a.type === 'date' ? asDate(value) : value == null ? '' : cap(String(value));
+      row[`a:${name}`] = a.type === 'date' ? asDate(value)
+        : a.many ? valuesOf(value).map(cap).join(', ')
+          : value == null ? '' : cap(String(value));
     }
     for (const name of derived) row[`s:${name}`] = item.attributes[name] ? 'yes' : '';
     for (const link of links) {

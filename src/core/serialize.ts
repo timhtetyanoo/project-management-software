@@ -1,4 +1,4 @@
-import { stringify } from 'yaml';
+import { Document, isSeq } from 'yaml';
 import { membersOf, membersValue, type Item, type Schema } from './types.ts';
 import { relationsSection } from './relations.ts';
 import { planSection } from './plan.ts';
@@ -72,7 +72,16 @@ function serializeItem(item: Item, schema: Schema): string {
   }
 
   // A member with no type reads as `mitre:`, not `mitre: null`.
-  const yaml = stringify(block, { lineWidth: 0, nullStr: '' }).trimEnd();
+  const doc = new Document(block);
+  // An attribute holding several values reads on one line — `channel: [email,
+  // meeting]` — rather than as three. It is a short list of short words, and
+  // a line per word buries the rest of the block.
+  for (const [name, def] of Object.entries(artifactDef?.attributes ?? {})) {
+    if (!def.many) continue;
+    const list = doc.get(name, true);
+    if (isSeq(list)) list.flow = true;
+  }
+  const yaml = doc.toString({ lineWidth: 0, nullStr: '', flowCollectionPadding: false }).trimEnd();
   // A scenario always carries the item's current title as its name.
   const body = (artifactDef?.scenario ? withScenarioName(item.description, item.title) : item.description).trim();
   return `## ${item.title}\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n${body ? `\n${body}\n` : ''}`;

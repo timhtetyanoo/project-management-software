@@ -743,8 +743,8 @@ plan: {
 
 `item` names one of the artifact's own items. `enum` takes either its own
 `values` or, with `follows`, those of an attribute — so a plan's How cannot
-drift from the channels a party may have, and a new line starts from the channel
-that party actually prefers. A column the schema does not declare is dropped on
+drift from the channels a party may have, and a new line starts from the first
+channel that party actually prefers. A column the schema does not declare is dropped on
 read, so the file cannot grow fields the page has no way to show, and a row
 naming an item that is not there is an error like any other.
 
@@ -847,6 +847,22 @@ Attribute types: `text` · `markdown` · `enum` · `number` · `date` · `bool` 
 `members` (an ordered list of names with optional types, as a UML class's
 attributes; shown on the item's page and diagram box, not as a table column).
 Deliberately small; anything richer wants to be a linked item, not an attribute.
+
+An `enum` that says `many` may hold more than one of its values at once, and is
+written as a list on one line:
+
+```yaml
+channel: [email, meeting]
+```
+
+A party answered by email and seen at the monthly meeting is reached by both,
+and making it choose would make it lie. The values are written in the order the
+definitions declare them, however they were chosen, so the file reads the same
+whoever clicked what. On its page they are a row to turn on and off rather than
+a list to pick one from; in a table the cell holds a badge each; searching finds
+a row by any one of them, and filtering on a value keeps every row that holds
+it. A plan column that `follows` such an attribute takes the first — a line of a
+plan is one conversation, held one way.
 
 A `number` that runs between two ends says so, and is edited as a slider with
 the figure beside it rather than as a box to type in:

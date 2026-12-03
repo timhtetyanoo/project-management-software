@@ -1,4 +1,4 @@
-import type { ArtifactDef, Item, PlanDef, PlanRow, Workspace } from '../src/core/types.ts';
+import { valuesOf, type ArtifactDef, type Item, type PlanDef, type PlanRow, type Workspace } from '../src/core/types.ts';
 import { planValues } from '../src/core/plan.ts';
 import { Icon } from './icons.tsx';
 
@@ -23,15 +23,17 @@ export function PlanView({ type, plan, rows, items, workspace, onOpen, onWrite }
     onWrite(rows.map((row, n) => (n === at ? { ...row, [key]: value } : row)));
 
   /** A new line starts from the item it is with: its preferred channel is
-   *  what you would use unless this particular conversation wants another. */
+   *  what you would use unless this particular conversation wants another.
+   *  Where the party is reached several ways, the first — a line of a plan is
+   *  one conversation, held one way. */
   const add = () => {
     const first = items[0];
     const row: PlanRow = {};
     for (const column of plan.columns) {
       if (column.type === 'item' && first) row[column.key] = first.id;
       if (column.type === 'enum' && column.follows && first) {
-        const held = first.attributes[column.follows];
-        if (held) row[column.key] = String(held);
+        const [held] = valuesOf(first.attributes[column.follows]);
+        if (held) row[column.key] = held;
       }
     }
     onWrite([...rows, row]);
@@ -46,8 +48,8 @@ export function PlanView({ type, plan, rows, items, workspace, onOpen, onWrite }
       const next = { ...row, [plan.columns.find((c) => c.type === 'item')!.key]: value };
       for (const column of plan.columns) {
         if (column.type !== 'enum' || !column.follows || next[column.key]) continue;
-        const held = item?.attributes[column.follows];
-        if (held) next[column.key] = String(held);
+        const [held] = valuesOf(item?.attributes[column.follows]);
+        if (held) next[column.key] = held;
       }
       return next;
     }));

@@ -93,9 +93,19 @@ export const SCHEMA: Schema = {
         // A named individual, or an organisation acting as one. Both are
         // parties to the project; only one of them answers a phone.
         type: { type: 'enum', values: ['person', 'entity'], default: 'person', required: true },
-        // How this one is best reached. A line in the communication plan
-        // starts from it, and may say otherwise.
-        channel: { type: 'enum', values: ['email', 'phone', 'chat', 'video call', 'meeting', 'letter'] },
+        // What this one is to the project — sponsor, contractor, regulator.
+        // Free text rather than a list: every project has a role the last one
+        // had never heard of, and a register that cannot name it is a
+        // register somebody keeps beside this one in a spreadsheet.
+        role: { type: 'text' },
+        // How this one is best reached. More than one where more than one is
+        // true: a party answered by email and seen at the monthly meeting is
+        // reached by both, and making it choose would make it lie. A line in
+        // the communication plan starts from these, and may say otherwise.
+        channel: {
+          type: 'enum', many: true,
+          values: ['email', 'phone', 'chat', 'video call', 'meeting', 'letter'],
+        },
         // Where the party sits on the map: how much it cares, and how much
         // it can do about it. Each runs between its two extremes and nowhere
         // else, so each is a slider rather than a number to be typed — 42 out
@@ -122,6 +132,11 @@ export const SCHEMA: Schema = {
       },
       // Who hears what, how, and how often. Regular or when it comes up —
       // "as needed" is a plan too, as long as somebody owns it.
+      // Said in the order a register reads: what they are, what they are to
+      // us, how they are reached, when they came in, and where they sit on
+      // the map. Without this the page falls back to grouping by type, which
+      // puts a party's role in among the numbers.
+      page: ['type', 'role', 'channel', 'registered', 'interest', 'power', 'Description'],
       plan: {
         title: 'Communication plan',
         columns: [

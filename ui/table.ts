@@ -1,7 +1,7 @@
 import type { AttributeDef, Item, ArtifactDef } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
 import { summaryOf } from '../src/core/sections.ts';
-import { applies, attributeValue } from '../src/core/types.ts';
+import { applies, attributeValue, valuesOf } from '../src/core/types.ts';
 import { plainRefs } from '../src/core/refs.ts';
 
 export interface Column {
@@ -86,6 +86,9 @@ export function valueOf(item: Item, column: Column, items: Item[] = []): string 
       .replace(/\[\[[^\]]+\]\]/g, '').replace(/\s+/g, ' ').trim();
     default: {
       const raw = attributeValue(item.attributes, column.key, SCHEMA.artifacts[item.artifact]);
+      // An attribute holding several reads as all of them, so searching finds
+      // a row by any one and sorting puts the same answers together.
+      if (column.attr?.many) return valuesOf(raw).join(', ');
       return raw == null ? '' : String(raw);
     }
   }
@@ -97,7 +100,14 @@ export function applyFilters(items: Item[], filters: Record<string, string[]>, c
   return items.filter((item) =>
     active.every(([key, values]) => {
       const column = columns.find((c) => c.key === key);
-      return column ? values.includes(valueOf(item, column)) : true;
+      if (!column) return true;
+      // Filtering on one of several keeps the row: a party reached by email
+      // and at meetings is one of the parties reached by email.
+      if (column.attr?.many) {
+        return valuesOf(attributeValue(item.attributes, key, SCHEMA.artifacts[item.artifact]))
+          .some((v) => values.includes(v));
+      }
+      return values.includes(valueOf(item, column));
     }));
 }
 
