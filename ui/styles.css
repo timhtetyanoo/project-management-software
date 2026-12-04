@@ -270,12 +270,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 13px 14px; border-radius: 8px;
   border-bottom: 1px solid rgba(var(--line), 0.055);
 }
-/* Rows are pressed, not read word by word: without this, ticking a few of
-   them drags a selection across their text and leaves it highlighted. The
-   prose on an item's own page is still selectable, which is where selecting
-   text is something somebody means to do. */
-.headrow, .row, .group { user-select: none; }
-.row { cursor: pointer; }
 .row:hover { background: rgba(var(--line), 0.035); }
 .row.picked { background: var(--accent-bg); }
 
@@ -1062,6 +1056,21 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .welcome-row { display: flex; align-items: center; gap: 4px; }
 .welcome-row .pop-row { flex: 1; }
 
+/* ── what may be selected ────────────────────────────────── */
+/* Almost every surface here is a control: a row, a heading, a badge, a catch,
+   a bar. A highlight on one of those is never something anybody asked for —
+   it is a click that travelled a pixel while the button went down. So nothing
+   is selectable, and selection is given back only where the text is the
+   point: something being written, something being read, or something worth
+   copying out, like an id or the wording of an error. */
+.app, .welcome { user-select: none; }
+input, textarea, select,
+[contenteditable="true"], .richtext,
+.help, .welcome p, .welcome-list, .modal-hint,
+.fatal, .field-error, .warnpill, .checks,
+.drawer .head .num,
+code, pre { user-select: text; }
+
 /* ── table controls ──────────────────────────────────────── */
 .anchor { position: relative; flex: none; }
 
@@ -1135,11 +1144,6 @@ select.chip { padding-right: 24px; cursor: pointer; }
   font: 400 13px var(--sans); color: var(--sub);
 }
 .pop-action:hover { background: rgba(var(--line), 0.05); color: var(--ink); }
-/* Rows are pressed, not read word by word: without this, ticking a few of
-   them drags a selection across their text and leaves it highlighted. The
-   prose on an item's own page is still selectable, which is where selecting
-   text is something somebody means to do. */
-.headrow, .row, .group { user-select: none; }
 .row { cursor: pointer; }
 
 /* ── problem flags ───────────────────────────────────────── */
