@@ -437,6 +437,41 @@ export async function deleteItem(files: Files, id: string): Promise<DeletedItem>
   return snapshot;
 }
 
+/** Take several items away at once.
+ *
+ *  Not a loop over `deleteItem`: that reads and writes every module once per
+ *  item, and the links it strips are the links of items that may themselves
+ *  be on the way out. One pass instead — gather them, strip every yaml link
+ *  pointing at any of them, take them all out, write each module once.
+ *
+ *  Nothing is handed back to restore from. One of these is taken back the way
+ *  any other edit is, by putting the files back as they were, which is what
+ *  the undo already does for every operation.
+ *
+ *  Where items nest, a child of one that goes loses the line saying what it
+ *  was part of and is read at the top level — the same as deleting its parent
+ *  on its own. Deleting a parent is not deleting what was in it. */
+export async function deleteItems(files: Files, ids: string[]): Promise<number> {
+  const loaded = await loadAll(files);
+  const going = new Set(ids);
+  if (going.size === 0) return 0;
+  // Every one must exist before any is taken, so a bad id is a refusal rather
+  // than a partial delete.
+  for (const id of going) find(loaded, id);
+
+  const touched = new Set<string>();
+  for (const [key, { parsed }] of loaded.modules) {
+    const kept = parsed.items.filter((i) => !going.has(i.id));
+    if (kept.length !== parsed.items.length) { parsed.items = kept; touched.add(key); }
+    for (const item of parsed.items) {
+      const left = item.links.filter((l) => !(l.where === 'yaml' && going.has(l.to)));
+      if (left.length !== item.links.length) { item.links = left; touched.add(key); }
+    }
+  }
+  for (const key of touched) await write(files, loaded, key);
+  return going.size;
+}
+
 /** Put back what `deleteItem` took, in the place it came from. */
 export async function restoreItem(files: Files, snapshot: DeletedItem): Promise<void> {
   const loaded = await loadAll(files);

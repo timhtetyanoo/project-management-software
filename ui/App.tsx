@@ -47,7 +47,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', plan: 'plan', span: 'project dates', move: 'move',
+  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', 'delete-many': 'delete', plan: 'plan', span: 'project dates', move: 'move',
 };
 
 type EditOp =
@@ -73,7 +73,8 @@ type EditOp =
   | { op: 'nest'; id: string; parent: string }
   | { op: 'place'; id: string; parent: string; after: string }
   | { op: 'duplicate'; id: string }
-  | { op: 'update-many'; ids: string[]; attributes: Record<string, unknown> };
+  | { op: 'update-many'; ids: string[]; attributes: Record<string, unknown> }
+  | { op: 'delete-many'; ids: string[] };
 
 /** A relation is identified by its ends and its role — there is nothing else
  *  to identify it by, and the same pair may be related more than one way. */
@@ -412,8 +413,9 @@ export function App({ backend = overHttp, onPickFolder }: {
    *  them instead of what can be done to the list. */
   const sweeping = mode === 'list' && pickedSet.size > 0;
   const bulkBar = (
-    <BulkBar type={type} kind={kind?.key} picked={[...pickedSet]}
+    <BulkBar type={type} kind={kind?.key} picked={[...pickedSet]} all={workspace.items}
       onSet={(name, value) => void edit({ op: 'update-many', ids: [...pickedSet], attributes: { [name]: value } })}
+      onDelete={() => { const ids = [...pickedSet]; pick([]); void edit({ op: 'delete-many', ids }); }}
       onClear={() => pick([])} />
   );
 
@@ -776,13 +778,31 @@ function FieldLabel({ children, missing, info }: {
  *  dozen items names none of them; what a selection is for is the sweep —
  *  these fifteen are all "should" — and that is always a value from a list.
  *  One write, so one step back. */
-function BulkBar({ type, kind, picked, onSet, onClear }: {
+function BulkBar({ type, kind, picked, all, onSet, onDelete, onClear }: {
   type?: ArtifactDef; kind?: string; picked: string[];
+  /** Every item in the workspace, to say what else the delete would reach. */
+  all: Item[];
   onSet: (name: string, value: string) => void;
+  onDelete: () => void;
   onClear: () => void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const enums = Object.entries(type?.attributes ?? {})
     .filter(([, def]) => def.type === 'enum' && !def.hidden && !def.derive && applies(def, kind));
+
+  const chosen = new Set(picked);
+  const what = picked.length === 1
+    ? (type?.name ?? 'item').toLowerCase()
+    : (type?.plural ?? 'items').toLowerCase();
+  /** Items staying behind that point at one of the ones going. Said before
+   *  the fact: a delete that quietly takes links with it is a delete somebody
+   *  finds out about later. */
+  const pointing = all.filter((i) => !chosen.has(i.id)
+    && i.links.some((l) => l.where === 'yaml' && chosen.has(l.to)));
+  const also = pointing.length === 0 ? ''
+    : ` It also removes ${pointing.length === 1 ? 'a link' : `${pointing.length} links`} from ${
+      pointing.length === 1 ? pointing[0].id : 'other items'}.`;
+
   return (
     <>
       <span className="picked-count">{picked.length} selected</span>
@@ -794,7 +814,16 @@ function BulkBar({ type, kind, picked, onSet, onClear }: {
           <option value="">— clear —</option>
         </select>
       ))}
+      <button className="chip bad" onClick={() => setConfirming(true)}>
+        <Icon name="trash" size={14} /> Delete
+      </button>
       <button className="chip" onClick={onClear}>Done</button>
+      {confirming && (
+        <Confirm verb={`Delete ${picked.length}`}
+          question={`Delete ${picked.length} ${what}?${also} This can be undone.`}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => { setConfirming(false); onDelete(); }} />
+      )}
     </>
   );
 }

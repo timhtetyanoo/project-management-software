@@ -2,10 +2,10 @@ import type { Files } from './files.ts';
 import { restoreFiles, type Snapshot } from './snapshot.ts';
 import { loadWorkspace } from './workspace.ts';
 import {
-  addLink, createItem, deleteItem, duplicateItem, moveRelation, placeItem, removeLink,
+  addLink, createItem, deleteItem, deleteItems, duplicateItem, moveRelation, placeItem, removeLink,
   restoreItem, setMultiplicity, setParent, setPlan, updateItem, updateItems,
 } from './edit.ts';
-import { forgetNode, readLayout, setNode, setNodes } from './layout.ts';
+import { forgetNode, readLayout, setNode, setNodes, writeLayout } from './layout.ts';
 import { deleteView, renameView, saveView } from './views.ts';
 import { renameWorkspace, setSpan } from './workspacefile.ts';
 
@@ -51,6 +51,20 @@ export async function applyOp(at: Files, body: any): Promise<EditResult> {
       // Handed back so the caller can offer an undo without having had to
       // snapshot the item itself beforehand.
       return { removed, box };
+    }
+    case 'delete-many': {
+      const ids: string[] = Array.isArray(body.ids) ? body.ids.map(String) : [];
+      // All of one table, so all of one artifact: its layout is read and
+      // written once rather than once for each item leaving it.
+      const type = ids.length > 0 ? await artifactOf(at, ids[0]) : undefined;
+      const gone = await deleteItems(at, ids);
+      if (type && gone > 0) {
+        const layout = await readLayout(at, type);
+        let moved = false;
+        for (const id of ids) if (id in layout) { delete layout[id]; moved = true; }
+        if (moved) await writeLayout(at, type, layout);
+      }
+      return {};
     }
     case 'restore': {
       await restoreItem(at, body.removed);

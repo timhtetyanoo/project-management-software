@@ -287,6 +287,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .row:hover .tick, .row.picked .tick, .headrow:hover .tick, .tick:checked, .tick:focus-visible { opacity: 1; }
 .picked-count { font: 500 12.5px var(--sans); color: var(--ink); white-space: nowrap; }
 select.chip { padding-right: 24px; cursor: pointer; }
+.chip.bad { color: var(--bad-ink); }
+.chip.bad:hover { color: var(--bad-ink); border-color: var(--bad); background: var(--bad-bg); }
+.chip.bad svg { color: inherit; }
 
 /* A column that holds still while the rest scrolls under it needs a bottom of
    its own, and has to cover the gap to its right as well as its own width —
