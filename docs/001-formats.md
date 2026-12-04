@@ -748,7 +748,11 @@ leaving the chart.
 
 How far along the work is belongs to the activity rather than to the calendar,
 so it is set beside the name rather than on the bar. The left pane is a little
-table of its own — what the work is called, and how far along it is — and the
+table of its own — which item it is, what the work is called, and how far along
+it is. The id is the item's own, `A-2`, not the breakdown number `A1.1` the
+list shows in its place: the chart has no column saying which item a bar is,
+and when the person beside you is pointing at a bar and asking about it, what
+you both need is the name it will still have tomorrow. The
 progress column is a slider per row, taking its name and its ends from the
 attribute the chart was pointed at. A summary shows the figure it takes from
 its parts and offers no slider: it has already been answered. Nothing is

@@ -590,7 +590,10 @@ select.chip { padding-right: 24px; cursor: pointer; }
 
 /* ── a Gantt chart: the work along a calendar ───────────────────── */
 .gantt {
-  --names: 206px; --prog: 124px; --row: 30px; --cal: 44px;
+  /* The name column holds an id as well as a name, so it is wider by about
+     what an id takes: the names kept the room they had rather than paying for
+     the ids out of their own. */
+  --names: 250px; --prog: 124px; --row: 30px; --cal: 44px;
   /* How a bar stands, in colour. Borrowed from the tokens the rest of the app
      already judges by, so both themes are covered by construction. */
   --done: var(--good);
@@ -685,6 +688,10 @@ select.chip { padding-right: 24px; cursor: pointer; }
   font: 400 12.5px var(--sans); color: var(--ink);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* The id ahead of the name, in the same mono the list sets its ids in, and
+   quiet enough that the names still read as a column of names. */
+.gantt-ref { font: 500 11.5px var(--mono); color: var(--ter); margin-right: 7px; }
+.gantt-title:hover .gantt-ref { color: var(--sub); }
 .gantt-name .slider { flex: none; width: var(--prog); padding-right: 12px; }
 
 /* The catch that folds away what is under something. A quarter turn says

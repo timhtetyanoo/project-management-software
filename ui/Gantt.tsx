@@ -361,7 +361,13 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
                       <Icon name="right" size={13} />
                     </button>
                   ) : <span className="fold-gap" />}
+                  {/* The id, not the breakdown number the list shows in its
+                      place: the chart has no column saying which item a bar
+                      is, and when the thing beside you is pointing at a bar
+                      and asking about it, what you both need is the name it
+                      will still have tomorrow. */}
                   <button className="gantt-title" onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
+                    <span className="gantt-ref">{item.id}</span>
                     {item.title}
                   </button>
                 </span>
