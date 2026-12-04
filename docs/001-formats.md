@@ -644,11 +644,18 @@ and the work in it — because a plan that nests for ever is a plan nobody can
 see, and a progress figure rolled up through five levels is a number with no one
 behind it.
 
+Where a new one goes is asked beside **New**, not afterwards: a dropdown of
+everything with room for another, **Top level** by default, and the choice is
+kept between presses — somebody filling in a work package's parts says so once
+and then presses New five times, rather than making five items at the top level
+and moving each one. The row's own **+** is still the quickest way to put one
+somewhere else.
+
 The limit is a thing the plan says, not a thing the views work around. It is
 read wherever something could be put inside something else, so the **+** is
-absent on a row that is already on the last level, **Part of** does not offer a
-parent that has no room, and the chart's middle third — drop it *inside* — reads
-as *below* instead. It is read again at the write, so `nest`, `place` and
+absent on a row that is already on the last level, that dropdown and **Part
+of** do not offer a parent that has no room, and the chart's middle third —
+drop it *inside* — reads as *below* instead. It is read again at the write, so `nest`, `place` and
 `create` refuse what the views would not have offered. And it is read when a
 workspace is opened: a file written before the limit existed is brought into
 line rather than drawn wrong. See [Bringing a workspace

@@ -26,7 +26,7 @@ import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
 import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
-import { canNest, childrenOf, treeOrder } from '../src/core/tree.ts';
+import { canHold, canNest, childrenOf, treeOrder } from '../src/core/tree.ts';
 import { barOf } from '../src/core/gantt.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
@@ -175,6 +175,9 @@ export function App({ backend = overHttp, onPickFolder }: {
    *  one — kept with the table they were ticked in, so a selection made in
    *  one simply does not apply in another. Nothing has to clear it. */
   const [picked, setPicked] = useState<{ table: string; ids: string[] }>({ table: '', ids: [] });
+  /** Where the next new item goes, where its artifact nests. Kept while the
+   *  page is open so a run of them can go in the same place. */
+  const [under, setUnder] = useState('');
   const onOrder = useCallback((ids: string[]) => { order.current = ids; }, []);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -434,10 +437,9 @@ export function App({ backend = overHttp, onPickFolder }: {
             <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
           <TableControls type={type} kind={kind?.key} items={items} view={view} setView={setView} />
-          <button className="primary"
-            onClick={() => type && void edit({ op: 'create', artifact: type.key, kind: kind?.key })}>
-            <Icon name="plus" size={15} /> New {kind?.name ?? type?.name ?? 'item'}
-          </button>
+          <NewItem type={type} what={kind?.name ?? type?.name ?? 'item'} all={all} under={under} setUnder={setUnder}
+            onNew={(parent) => type
+              && void edit({ op: 'create', artifact: type.key, kind: kind?.key, parent: parent || undefined })} />
         </>
       ),
       body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
@@ -636,10 +638,9 @@ export function App({ backend = overHttp, onPickFolder }: {
               workspace={workspace} all={all}
               filter={filter} setFilter={setFilter} edit={edit} />
           ) : parts.length === 1 && !sweeping ? (
-            <button className="primary"
-              onClick={() => type && void edit({ op: 'create', artifact: type.key, kind: kind?.key })}>
-              <Icon name="plus" size={15} /> New {kind?.name ?? type?.name ?? 'item'}
-            </button>
+            <NewItem type={type} what={kind?.name ?? type?.name ?? 'item'} all={all} under={under} setUnder={setUnder}
+              onNew={(parent) => type
+                && void edit({ op: 'create', artifact: type.key, kind: kind?.key, parent: parent || undefined })} />
           ) : null}
         </header>
 
@@ -782,6 +783,46 @@ function FieldLabel({ children, missing, info }: {
  *  dozen items names none of them; what a selection is for is the sweep —
  *  these fifteen are all "should" — and that is always a value from a list.
  *  One write, so one step back. */
+/** The New button, and — where the artifact nests — where the new one goes.
+ *
+ *  Asked here rather than afterwards, because where a thing sits is part of
+ *  making it: somebody filling in a work package's parts should say so once
+ *  and then press New five times, not make five items at the top level and
+ *  move each one. The choice is kept between presses for that reason, and the
+ *  row's own **+** is still the quickest way to make one somewhere else.
+ *
+ *  Only what has room for another is offered, so the limit the breakdown
+ *  declares is as true here as everywhere else, and a parent that has since
+ *  been deleted or filled up is forgotten rather than quietly used. */
+function NewItem({ type, what, all, under, setUnder, onNew }: {
+  type?: ArtifactDef;
+  /** What one of these is called, which a kind may answer differently. */
+  what: string;
+  all: Item[];
+  under: string; setUnder: (id: string) => void;
+  onNew: (parent: string) => void;
+}) {
+  const tree = type?.tree;
+  const open = tree ? all.filter((i) => canHold(i.id, all, tree)) : [];
+  const at = open.some((i) => i.id === under) ? under : '';
+  return (
+    <>
+      {tree && open.length > 0 && (
+        <select className="chip" value={at} title={`Where a new ${what.toLowerCase()} goes`}
+          onChange={(e) => setUnder(e.target.value)}>
+          <option value="">Top level</option>
+          <optgroup label={tree.name}>
+            {open.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
+          </optgroup>
+        </select>
+      )}
+      <button className="primary" onClick={() => onNew(at)}>
+        <Icon name="plus" size={15} /> New {what}
+      </button>
+    </>
+  );
+}
+
 function BulkBar({ type, kind, picked, all, onSet, onDelete, onClear }: {
   type?: ArtifactDef; kind?: string; picked: string[];
   /** Every item in the workspace, to say what else the delete would reach. */
