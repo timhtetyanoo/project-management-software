@@ -270,8 +270,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 13px 14px; border-radius: 8px;
   border-bottom: 1px solid rgba(var(--line), 0.055);
 }
-.row:hover { background: rgba(var(--line), 0.035); }
-.row.picked { background: var(--accent-bg); }
+/* What a row is painted with, named once. The columns that hold still have to
+   paint it as well — they are opaque, or the scrolled ones would show through
+   them — so they read it from here rather than each state being written out
+   twice and kept in step by hand. Which it was not: a chosen row stayed light
+   under its own id and title. */
+.row { --rowbg: transparent; background: var(--rowbg); }
+.row:hover { --rowbg: rgba(var(--line), 0.035); }
+.row.picked { --rowbg: var(--accent-bg); }
 
 /* The tick that puts a row in a set. Out of the way until the pointer is on
    the row or something is already chosen, since a table is read far more
@@ -284,14 +290,13 @@ select.chip { padding-right: 24px; cursor: pointer; }
 
 /* A column that holds still while the rest scrolls under it needs a bottom of
    its own, and has to cover the gap to its right as well as its own width —
-   otherwise the scrolled rows show through between the columns. The hover is
-   the row's tint laid over the page, which is what the row itself paints. */
+   otherwise the scrolled rows show through between the columns.
+   It paints the page, and then whatever the row is painting over it, which is
+   exactly what the row itself does over the page. A row's colour may be part
+   transparent — the hover is — so it is laid over rather than replacing. */
 .row .frozen, .headrow .frozen {
-  z-index: 1; background: var(--bg);
-  padding-right: 14px; margin-right: -14px;
-}
-.row:hover .frozen {
-  background: linear-gradient(rgba(var(--line), 0.035), rgba(var(--line), 0.035)), var(--bg);
+  z-index: 1; padding-right: 14px; margin-right: -14px;
+  background: linear-gradient(var(--rowbg, transparent), var(--rowbg, transparent)), var(--bg);
 }
 .headrow .frozen { z-index: 2; }
 
