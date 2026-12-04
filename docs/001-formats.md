@@ -770,7 +770,11 @@ moved. Nothing is written until the slider is let go.
 
 Zoom is how wide a day is drawn, stepped in and out along a ladder of widths,
 and the calendar divides itself to suit: days under weeks when they are wide
-enough to read, then weeks under months, then months under years. **Zoom to fit**
+enough to read, then weeks under months, then months under years. A division
+names itself in full on the top row and leaves out whatever the row above has
+already said, so a week under a row of months is `7`, not `7 Sep` — the month
+is right there, and saying it on every week is both a word nobody reads and the
+width that made the labels crowd. **Zoom to fit**
 puts the whole window on screen, and that is where an unzoomed chart starts, so
 it takes the room it is given rather than a strip of it. How close it is zoomed
 is a way of looking, so it stays in the browser with the sort and the hidden

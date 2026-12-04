@@ -31,7 +31,14 @@ const grainsAt = (px: number): { low: Grain; high: Grain } => (
 /** One division of the calendar. */
 interface Tick { at: number; span: number; label: string; weekend: boolean }
 
-function ticksFor(from: number, to: number, grain: Grain): Tick[] {
+/** The divisions of one row of the calendar.
+ *
+ *  `above` says what the row over this one is divided into, where there is
+ *  one. A division names itself in full on the top row, and leaves out
+ *  whatever the row above has already said: a week under a row of months is
+ *  "7", not "7 Sep", because the month is right there and saying it on every
+ *  week is both a word nobody reads and the width that made the labels crowd. */
+function ticksFor(from: number, to: number, grain: Grain, above?: Grain): Tick[] {
   const out: Tick[] = [];
   let at = from;
   while (at <= to) {
@@ -42,7 +49,12 @@ function ticksFor(from: number, to: number, grain: Grain): Tick[] {
     } else if (grain === 'week') {
       // A week begins on Monday, which is where a project's week begins.
       const until = Math.min(to + 1, at + (7 - ((p.wd + 6) % 7)));
-      out.push({ at, span: until - at, label: `${p.d} ${MONTHS[p.m]}`, weekend: false });
+      out.push({
+        at,
+        span: until - at,
+        label: above === 'month' ? String(p.d) : `${p.d} ${MONTHS[p.m]}`,
+        weekend: false,
+      });
       at = until;
     } else if (grain === 'month') {
       const until = Math.min(to + 1, Date.UTC(p.y, p.m + 1, 1) / 86_400_000);
@@ -209,7 +221,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
   const fitted = room > 0 ? Math.min(MAX, Math.max(MIN, (room - 2) / days)) : STEPS[5];
   const px = zoom ?? fitted;
   const grain = grainsAt(px);
-  const low = ticksFor(view.from, view.to, grain.low);
+  const low = ticksFor(view.from, view.to, grain.low, grain.high);
   const high = ticksFor(view.from, view.to, grain.high);
   const now = today();
   const width = days * px;
