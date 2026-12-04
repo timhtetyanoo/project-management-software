@@ -451,7 +451,9 @@ export function App({ backend = overHttp, onPickFolder }: {
       title: type.map.title,
       body: <MapView type={type} items={all} map={type.map}
         onPlace={(id, x, y) => void edit({ op: 'update', id,
-          patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')} />,
+          patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')}
+        onUnplace={(id) => void edit({ op: 'update', id,
+          patch: { attributes: { [type.map!.x]: '', [type.map!.y]: '' } } }, 'place')} />,
     }] : []),
     ...(type?.gantt ? [{
       key: 'gantt',
@@ -1064,6 +1066,8 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   const attrField = (name: string, def: AttributeDef) => {
     if (def.hidden || !applies(def, item.kind, item.attributes)) return null;
     const missing = def.required && !item.attributes[name] && def.default === undefined;
+    /** One of a map's two axes, and so the map's to set. */
+    const onAxis = name === artifactDef?.map?.x || name === artifactDef?.map?.y;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (
       <div className="field" key={name}>
@@ -1128,14 +1132,20 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
           <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
             onCommit={(list) => set(membersValue(list))} />
         ) : def.scale ? (
-          // Nothing set is not the bottom of the scale, so the field says so
-          // rather than sitting the handle at nought — and where the field is
-          // allowed to be empty it can be put back to empty.
+          // An attribute a map reads as one of its axes is set by dragging the
+          // item on that map, and only there: two places to say one thing is
+          // one place too many, and the number on its own says less than where
+          // it sits among the others. So the page shows it and does not ask.
+          //
+          // Nothing set is not the bottom of the scale either, so the field
+          // says so rather than sitting the handle at nought.
           <Slider key={`${item.id}:${name}`} scale={def.scale}
             value={isSet(item.attributes[name] ?? def.default)
               ? Number(item.attributes[name] ?? def.default)
               : null}
-            onCommit={set} onClear={def.required ? undefined : () => set('')} />
+            readOnly={onAxis} bare={onAxis}
+            title={onAxis ? `Set by dragging ${item.id} on the ${artifactDef?.map?.title.toLowerCase()}` : undefined}
+            onCommit={set} onClear={def.required || onAxis ? undefined : () => set('')} />
         ) : (
           <input value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
         )}

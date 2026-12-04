@@ -546,7 +546,17 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .map-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 
 /* Everything not on the plane yet, to be put on it. */
-.map-tray { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 18px; max-width: 560px; }
+/* Where the unplaced ones wait, and where a placed one is dropped to come
+   off again. A target as much as a list, so it is drawn as one: bordered,
+   always there, and lit while something is over it. */
+.map-tray {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  margin-top: 18px; max-width: 560px; min-height: 40px; padding: 7px 10px;
+  border: 1px dashed rgba(var(--line), 0.14); border-radius: 10px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.map-tray.taking { border-color: var(--accent); background: var(--accent-bg); }
+.map-tray-hint { font: 400 12px var(--sans); color: var(--faint); }
 .map-tray-head {
   font: 500 10.5px var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ter);
 }
@@ -555,7 +565,9 @@ select.chip { padding-right: 24px; cursor: pointer; }
   border: 1px dashed rgba(var(--line), 0.22); border-radius: 20px;
   font: 500 11.5px var(--sans); color: var(--sub); cursor: pointer;
 }
+.map-chip { touch-action: none; }
 .map-chip:hover { border-style: solid; color: var(--ink); background: var(--surface); }
+.map-chip:active { cursor: grabbing; }
 
 /* ── a Gantt chart: the work along a calendar ───────────────────── */
 .gantt {
@@ -1019,10 +1031,15 @@ select.chip { padding-right: 24px; cursor: pointer; }
   font: 400 13px var(--mono); color: var(--sub); font-variant-numeric: tabular-nums;
 }
 /* The two ends named, where the figure alone says less than they do. */
+/* The two ends named, where the figure alone says less than they do. A fixed
+   width, so the bar between them starts and ends in the same place on every
+   row — two scales whose words happen to be different lengths are still the
+   same scale, and should read as one. */
 .slider-end {
-  flex: none; max-width: 92px;
+  flex: 0 0 76px; overflow: hidden; text-overflow: ellipsis;
   font: 400 11.5px var(--sans); color: var(--ter); white-space: nowrap;
 }
+.slider-end:last-of-type { text-align: left; }
 .slider.unset input[type="range"] { opacity: 0.45; }
 .slider.unset .slider-value { color: var(--faint); }
 .slider-clear { flex: none; margin-left: -4px; }
@@ -1038,6 +1055,10 @@ select.chip { padding-right: 24px; cursor: pointer; }
   position: relative; flex: 1; min-width: 0; height: 3px; border-radius: 2px;
   background: rgba(var(--line), 0.1);
 }
+/* Shown and not asked for, and with no figure to read: a little taller, so
+   the bar itself is the thing being read. */
+.slider.bare .slider-rule { height: 5px; border-radius: 3px; }
+.slider.bare.unset .slider-rule::after { display: none; }
 .slider-rule::after {
   content: ''; position: absolute; inset: 0 auto 0 0; width: var(--at);
   border-radius: 2px; background: rgba(var(--line), 0.32);

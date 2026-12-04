@@ -564,12 +564,18 @@ map: {
 ```
 
 Dragging an item writes those two attributes, so the map and the fields on the
-item's page are one thing seen two ways — drag the item, or drag the sliders on
-its page; clear them with the cross beside either one and the item comes off the
-map, into the strip of unplaced ones below it. The fields are sliders rather
-than boxes because that is the shape of the question: 42 out of 100 is not an
-answer to how much somebody cares, and the ends of the scale are what is
-really being asked. An
+item's page are one thing seen two ways — but only one of them asks. An item
+starts in the strip of unplaced ones below the plane and is dragged from there
+into the quarter it belongs in; dragging it back down onto that strip clears
+both numbers and takes it off again.
+
+Its page shows the two as bars and does not ask for either. Where an item sits
+among the others is the answer, and the number on its own only looks like one:
+42 out of 100 says nothing about how much somebody cares, while the ends of the
+scale and a place between them do. Two places to say one thing is one place too
+many, and the map is the one that means something. The bars are drawn the same
+length whatever their ends are called, since two scales with words of different
+lengths are still the same scale. An
 attribute a map reads as an axis is not a table column: a pair of numbers says
 nothing in a row, and the map is where it is read. The
 quarter an item lands in is read from the two halves, which divide at the middle;

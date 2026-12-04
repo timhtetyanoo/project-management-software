@@ -15,6 +15,9 @@ interface Hold {
    *  up. What it may not cross follows from this and from which way its name
    *  runs, which can change mid-drag. */
   size: Size;
+  /** Carried off the strip of unplaced ones rather than moved about the
+   *  plane: dropping it back there leaves it where it started. */
+  fromTray: boolean;
 }
 
 /** An item's measurements in the plane's own numbers: how wide it is, how far
@@ -80,13 +83,26 @@ export function quadrantOf(spot: { x: number; y: number }, map: MapDef): string 
  *  it lives on the item. Nothing is drawn between items, nothing is zoomed or
  *  panned, and the plane is bounded — which leaves little of that machinery to
  *  reuse and no reason to carry it. */
-export function MapView({ type, items, map, onPlace }: {
+export function MapView({ type, items, map, onPlace, onUnplace }: {
   type: ArtifactDef;
   items: Item[];
   map: MapDef;
   onPlace: (id: string, x: number, y: number) => void;
+  /** Take one off the map again, which is what dropping it on the tray means.
+   *  The two numbers are the whole of being placed, so losing them is the
+   *  whole of coming off. */
+  onUnplace: (id: string) => void;
 }) {
   const plane = useRef<HTMLDivElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
+  /** Whether the pointer is over the strip of unplaced ones, so a dot dropped
+   *  there comes off the map and a chip dropped anywhere else goes back. */
+  const [overTray, setOverTray] = useState(false);
+  const inTray = (e: { clientX: number; clientY: number }) => {
+    const box = tray.current?.getBoundingClientRect();
+    return !!box && e.clientX >= box.left && e.clientX <= box.right
+      && e.clientY >= box.top && e.clientY <= box.bottom;
+  };
   /** Where one item is on its own account: under the hand while it is being
    *  dragged, and then where it was put until the file says the same. Letting
    *  go of it at the drop would snap the dot back to where it came from for
@@ -94,8 +110,12 @@ export function MapView({ type, items, map, onPlace }: {
   const [live, setLive] = useState<{ id: string; x: number; y: number; leftward: boolean } | null>(null);
 
   const placed = items.map((item) => ({ item, spot: spotOf(item, map) }));
-  const on = placed.filter((p) => p.spot) as { item: Item; spot: { x: number; y: number } }[];
-  const off = placed.filter((p) => !p.spot).map((p) => p.item);
+  /** On the plane: those with both numbers, and the one being carried there
+   *  from the tray, which is on it from the moment it is picked up. */
+  const on = placed
+    .filter((p) => p.spot || p.item.id === live?.id)
+    .map((p) => ({ item: p.item, spot: p.spot ?? { x: live!.x, y: live!.y } }));
+  const off = placed.filter((p) => !p.spot && p.item.id !== live?.id).map((p) => p.item);
 
   /** Where in the plane a pointer is, as the two numbers it stands for. Up the
    *  screen is up the axis, which is the other way from a pixel. */
@@ -110,6 +130,7 @@ export function MapView({ type, items, map, onPlace }: {
 
   const drag = useDrag<Hold>({
     move: (e, g) => {
+      setOverTray(inTray(e));
       const p = pointIn(e);
       // Which way the name runs follows the place the pointer is asking for,
       // and the bounds follow from that — otherwise an item picked up on the
@@ -124,7 +145,16 @@ export function MapView({ type, items, map, onPlace }: {
     // A press that went nowhere moved nothing, and does nothing: the map is
     // for placing, and the list is where an item is opened.
     end: (g, moved) => {
+      const onTray = overTray;
+      setOverTray(false);
       if (!moved) { setLive(null); return; }
+      // Let go over the strip of unplaced ones: off the map. One that was
+      // never on it stays off, and one that was comes off.
+      if (onTray) {
+        setLive(null);
+        if (!g.fromTray) onUnplace(g.id);
+        return;
+      }
       // Rounded only now: the drag is smooth, the file keeps whole numbers.
       const at = { x: Math.round(g.at.x), y: Math.round(g.at.y) };
       setLive({ id: g.id, ...at, leftward: runsLeft(at.x) });
@@ -132,7 +162,7 @@ export function MapView({ type, items, map, onPlace }: {
     },
   });
 
-  const grab = (e: React.PointerEvent, item: Item, spot: { x: number; y: number }) => {
+  const grab = (e: React.PointerEvent, item: Item, spot: { x: number; y: number }, fromTray = false) => {
     const p = pointIn(e);
     const leftward = runsLeft(spot.x);
     // How big the item is, as a share of the plane, so the whole of it can be
@@ -150,9 +180,13 @@ export function MapView({ type, items, map, onPlace }: {
       },
       // What the pointer holds, so the dot moves with it rather than jumping
       // its pin under it.
-      hold: { x: p.x - spot.x, y: p.y - spot.y },
+      // What the pointer holds, so the dot moves with it rather than jumping
+      // its pin under it — except one coming off the tray, which has no place
+      // of its own yet and so arrives under the pointer.
+      hold: fromTray ? { x: 0, y: 0 } : { x: p.x - spot.x, y: p.y - spot.y },
       at: spot,
       leftward,
+      fromTray,
     };
     setLive({ id: item.id, ...spot, leftward });
     drag.start(e, held);
@@ -207,16 +241,23 @@ export function MapView({ type, items, map, onPlace }: {
         <div className="map-xlab">{map.x}</div>
       </div>
 
-      {off.length > 0 && (
-        <div className="map-tray">
+      {/* Always here once there is anything at all, because it is a place to
+          drop as much as a place to look: this is where one comes from and
+          where one goes back to. */}
+      {items.length > 0 && (
+        <div className={`map-tray${overTray ? ' taking' : ''}`} ref={tray}>
           <span className="map-tray-head">Not placed</span>
           {off.map((item) => (
-            <button key={item.id} className="map-chip" title={`Put ${item.id} on the map`}
-              onClick={() => onPlace(item.id, 50, 50)}>
+            <button key={item.id} className="map-chip"
+              title={`Drag ${item.id} onto the map`}
+              onPointerDown={(e) => grab(e, item, pointIn(e), true)}>
               <Icon name={type.icon} size={12} />
               {item.title}
             </button>
           ))}
+          {off.length === 0 && (
+            <span className="map-tray-hint">Drag one here to take it off the map.</span>
+          )}
         </div>
       )}
       {items.length === 0 && <div className="emptystate">Nothing to place yet.</div>}

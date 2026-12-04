@@ -18,7 +18,7 @@ import { Icon } from './icons.tsx';
  *  Wherever the same number is shown without being settable — a summary's
  *  progress, which is its parts' answer — it is the figure alone, which is
  *  what `readOnly` draws. */
-export function Slider({ scale, value, onCommit, onClear, readOnly, title, compact }: {
+export function Slider({ scale, value, onCommit, onClear, readOnly, bare, title, compact }: {
   scale: NonNullable<AttributeDef['scale']>;
   /** Null where nothing is set, which no position on the slider can mean. */
   value: number | null;
@@ -26,6 +26,10 @@ export function Slider({ scale, value, onCommit, onClear, readOnly, title, compa
   /** Back to nothing set, where the field is allowed to be empty. */
   onClear?: () => void;
   readOnly?: boolean;
+  /** The bar alone, without the figure beside it. For a scale whose number is
+   *  not an answer to anything on its own — where a party sits among the
+   *  others is the answer, and 71 out of 100 only looks like one. */
+  bare?: boolean;
   title?: string;
   /** In a table column rather than a field: tighter, and no room to spare. */
   compact?: boolean;
@@ -43,7 +47,7 @@ export function Slider({ scale, value, onCommit, onClear, readOnly, title, compa
   const shown = readOnly || (value === null && !live.current) ? value : at;
   const commit = (next: number) => { live.current = false; if (next !== value) onCommit(next); };
   return (
-    <div className={`slider${compact ? ' compact' : ''}${readOnly ? ' derived' : ''}${value === null ? ' unset' : ''}`}
+    <div className={`slider${compact ? ' compact' : ''}${readOnly ? ' derived' : ''}${bare ? ' bare' : ''}${value === null ? ' unset' : ''}`}
       title={title}>
       {scale.ends && !compact && <span className="slider-end">{scale.ends[0]}</span>}
       {readOnly ? <span className="slider-rule" style={{ ['--at' as string]: `${shown ?? 0}%` }} /> : (
@@ -54,7 +58,9 @@ export function Slider({ scale, value, onCommit, onClear, readOnly, title, compa
           onBlur={(e) => commit(Number(e.target.value))} />
       )}
       {scale.ends && !compact && <span className="slider-end">{scale.ends[1]}</span>}
-      <span className="slider-value">{shown === null ? '—' : `${shown}${scale.unit ?? ''}`}</span>
+      {!bare && (
+        <span className="slider-value">{shown === null ? '—' : `${shown}${scale.unit ?? ''}`}</span>
+      )}
       {onClear && value !== null && !readOnly && (
         <button className="iconbtn slider-clear" title="Leave it unanswered" onClick={onClear}>
           <Icon name="close" size={13} />
