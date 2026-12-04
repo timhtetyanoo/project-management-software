@@ -83,7 +83,7 @@ export function quadrantOf(spot: { x: number; y: number }, map: MapDef): string 
  *  it lives on the item. Nothing is drawn between items, nothing is zoomed or
  *  panned, and the plane is bounded — which leaves little of that machinery to
  *  reuse and no reason to carry it. */
-export function MapView({ type, items, map, onPlace, onUnplace }: {
+export function MapView({ type, items, map, onPlace, onUnplace, onOpen }: {
   type: ArtifactDef;
   items: Item[];
   map: MapDef;
@@ -92,6 +92,8 @@ export function MapView({ type, items, map, onPlace, onUnplace }: {
    *  The two numbers are the whole of being placed, so losing them is the
    *  whole of coming off. */
   onUnplace: (id: string) => void;
+  /** Open one, which is what its pin is for. */
+  onOpen: (id: string) => void;
 }) {
   const plane = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
@@ -225,16 +227,25 @@ export function MapView({ type, items, map, onPlace, onUnplace }: {
             // the plane.
             const leftward = held ? live.leftward : runsLeft(where.x);
             return (
-              <button key={item.id}
+              // Not a button: pressing it does nothing, and a press that
+              // went nowhere moved nothing. What it is is a thing to carry —
+              // with one button inside it, which is the pin.
+              <div key={item.id}
                 className={`map-dot${leftward ? ' leftward' : ''}${held ? ' held' : ''}`}
                 style={{ left: `${where.x}%`, bottom: `${where.y}%` }}
                 title={`${item.id} — ${item.title}\n${quadrantOf(where, map)}`}
                 // Only the press is the item's. Everything after it belongs
                 // to the window, which hears the release wherever it happens.
                 onPointerDown={(e) => grab(e, item, spot)}>
-                <span className="map-pin"><Icon name={type.icon} size={12} /></span>
+                {/* The pin opens it. It is also the only way in from the
+                    keyboard, since carrying something is a thing hands do. */}
+                <button className="map-pin" title={`Open ${item.id}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => onOpen(item.id)}>
+                  <Icon name={type.icon} size={12} />
+                </button>
                 <span className="map-name">{item.title}</span>
-              </button>
+              </div>
             );
           })}
         </div>

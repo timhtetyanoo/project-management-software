@@ -584,7 +584,15 @@ nobody has moved.
 
 The plane is a square of whatever width the page gives it: where an item sits is
 a proportion of it, and reads the same however large it is drawn. An item on it
-is dragged, never opened — opening one is the list's job.
+is carried rather than pressed, so the item itself is not a button; its pin is,
+and pressing that opens it. Which also gives the map a way in from the keyboard,
+since carrying something is a thing hands do.
+
+The pin is the one part with a cursor of its own, because it is the one part
+that is pressed. It sits on the spot the two numbers name, and the item's name
+runs away from it, inwards — a party out at the right edge would otherwise push
+its name off the plane. That is why the pin is on the left of some and the right
+of others: it is the name that moves, never the pin.
 
 **Where an item sits is in the module, not in `.pma/layouts`.** The two look
 alike and are not. A box on a concept diagram sits where someone dragged it and

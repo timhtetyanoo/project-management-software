@@ -263,6 +263,7 @@ const HOWTOS: How[] = [
       'Open **Stakeholder (party) analysis** and scroll to **Stakeholder map**.',
       'A new party starts under **Not placed**, below the plane. Drag it from there into the quarter it belongs in. A dot is dragged, not opened — open a party from the list above.',
       'Drag a dot back down onto **Not placed** to take it off the map again.',
+      'Press the icon on a dot to open that party. The rest of the dot is the handle it is carried by, which is why the icon has a different cursor.',
       'Left to right is how much the party cares; bottom to top is how much it can do about it. The quarter it lands in says how to treat it: monitor, keep informed, keep satisfied, manage closely.',
     ],
     note: 'Dragging writes the two numbers on the party itself. Its page shows them as two bars and does not ask for them: where a party sits among the others is the answer, and a number on its own only looks like one, so the map is the one place it is said. Unlike a diagram\u2019s layout, where a box sits where you happened to put it, here the position is the analysis, so it travels with the file.',

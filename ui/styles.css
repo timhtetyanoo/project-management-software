@@ -542,7 +542,14 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .map-dot:hover { border-color: rgba(var(--line), 0.3); z-index: 2; }
 /* Dragged, never opened: the list is where an item is opened from. */
 .map-dot.held { cursor: grabbing; box-shadow: 0 4px 12px rgba(var(--shade), 0.18); z-index: 3; }
-.map-pin { display: flex; color: var(--ter); pointer-events: none; }
+/* The pin is the one part of a bubble that is pressed rather than carried, so
+   it says so with its own cursor. Everything else in there is a handle. */
+.map-pin {
+  display: flex; color: var(--ter); cursor: pointer;
+  border-radius: 50%; padding: 1px; margin: -1px;
+}
+.map-pin:hover { color: var(--ink); background: rgba(var(--line), 0.1); }
+.map-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .map-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 
 /* Everything not on the plane yet, to be put on it. */

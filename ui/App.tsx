@@ -453,7 +453,8 @@ export function App({ backend = overHttp, onPickFolder }: {
         onPlace={(id, x, y) => void edit({ op: 'update', id,
           patch: { attributes: { [type.map!.x]: x, [type.map!.y]: y } } }, 'place')}
         onUnplace={(id) => void edit({ op: 'update', id,
-          patch: { attributes: { [type.map!.x]: '', [type.map!.y]: '' } } }, 'place')} />,
+          patch: { attributes: { [type.map!.x]: '', [type.map!.y]: '' } } }, 'place')}
+        onOpen={(id) => goFresh({ item: id })} />,
     }] : []),
     ...(type?.gantt ? [{
       key: 'gantt',
