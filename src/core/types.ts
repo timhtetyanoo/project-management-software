@@ -301,6 +301,15 @@ export interface TreeDef {
   role: string;
   /** What that field is called on the item's page. */
   name: string;
+  /** How many levels the breakdown may go, counting the top one. Absent means
+   *  as many as anyone cares to make.
+   *
+   *  A limit is a thing the plan says, not a thing the views work around: it
+   *  is read wherever something could be put inside something else, so a
+   *  nesting that would go past it is never offered rather than refused after
+   *  the fact, and read again when a workspace is opened, so files written
+   *  before the limit existed are brought into line rather than drawn wrong. */
+  depth?: number;
 }
 
 /** A chart of when the work happens, drawn from three of an item's own

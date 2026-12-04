@@ -455,7 +455,7 @@ below always show the stored direction, since that is what they edit.
 All a workspace says about itself:
 
 ```yaml
-format: 2
+format: 3
 name: Tuevaart Pound Lock
 span:
   from: 2026-03-01
@@ -492,7 +492,7 @@ says which of two kinds it is:
 
 ```ts
 { to: 2, what: 'The workspace file is called workspace.yaml…', run: async (files) => { … } }
-{ to: 3, what: 'Two artifacts merged into one.', byHand: 'Decide which of the two each item belongs to.' }
+{ to: 4, what: 'Two artifacts merged into one.', byHand: 'Decide which of the two each item belongs to.' }
 ```
 
 One with a `run` is **mechanical** — a key renamed, a scalar that became a
@@ -522,6 +522,33 @@ cannot forget to report what it touched: what it touched is whatever it wrote.
 
 Nothing is ever removed from the list of steps. A workspace that has not been
 opened in a year starts wherever it left off and walks the whole way.
+
+### A rule arriving after the files
+
+Format 3 is the first step of a kind worth naming: the tool took on a rule its
+files were never held to. Activities gained `depth: 2`, and a folder written
+before that may hold a breakdown five levels deep.
+
+The step does not refuse it and does not delete it. It **cuts the parent off
+whatever sits too deep**, which lifts that item — and everything under it — to
+the top level, where it is still every word it was. Then it looks again, so a
+long chain comes down one level at a time and keeps the pairs it had rather than
+breaking into strangers. A five-deep run `A>B>C>D>E` comes out as `A>B`, `C>D`
+and `E`, not as five items that have never met.
+
+Only the one `parent:` line goes. Rewriting the block through a yaml library
+would reflow every other key in it, and a migration that reformats what it did
+not come for is a migration nobody can read the diff of.
+
+And it says so. The `what` sentence is shown on the screen that reports the
+migration, naming what moved and asking the person to put each one back where it
+belongs — which is the whole point of not guessing: the tool can see that the
+shape is wrong and cannot know where any of it should go instead.
+
+The step reads its levels the same way `levelOf` in `tree.ts` does, down to an
+item whose parent is missing or part of a loop counting as top level. A step and
+the views disagreeing about what is too deep would leave a file the tool had
+just approved still drawing wrong.
 
 **Most changes need no step at all**, and should be shaped so they do not. A new
 optional attribute is simply absent from older files. A changed shape can be
@@ -605,11 +632,27 @@ item's own yaml block, and it travels with the file.
 
 An artifact may declare that its items **nest inside one another** — a work
 breakdown, where the top level is the work packages and anything under one is
-part of it. There is no fixed number of levels.
+part of it.
 
 ```ts
-tree: { role: 'parent', name: 'Part of' },
+tree: { role: 'parent', name: 'Part of', depth: 2 },
 ```
+
+`depth` is how many levels it may go, counting the top one; leave it out and it
+goes as far as anyone cares to take it. Activities stop at two — a work package
+and the work in it — because a plan that nests for ever is a plan nobody can
+see, and a progress figure rolled up through five levels is a number with no one
+behind it.
+
+The limit is a thing the plan says, not a thing the views work around. It is
+read wherever something could be put inside something else, so the **+** is
+absent on a row that is already on the last level, **Part of** does not offer a
+parent that has no room, and the chart's middle third — drop it *inside* — reads
+as *below* instead. It is read again at the write, so `nest`, `place` and
+`create` refuse what the views would not have offered. And it is read when a
+workspace is opened: a file written before the limit existed is brought into
+line rather than drawn wrong. See [Bringing a workspace
+forward](#bringing-a-workspace-forward).
 
 The parent is written on the child, in the child's own block:
 

@@ -12,7 +12,7 @@ export const WORKSPACE_FILE = `${APP_DIR}/workspace.yaml`;
  *  Still read, so an older folder opens; rewritten under the current name the
  *  next time the file is written. Droppable once nothing is left on format 1. */
 export const LEGACY_FILE = `${APP_DIR}/project.yaml`;
-export const FORMAT = 2;
+export const FORMAT = 3;
 
 export interface WorkspaceInfo {
   name: string;

@@ -49,7 +49,89 @@ export const STEPS: Step[] = [
       await files.remove(LEGACY_FILE);
     },
   },
+  {
+    to: 3,
+    what: 'A work breakdown now goes two levels deep — a work package and the work in it. '
+      + 'Anything that sat deeper than that is a work package of its own now, and still says '
+      + 'everything it said before, so put each one back wherever it belongs.',
+    async run(files) {
+      // Named here rather than read from the schema, and read with a regular
+      // expression rather than the loader, because a step is a record of one
+      // change at the time it was made: "activities.md", and a parent written
+      // under `parent`, are what the format said then. The schema is free to
+      // move on without reaching back and rewriting history.
+      await flatten(files, 'activities.md', 'parent', 2);
+    },
+  },
 ];
+
+/** Bring a module's breakdown within `depth` levels by cutting the parent off
+ *  anything sitting deeper, which lifts it — and everything under it — to the
+ *  top level. Nothing is deleted and nothing is moved: an item that was too
+ *  deep to draw is still every word it was, standing on its own.
+ *
+ *  The shallowest offenders go first, and then it looks again, so a chain of
+ *  any length comes down one level at a time and keeps the pairs it had rather
+ *  than breaking into strangers.
+ *
+ *  Only the one line goes. Rewriting the block through a yaml library would
+ *  reflow every other key in it, and a migration that reformats what it did
+ *  not come for is a migration nobody can read the diff of. */
+async function flatten(files: Files, module: string, role: string, depth: number): Promise<void> {
+  const text = await files.read(module);
+  if (text === null) return;
+  const lines = text.split('\n');
+
+  /** Which line of the file says what each item is part of. An item is a
+   *  `## heading` and the fence under it; the id is whichever `id:` that fence
+   *  carries, and both keys are read as plain lines because that is all they
+   *  are at this format. */
+  const said = new Map<string, number>();
+  const ids = new Set<string>();
+  let id = '';
+  lines.forEach((line, at) => {
+    const key = /^(\w+):\s*(.*?)\s*$/.exec(line);
+    if (!key) return;
+    if (key[1] === 'id') { id = key[2]; ids.add(id); } else if (key[1] === role && id) said.set(id, at);
+  });
+
+  const parentOf = (of: string): string | undefined => {
+    const at = said.get(of);
+    return at === undefined ? undefined : /^\w+:\s*(.*?)\s*$/.exec(lines[at])![1];
+  };
+  /** How many levels sit above an item, counting itself. An item whose parent
+   *  is not in the file, or is part of a loop, is on the top level — read the
+   *  same way as levelOf in tree.ts, so the step and the views agree about
+   *  what is too deep. */
+  const levelOf = (of: string): number => {
+    const seen = new Set([of]);
+    let level = 1;
+    let at = of;
+    for (;;) {
+      const up = parentOf(at);
+      if (!up || !ids.has(up) || seen.has(up)) return level;
+      seen.add(up);
+      level += 1;
+      at = up;
+    }
+  };
+
+  const cut = new Set<number>();
+  for (;;) {
+    const over = [...said.keys()].filter((of) => levelOf(of) > depth);
+    if (over.length === 0) break;
+    const highest = Math.min(...over.map(levelOf));
+    const going = over.filter((of) => levelOf(of) === highest);
+    for (const of of going) {
+      cut.add(said.get(of)!);
+      // Taken out of the reading as well as the file, so the next pass sees
+      // the shape the file will have rather than the one it had.
+      said.delete(of);
+    }
+  }
+  if (cut.size === 0) return;
+  await files.write(module, lines.filter((_, at) => !cut.has(at)).join('\n'));
+}
 
 /** Where a workspace stands against the tool reading it. */
 export interface Compatibility {

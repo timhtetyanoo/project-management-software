@@ -229,11 +229,12 @@ export const SCHEMA: Schema = {
       module: 'activities.md',
       label: 'A',
       icon: 'activity',
-      // The work, broken down as far as it is worth breaking down. The top
-      // level reads as the work packages and anything under one is part of
-      // it; there is no fixed number of levels, because there is no fixed
-      // number of levels in a project.
-      tree: { role: 'parent', name: 'Part of' },
+      // The work, broken down one level: the top level reads as the work
+      // packages and what sits under one is the work in it. It stops there
+      // because a plan that can nest for ever is a plan nobody can see — the
+      // chart stops being a chart, and a progress figure rolled up through
+      // five levels is a number with no one behind it.
+      tree: { role: 'parent', name: 'Part of', depth: 2 },
       attributes: {
         start: { type: 'date' },
         finish: { type: 'date' },

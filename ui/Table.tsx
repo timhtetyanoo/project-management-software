@@ -6,7 +6,7 @@ import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
 import { attributeValue, valuesOf } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
-import { treeOrder } from '../src/core/tree.ts';
+import { canHold, treeOrder } from '../src/core/tree.ts';
 import { useDrag } from './drag.ts';
 import { FoldAll } from './fold.tsx';
 
@@ -358,7 +358,10 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
                     fold={column.kind === 'ref' && parent
                       ? { open: !folded.has(item.id), toggle: () => fold(item.id) }
                       : undefined}
+                    // Nothing can go inside something on the last level the
+                    // breakdown has, so the row does not offer it.
                     addUnder={column.kind === 'ref' && type?.tree && onAddUnder
+                      && canHold(item.id, items, type.tree)
                       ? { name: type.name.toLowerCase(), add: () => onAddUnder(item.id) }
                       : undefined}
                     problems={problems.get(item.id)} />

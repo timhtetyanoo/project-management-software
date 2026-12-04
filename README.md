@@ -87,7 +87,7 @@ no `node:fs` to import.
 - Trace links (a need's stakeholder) and relations (between concepts) are checked
   against the definitions; relations read from either end.
 - **Project:** Parties, as a register with a stakeholder map and a communication
-  plan. Activities, as a work breakdown that nests to any depth with a Gantt
+  plan. Activities, as a work breakdown two levels deep with a Gantt
   chart that drags, zooms, rolls summaries up from their parts and colours each
   bar by how it stands against today. Risks, as a register: two five-point
   scales, a level that is the matrix of them, a mitigation and a contingency,

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item, TreeDef } from '../src/core/types.ts';
 import { barOf, STANDING, standingOf, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
 import { dateOf, MONTHS, partsOf, today } from '../src/core/days.ts';
-import { branchOf, childrenOf, parentOf, rootsIn, treeOrder, type TreeRow } from '../src/core/tree.ts';
+import { branchOf, canNest, childrenOf, parentOf, rootsIn, treeOrder, type TreeRow } from '../src/core/tree.ts';
 import { FoldAll } from './fold.tsx';
 import { Slider } from './slider.tsx';
 import { Icon } from './icons.tsx';
@@ -128,7 +128,11 @@ function landingAt(
     const where = beside.findIndex((i) => i.id === row.item.id);
     return { line, depth: row.depth, parent: up, after: beside[where - 1]?.id ?? '', into: false };
   }
-  if (off > third * 2) {
+  // Where the breakdown has no room for it — the row is on the last level, or
+  // what is in hand is itself too tall to fit under it — the middle third
+  // means below, not nothing: the row is still somewhere a thing can go, and a
+  // band of dead pixels across every row would read as the drag having broken.
+  if (off > third * 2 || !canNest(held, row.item.id, items, tree)) {
     // Under the whole of what is in it, which is where it will come out.
     const branch = new Set(branchOf(row.item.id, items, tree).map((i) => i.id));
     let end = line;

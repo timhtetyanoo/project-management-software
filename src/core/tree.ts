@@ -118,10 +118,65 @@ export function loops(id: string, items: Item[], tree: TreeDef): boolean {
   return false;
 }
 
-/** Whether an item may be put under another: not itself, and not under
- *  anything it already holds. Asked before offering the choice, so a loop is
- *  never made rather than reported afterwards. */
+/** How many levels sit above an item, counting itself: a top-level item is on
+ *  level 1, something inside one is on level 2. An item whose parent is
+ *  missing, or part of a loop, is on level 1, the same way the reading puts it
+ *  on the top line. */
+export function levelOf(id: string, items: Item[], tree: TreeDef): number {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  let level = 1;
+  let at = byId.get(id);
+  const seen = new Set<string>([id]);
+  while (at) {
+    const up = parentOf(at, tree);
+    if (!up || !byId.has(up) || seen.has(up)) return level;
+    seen.add(up);
+    level += 1;
+    at = byId.get(up);
+  }
+  return level;
+}
+
+/** How many levels an item's own branch runs to, counting itself: a leaf is
+ *  1, something with children under it is 2. What has to fit, when a branch is
+ *  carried somewhere else. */
+export function heightOf(id: string, items: Item[], tree: TreeDef): number {
+  const under = childrenOf(id, items, tree);
+  if (under.length === 0) return 1;
+  return 1 + Math.max(...under.map((c) => heightOf(c.id, items, tree)));
+}
+
+/** Whether anything may be put inside an item at all: no, once it is on the
+ *  last level the breakdown has. Asked where a child would be offered — the
+ *  **+** on a row, a parent to pick for a new item — so the offer is simply
+ *  not there, rather than there and refused. */
+export function canHold(id: string, items: Item[], tree: TreeDef): boolean {
+  return tree.depth === undefined || levelOf(id, items, tree) < tree.depth;
+}
+
+/** Why an item may not be put under another, or null where it may: not
+ *  itself, not under anything it already holds, and not where the two
+ *  together would run deeper than the breakdown goes — a branch three deep
+ *  does not fit on the second level of two.
+ *
+ *  The rule and the reason are one thing, so the views that decline to offer a
+ *  nesting and the edit that refuses one cannot come to different answers, or
+ *  give the same answer different words. */
+export function nestRefusal(child: string, under: string, items: Item[], tree: TreeDef): string | null {
+  if (child === under) return `"${child}" cannot be part of itself.`;
+  if (branchOf(child, items, tree).some((i) => i.id === under)) {
+    return `"${child}" cannot be part of "${under}": it already holds it.`;
+  }
+  if (tree.depth !== undefined
+    && levelOf(under, items, tree) + heightOf(child, items, tree) > tree.depth) {
+    return `"${child}" cannot be part of "${under}": a breakdown goes ${tree.depth} levels deep.`;
+  }
+  return null;
+}
+
+/** Whether an item may be put under another. Asked before offering the
+ *  choice, so a shape the plan does not allow is never made rather than
+ *  reported afterwards. */
 export function canNest(child: string, under: string, items: Item[], tree: TreeDef): boolean {
-  if (child === under) return false;
-  return !branchOf(child, items, tree).some((i) => i.id === under);
+  return nestRefusal(child, under, items, tree) === null;
 }

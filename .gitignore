@@ -5,3 +5,7 @@ target/
 *.log
 .env
 .env.local
+
+# What a workspace held before it was brought forward. Kept beside it so it can
+# be put back, but it is one folder's history, not part of the tool.
+**/.pma/before-format-*.json

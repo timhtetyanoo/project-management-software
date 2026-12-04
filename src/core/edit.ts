@@ -3,7 +3,7 @@ import { parseModule, type ParsedModule } from './parse.ts';
 import { serializeModule } from './serialize.ts';
 import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import { readWorkspaceFile, writeWorkspaceFile } from './workspacefile.ts';
-import { branchOf, canNest } from './tree.ts';
+import { branchOf, canHold, nestRefusal } from './tree.ts';
 import type { Item, Multiplicity, PlanRow, Schema, Link } from './types.ts';
 import type { Files } from './files.ts';
 
@@ -64,9 +64,8 @@ export async function setParent(files: Files, id: string, parentId: string): Pro
   const tree = loaded.schema.artifacts[artifactKey]?.tree;
   if (!tree) throw new Error(`A ${artifactKey} is not part of anything.`);
   const items = loaded.modules.get(artifactKey)!.parsed.items;
-  if (parentId && !canNest(id, parentId, items, tree)) {
-    throw new Error(`"${id}" cannot be part of "${parentId}": it already holds it.`);
-  }
+  const refusal = parentId ? nestRefusal(id, parentId, items, tree) : null;
+  if (refusal) throw new Error(refusal);
   const item = items[index];
   item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === tree.role));
   if (parentId) item.links.push({ role: tree.role, to: parentId, where: 'yaml' });
@@ -90,9 +89,8 @@ export async function placeItem(files: Files, id: string, parentId: string, afte
   if (!tree) throw new Error(`A ${artifactKey} keeps the order it was written in.`);
   const entry = loaded.modules.get(artifactKey)!;
   const items = entry.parsed.items;
-  if (parentId && !canNest(id, parentId, items, tree)) {
-    throw new Error(`"${id}" cannot be part of "${parentId}": it already holds it.`);
-  }
+  const refusal = parentId ? nestRefusal(id, parentId, items, tree) : null;
+  if (refusal) throw new Error(refusal);
 
   const moving = branchOf(id, items, tree);
   const inHand = new Set(moving.map((i) => i.id));
@@ -382,7 +380,12 @@ export async function createItem(files: Files, artifactKey: string, afterId?: st
   const tree = artifactDef.tree;
   let after = afterId;
   if (parentId && tree) {
-    if (!canNest(id, parentId, entry.parsed.items, tree)) throw new Error(`No ${artifactKey} called "${parentId}".`);
+    if (!entry.parsed.items.some((i) => i.id === parentId)) {
+      throw new Error(`No ${artifactKey} called "${parentId}".`);
+    }
+    if (!canHold(parentId, entry.parsed.items, tree)) {
+      throw new Error(`"${parentId}" is on the last of ${tree.depth} levels, so nothing goes inside it.`);
+    }
     item.links.push({ role: tree.role, to: parentId, where: 'yaml' });
     const under = branchOf(parentId, entry.parsed.items, tree);
     after = under[under.length - 1]?.id ?? parentId;

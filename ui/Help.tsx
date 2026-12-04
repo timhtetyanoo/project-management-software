@@ -292,7 +292,7 @@ const HOWTOS: How[] = [
     title: 'Break the work down and chart it',
     steps: [
       'Open **Activities** and press **New Activity** for each work package.',
-      'Hover a row and press the **+** beside its number to make a sub-activity inside it. There is no limit to the depth: anything you add that way can be added to in turn.',
+      'Hover a row and press the **+** beside its number to make a sub-activity inside it, or pick a **Part of** beside **New Activity** to say where the new one goes. The breakdown goes two levels — a work package and the work in it — so a row on the second level has no **+**: it is already as deep as the plan goes.',
       'To rearrange the breakdown, go to the chart and carry a row by the **grip** at its left edge: drop it on the top or bottom third of another row to put it beside that row, or on the middle to put it inside. Whatever is under it comes too. **Part of**, on the item\'s own page, is still there for a move to somewhere else entirely.',
       'Give the ones that are actual work a **start** and a **finish**, and drag the **Progress** slider — on the item\'s page or in the chart — to say how far along they are.',
       'The ID column carries the shape: a breakdown number (`A1`, `A1.1`, `A1.1.1`), stepped in, with an arrow beside anything that holds others. Press it to fold them away, or the button above the list to do the lot — it says **Collapse all** while anything is open, and **Expand all** once nothing is. The list and the chart each fold their own way, so folding a branch to read the rows does not take it off the calendar.',
