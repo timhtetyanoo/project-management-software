@@ -656,8 +656,11 @@ holds — shows no mark at all, and the pointer says so.
 **Part of**, on the item's own page, stays for the move that is not a step:
 somewhere else entirely, by name.
 
-Anything holding others carries a catch that folds them away, and **Expand all**
-and **Collapse all** do the lot. What is folded is a way of reading rather than a
+Anything holding others carries a catch that folds them away, and one button
+above does the lot: **Collapse all** while anything is open, **Expand all**
+once nothing is. One button rather than two, because only ever one of them was
+the one you wanted — and in the middle, some branches open and some not, two
+would both sit there pressable, which is a choice nobody has to make. What is folded is a way of reading rather than a
 filter: a summary still spans what is under it, and a chart's window still covers
 the lot. It stays in the browser, with the sort and the hidden columns.
 
