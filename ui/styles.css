@@ -270,6 +270,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 13px 14px; border-radius: 8px;
   border-bottom: 1px solid rgba(var(--line), 0.055);
 }
+/* Rows are pressed, not read word by word: without this, ticking a few of
+   them drags a selection across their text and leaves it highlighted. The
+   prose on an item's own page is still selectable, which is where selecting
+   text is something somebody means to do. */
+.headrow, .row, .group { user-select: none; }
 .row { cursor: pointer; }
 .row:hover { background: rgba(var(--line), 0.035); }
 .row.picked { background: var(--accent-bg); }
@@ -304,12 +309,10 @@ select.chip { padding-right: 24px; cursor: pointer; }
   position: absolute; top: 0; bottom: 0; right: -8px; width: 11px;
   cursor: col-resize; touch-action: none; z-index: 3;
 }
-.widener::after {
-  content: ''; position: absolute; top: 2px; bottom: 2px; left: 4px; width: 2px;
-  border-radius: 1px; background: rgba(var(--line), 0.22); opacity: 0;
-}
-.headrow:hover .widener::after { opacity: 1; }
-.widener:hover::after { background: var(--accent); }
+/* No mark of its own. A line between every pair of headings sat at a
+   different distance from each one, because the columns are not the same
+   width — and a table is read far more often than its columns are adjusted,
+   so the cursor is enough to find the edge by. */
 .row .id { font: 500 12.5px var(--mono); color: var(--sub); }
 .row .name { font: 500 13.5px var(--sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .desc { font: 400 12.5px/1.4 var(--sans); color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -445,7 +448,13 @@ select.chip { padding-right: 24px; cursor: pointer; }
   margin: 0; font: 600 16px var(--sans); letter-spacing: -0.01em; color: var(--ink);
 }
 .sheet-head .total { font: 400 12.5px var(--mono); color: var(--faint); }
-.sheet-head svg { color: var(--faint); align-self: center; }
+.sheet-head .fold { align-self: center; width: 14px; height: 14px; border-radius: 0; }
+.sheet-head .fold:hover { background: none; }
+/* In a button that is already its own target, the catch is only the picture:
+   no box of its own to light up, and no cursor of its own either. */
+.gantt-act .fold, .chip .fold { width: 13px; height: 13px; border-radius: 0; cursor: inherit; }
+.gantt-act .fold:hover, .chip .fold:hover { background: none; color: inherit; }
+.sheet-head svg { color: var(--faint); }
 .sheet-head:hover svg { color: var(--sub); }
 .sheet-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; row-gap: 8px; }
 /* The search gives up its width first, so the buttons beside it keep theirs
@@ -1126,6 +1135,11 @@ select.chip { padding-right: 24px; cursor: pointer; }
   font: 400 13px var(--sans); color: var(--sub);
 }
 .pop-action:hover { background: rgba(var(--line), 0.05); color: var(--ink); }
+/* Rows are pressed, not read word by word: without this, ticking a few of
+   them drags a selection across their text and leaves it highlighted. The
+   prose on an item's own page is still selectable, which is where selecting
+   text is something somebody means to do. */
+.headrow, .row, .group { user-select: none; }
 .row { cursor: pointer; }
 
 /* ── problem flags ───────────────────────────────────────── */

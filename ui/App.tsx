@@ -658,7 +658,10 @@ export function App({ backend = overHttp, onPickFolder }: {
                           ? (view.closed ?? []).filter((k) => k !== part.key)
                           : [...(view.closed ?? []), part.key],
                       })}>
-                      <Icon name={shut ? 'right' : 'down'} size={15} />
+                      {/* The same catch as a breakdown's, turned the same
+                          way: one glyph that rotates, rather than two that
+                          swap and shift the heading as they go. */}
+                      <span className={`fold${shut ? '' : ' open'}`}><Icon name="right" size={14} /></span>
                       <h2>{part.title}</h2>
                       {part.count !== undefined && <span className="total">{part.count}</span>}
                     </button>

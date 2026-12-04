@@ -25,12 +25,15 @@ export function FoldAll({ items, tree, folded, setFolded, look }: {
   const parents = parentsIn(items, tree);
   return (
     <>
+      {/* The catch itself, in its two states: these do to every catch at once
+          what pressing one does to it, so they are drawn as it is — one
+          chevron, turned — rather than as an arrow beside a chevron. */}
       <button className={look} onClick={() => setFolded([])} disabled={folded.size === 0}>
-        <Icon name="down" size={14} /> Expand all
+        <span className="fold open"><Icon name="right" size={13} /></span> Expand all
       </button>
       <button className={look} onClick={() => setFolded(parents)}
         disabled={parents.length === 0 || parents.every((id) => folded.has(id))}>
-        <Icon name="right" size={14} /> Collapse all
+        <span className="fold"><Icon name="right" size={13} /></span> Collapse all
       </button>
     </>
   );
