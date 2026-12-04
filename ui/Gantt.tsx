@@ -82,13 +82,27 @@ interface Pull { id: string; edge: 'move' | 'from' | 'to'; was: Bar; x0: number;
 /** Where a pull has got the bar to, in days. */
 type Pulled = { from: number; to: number };
 
-function pulled(p: Pull, clientX: number): Pulled {
+/** `day` is the day the pointer is over.
+ *
+ *  An end goes to that day, whereabouts in the cell the pointer happens to
+ *  be: pointing at a column and saying "it finishes here" should put the end
+ *  in that column, not half a day short of it until the pointer is past the
+ *  middle. Zoomed in to a cell a day, half a day is twenty pixels of the bar
+ *  refusing to follow.
+ *
+ *  Carrying the whole bar is a different gesture — it was taken hold of
+ *  somewhere along its length and should keep that hold — so it travels by
+ *  whole days from where it was, which is what the pointer's own travel
+ *  rounds to. */
+function pulled(p: Pull, clientX: number, day: number): Pulled {
   const { from, to } = p.was;
-  const by = Math.round((clientX - p.x0) / p.px);
-  if (p.edge === 'move') return { from: from + by, to: to + by };
+  if (p.edge === 'move') {
+    const by = Math.round((clientX - p.x0) / p.px);
+    return { from: from + by, to: to + by };
+  }
   // An end pulled past the other stops against it: a bar always has a day in it.
-  if (p.edge === 'from') return { from: Math.min(from + by, to), to };
-  return { from, to: Math.max(to + by, from) };
+  if (p.edge === 'from') return { from: Math.min(day, to), to };
+  return { from, to: Math.max(day, from) };
 }
 
 /** Where a carried row would land: which line of the reading it sits on, how
@@ -242,15 +256,24 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
     setZoom(at.current);
   };
 
+  /** The day a point on the page is over. Measured against the calendar
+   *  itself rather than against where the pointer started, so it stays right
+   *  when the chart scrolls under a drag that has reached the edge. */
+  const inner = useRef<HTMLDivElement>(null);
+  const dayAt = (clientX: number) => {
+    const box = inner.current?.getBoundingClientRect();
+    return box ? view.from + Math.floor((clientX - box.x) / px) : view.from;
+  };
+
   const lastX = useRef(0);
   const drag = useDrag<Pull>({
     move: (e, held) => {
       lastX.current = e.clientX;
-      setLive({ id: held.id, ...pulled(held, e.clientX) });
+      setLive({ id: held.id, ...pulled(held, e.clientX, dayAt(e.clientX)) });
     },
     end: (held, moved) => {
       if (!moved) { setLive(null); return; }
-      const at = pulled(held, lastX.current);
+      const at = pulled(held, lastX.current, dayAt(lastX.current));
       setLive({ id: held.id, ...at });
       onMove(held.id, dateOf(at.from), dateOf(at.to));
     },
@@ -398,7 +421,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
         </div>
 
         <div className="gantt-time" ref={scroll}>
-          <div className="gantt-inner" style={{ width }}>
+          <div className="gantt-inner" ref={inner} style={{ width }}>
             <div className="gantt-cal">
               <div className="gantt-cal-row high">
                 {high.map((t) => (

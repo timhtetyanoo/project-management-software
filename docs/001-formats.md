@@ -746,7 +746,17 @@ gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress'
 
 A bar is about when the work happens, and it has three holds that say the whole
 of that. Drag its body to move the activity through time; pull either end to
-change where the work starts or finishes. The ends carry a cap and a grip at
+change where the work starts or finishes.
+
+An end goes to **the day the pointer is over**, whereabouts in that column the
+pointer happens to be: pointing at a column and saying "it finishes here"
+should put the end in that column, not half a day short of it until the
+pointer is past the middle — zoomed in to a cell a day, half a day is twenty
+pixels of the bar refusing to follow. The day is measured against the calendar
+rather than against where the pointer started, so it stays right when a drag
+reaches the edge and the chart scrolls under it. Carrying the whole bar is a
+different gesture — it was taken hold of somewhere along its length and keeps
+that hold — so it travels by whole days from where it was. The ends carry a cap and a grip at
 all times rather than only under the pointer — a hold you have to go looking
 for is a hold nobody finds — and they strengthen as the pointer comes over the
 bar. Each writes the dates straight back onto the item, so the chart and the
