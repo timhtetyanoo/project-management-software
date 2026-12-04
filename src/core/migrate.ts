@@ -1,0 +1,162 @@
+import type { Files } from './files.ts';
+import { APP_DIR } from './app.ts';
+import {
+  FORMAT, LEGACY_FILE, WORKSPACE_FILE, formatOf, readWorkspaceFile, writeWorkspaceFile,
+} from './workspacefile.ts';
+
+/** Bringing a workspace forward when the tool has moved on.
+ *
+ *  The tool is deployed, not installed: everyone is on the newest version the
+ *  moment they load the page, while their files are whatever they last were.
+ *  So the files have to be met where they are, every time one is opened.
+ *
+ *  A step is one change to what the format means, and says which of two kinds
+ *  it is. Most are mechanical — a key renamed, a scalar that became a list, a
+ *  file under a new name — and those run on their own, because asking somebody
+ *  to approve a rename is asking them to approve something they cannot check.
+ *  The rest need a person, because the tool would have to decide what someone
+ *  meant, and a tool that guesses at that quietly is worse than one that
+ *  stops.
+ *
+ *  Steps work on the text of the files, never on parsed items. Parsing applies
+ *  the schema as it is *now*, which is exactly what the old file does not
+ *  match — read an old module through the new definitions and a renamed
+ *  attribute has already become a phantom link before the step ever sees it. */
+export interface Step {
+  /** The format a workspace is in once this step has been applied. */
+  to: number;
+  /** What changed, said to the person whose files these are. */
+  what: string;
+  /** Bring the files forward. Absent where that cannot be done without
+   *  deciding something only a person can. What it touched does not have to
+   *  be reported: it is writing through something that is listening. */
+  run?: (files: Files) => Promise<void>;
+  /** What that person has to do, where `run` is absent. */
+  byHand?: string;
+}
+
+/** Every change to the format, in order. Nothing is ever removed from here: a
+ *  workspace that has not been opened in a year starts wherever it left off
+ *  and walks the whole way. */
+export const STEPS: Step[] = [
+  {
+    to: 2,
+    what: 'The workspace file is called workspace.yaml, where it used to be project.yaml.',
+    async run(files) {
+      const held = await files.read(LEGACY_FILE);
+      if (held === null) return;
+      await files.write(WORKSPACE_FILE, held);
+      await files.remove(LEGACY_FILE);
+    },
+  },
+];
+
+/** Where a workspace stands against the tool reading it. */
+export interface Compatibility {
+  /** The format the files are in, and the one the tool writes. */
+  from: number;
+  to: number;
+  /** Written by a newer tool than this one, which is not something to fix
+   *  here: the files know more than the code does. */
+  ahead: boolean;
+  /** What it still needs, in order. */
+  pending: Step[];
+  /** Of those, the ones a person has to do. Nothing is applied while any of
+   *  these are outstanding: half a migration is worse than none. */
+  byHand: Step[];
+}
+
+export async function inspect(files: Files): Promise<Compatibility> {
+  const from = (await formatOf(files)) ?? FORMAT;
+  const pending = STEPS.filter((s) => s.to > from && s.to <= FORMAT).sort((a, b) => a.to - b.to);
+  return {
+    from,
+    to: FORMAT,
+    ahead: from > FORMAT,
+    pending,
+    byHand: pending.filter((s) => !s.run),
+  };
+}
+
+/** What a workspace held before it was brought forward, kept beside it.
+ *
+ *  One file rather than a folder of copies: it is not markdown and not yaml,
+ *  so nothing that walks a workspace mistakes it for part of one, and putting
+ *  it back is reading one thing. */
+export function backupPath(from: number): string {
+  return `${APP_DIR}/before-format-${from}.json`;
+}
+
+export interface Brought {
+  from: number;
+  to: number;
+  /** The steps that ran, for telling someone what happened to their files. */
+  applied: Step[];
+  touched: string[];
+  /** Where what they held before was put, or null where nothing was touched. */
+  backup: string | null;
+}
+
+/** Bring a workspace up to the format this tool writes.
+ *
+ *  Refuses outright rather than doing the part it can, where any step needs a
+ *  person: a workspace halfway between two formats is in neither, and the file
+ *  would then claim a format its contents do not match. */
+export async function bringForward(files: Files): Promise<Brought> {
+  const standing = await inspect(files);
+  if (standing.ahead) {
+    throw new Error(`This workspace is in format ${standing.from}, newer than this tool reads (${FORMAT}).`);
+  }
+  if (standing.byHand.length > 0) {
+    throw new Error(`This workspace needs ${standing.byHand.length === 1 ? 'a change' : 'changes'} only you can make.`);
+  }
+  if (standing.pending.length === 0) {
+    return { from: standing.from, to: standing.to, applied: [], touched: [], backup: null };
+  }
+
+  const before: Record<string, string | null> = {};
+  const watched = recording(files, before);
+
+  const applied: Step[] = [];
+  for (const step of standing.pending) {
+    await step.run!(watched);
+    applied.push(step);
+  }
+
+  // Said last, so a workspace only claims the new format once it is in it.
+  const info = await readWorkspaceFile(watched);
+  await writeWorkspaceFile(watched, info);
+
+  const backup = backupPath(standing.from);
+  await files.write(backup, JSON.stringify({ format: standing.from, files: before }, null, 2));
+  return { from: standing.from, to: standing.to, applied, touched: Object.keys(before), backup };
+}
+
+/** The same files, keeping what each one held the first time it was written
+ *  to or taken away. A step cannot forget to report what it touched, because
+ *  it is not asked to: what it touched is whatever it wrote. */
+function recording(files: Files, before: Record<string, string | null>): Files {
+  const keep = async (path: string) => {
+    if (!(path in before)) before[path] = await files.read(path);
+  };
+  return {
+    root: files.root,
+    read: (path) => files.read(path),
+    async write(path, text) { await keep(path); await files.write(path, text); },
+    async remove(path) { await keep(path); await files.remove(path); },
+  };
+}
+
+/** Put a workspace back as it was before it was brought forward. The backup
+ *  holds what every file it touched held, including the ones it made — those
+ *  are recorded as having held nothing, so putting it back takes them away. */
+export async function putBack(files: Files, backup: string): Promise<string[]> {
+  const text = await files.read(backup);
+  if (text === null) throw new Error(`No ${backup} to put back.`);
+  const held = (JSON.parse(text) as { files?: Record<string, string | null> }).files ?? {};
+  for (const [path, was] of Object.entries(held)) {
+    if (was === null) await files.remove(path); else await files.write(path, was);
+  }
+  await files.remove(backup);
+  return Object.keys(held);
+}

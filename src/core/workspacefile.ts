@@ -46,6 +46,26 @@ export async function workspaceFileOf(files: Files): Promise<string | null> {
   return (await stored(files))?.name ?? null;
 }
 
+/** What format a workspace says it is in, without judging it. Asked before a
+ *  workspace is read properly, because whether this tool can read it at all is
+ *  the first question — and a workspace from a newer tool must be refused
+ *  rather than parsed by rules it was not written under.
+ *
+ *  Null where the folder is not a workspace. A file with no `format` is from
+ *  before the number existed, which is format 1. */
+export async function formatOf(files: Files): Promise<number | null> {
+  const file = await stored(files);
+  if (!file) return null;
+  try {
+    const raw = (parseYaml(file.text) ?? {}) as Record<string, unknown>;
+    const said = Number(raw.format);
+    return Number.isInteger(said) && said > 0 ? said : 1;
+  } catch {
+    // Unreadable is not the same as absent, and is the reader's to report.
+    return FORMAT;
+  }
+}
+
 export async function readWorkspaceFile(files: Files): Promise<WorkspaceInfo> {
   const file = await stored(files);
   if (!file) throw new WorkspaceError(`${files.root} is not a workspace — it has no ${WORKSPACE_FILE}.`);

@@ -477,7 +477,63 @@ module simply means none of that artifact yet.
 Format 1 called this file `.pma/project.yaml`, from when a workspace was called
 a project — the word now belongs to one of the two halves the artifacts are
 split into. A folder still holding the old name opens and reads as it did, and
-is rewritten under the new one the first time anything is written to it.
+is brought forward the moment it is opened.
+
+## Bringing a workspace forward
+
+The tool is deployed, not installed. Everyone is on the newest version the
+moment they load the page, while their files are whatever they last were — so
+the files have to be met where they are, every time one is opened. That check
+runs on opening a folder and does nothing at all in the ordinary case: one
+small file read, and the formats match.
+
+A **step** in `src/core/migrate.ts` is one change to what the format means. It
+says which of two kinds it is:
+
+```ts
+{ to: 2, what: 'The workspace file is called workspace.yaml…', run: async (files) => { … } }
+{ to: 3, what: 'Two artifacts merged into one.', byHand: 'Decide which of the two each item belongs to.' }
+```
+
+One with a `run` is **mechanical** — a key renamed, a scalar that became a
+list, a file under a new name — and is applied on its own, because asking
+somebody to approve a rename is asking them to approve something they cannot
+check. One with `byHand` needs a person, because the tool would have to decide
+what someone meant, and a tool that guesses at that quietly is worse than one
+that stops.
+
+Three rules the machinery keeps:
+
+- **A step works on the text of the files, never on parsed items.** Parsing
+  applies the schema as it is *now*, which is exactly what the old file does not
+  match — read an old module through the new definitions and a renamed
+  attribute has already become a phantom link before the step ever sees it.
+- **Nothing is applied while any step needs a person.** A workspace halfway
+  between two formats is in neither, and its file would claim a format its
+  contents do not match.
+- **The format is written last**, so a workspace only claims the new one once
+  it is in it.
+
+What the files held before is kept beside them in
+`.pma/before-format-<n>.json` — one file rather than a folder of copies, so
+nothing that walks a workspace mistakes it for part of one, and `putBack` is
+reading one thing. A step writes through something that is listening, so it
+cannot forget to report what it touched: what it touched is whatever it wrote.
+
+Nothing is ever removed from the list of steps. A workspace that has not been
+opened in a year starts wherever it left off and walks the whole way.
+
+**Most changes need no step at all**, and should be shaped so they do not. A new
+optional attribute is simply absent from older files. A changed shape can be
+read both ways and written the new way — `channel: email` still reads where the
+list is now `[email, meeting]` — and those files heal as they are touched, at no
+cost to anyone who never opens that item. The number is bumped for the changes
+that are genuinely breaking: a rename, a removal, a changed meaning.
+
+A workspace **newer** than the tool reading it is refused outright rather than
+migrated, since the files know more than the code does. On a page that updates
+itself that usually means the code is the stale half — a tab left open since
+before the last release — so the page says to reload first.
 
 ## More than one analysis on a page
 

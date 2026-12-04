@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync, watch } from 'node:fs'
 import { extname, join, resolve } from 'node:path';
 import {
   APP_DIR, APP_NAME, WORKSPACE_FILE,
-  applyOp, changed, initWorkspace, loadWorkspace, WorkspaceError, type Snapshot,
+  applyOp, bringForward, changed, initWorkspace, loadWorkspace, WorkspaceError, type Snapshot,
 } from './core/index.ts';
 import { browse, filesAt, isWorkspace, readConfig, rememberWorkspace } from './host/index.ts';
 import { workbookName, workbookOf } from './export.ts';
@@ -49,7 +49,14 @@ async function workspaceJson() {
   // Read before loading: a change during the load then counts as unseen.
   const seen = version;
   try {
-    return { ok: true as const, version: seen, workspace: await loadWorkspace(filesAt(workspacePath)), path: workspacePath, recent };
+    const files = filesAt(workspacePath);
+    // A workspace written by an older version of the tool is brought forward
+    // before it is read. Nothing to do in the ordinary case, where it is one
+    // small file read; it runs here rather than at startup so that it covers
+    // a folder arriving from argv, from the config, or from Open alike.
+    const brought = await bringForward(files);
+    for (const step of brought.applied) console.log(`  brought forward: ${step.what}`);
+    return { ok: true as const, version: seen, workspace: await loadWorkspace(files), path: workspacePath, recent };
   } catch (err) {
     return {
       ok: false as const,
