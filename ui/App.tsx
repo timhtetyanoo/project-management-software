@@ -26,7 +26,8 @@ import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
 import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
-import { canNest, treeOrder } from '../src/core/tree.ts';
+import { canNest, childrenOf, treeOrder } from '../src/core/tree.ts';
+import { barOf } from '../src/core/gantt.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -1069,6 +1070,19 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
     const missing = def.required && !item.attributes[name] && def.default === undefined;
     /** One of a map's two axes, and so the map's to set. */
     const onAxis = name === artifactDef?.map?.x || name === artifactDef?.map?.y;
+    /** What a chart rolls up from an item's parts, where this is the attribute
+     *  it rolls and the item has parts. A summary's progress is its parts'
+     *  answer: the page shows it and does not ask, the same as the chart does.
+     *  Two places to say one thing is one place too many, and the half that
+     *  was written by hand would quietly lose to the half that is worked out
+     *  every time one of the parts moved. */
+    const mine = artifactDef?.gantt?.progress === name && artifactDef.tree
+      ? workspace.items.filter((c) => c.artifact === item.artifact)
+      : null;
+    const rolled = mine && childrenOf(item.id, mine, artifactDef!.tree!).length > 0
+      ? barOf(item, mine, artifactDef!.tree, artifactDef!.gantt!)?.progress ?? 0
+      : null;
+    const told = onAxis || rolled !== null;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (
       <div className="field" key={name}>
@@ -1141,12 +1155,14 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
           // Nothing set is not the bottom of the scale either, so the field
           // says so rather than sitting the handle at nought.
           <Slider key={`${item.id}:${name}`} scale={def.scale}
-            value={isSet(item.attributes[name] ?? def.default)
+            value={rolled ?? (isSet(item.attributes[name] ?? def.default)
               ? Number(item.attributes[name] ?? def.default)
-              : null}
-            readOnly={onAxis} bare={onAxis}
-            title={onAxis ? `Set by dragging ${item.id} on the ${artifactDef?.map?.title.toLowerCase()}` : undefined}
-            onCommit={set} onClear={def.required || onAxis ? undefined : () => set('')} />
+              : null)}
+            readOnly={told} bare={onAxis}
+            title={onAxis
+              ? `Set by dragging ${item.id} on the ${artifactDef?.map?.title.toLowerCase()}`
+              : rolled !== null ? `${rolled}% — taken from what is in it` : undefined}
+            onCommit={set} onClear={def.required || told ? undefined : () => set('')} />
         ) : (
           <input value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
         )}

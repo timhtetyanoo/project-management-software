@@ -755,8 +755,11 @@ and when the person beside you is pointing at a bar and asking about it, what
 you both need is the name it will still have tomorrow. The
 progress column is a slider per row, taking its name and its ends from the
 attribute the chart was pointed at. A summary shows the figure it takes from
-its parts and offers no slider: it has already been answered. Nothing is
-written until the slider is let go.
+its parts and offers no slider: it has already been answered. Its own page says
+the same — the field there is the rolled figure, read-only, with the reason in
+its tooltip. One question, one answer, in both places; a figure written by hand
+on the parent would quietly lose to the one worked out, every time a part
+moved. Nothing is written until the slider is let go.
 
 Zoom is how wide a day is drawn, stepped in and out along a ladder of widths,
 and the calendar divides itself to suit: days under weeks when they are wide
