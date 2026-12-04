@@ -48,6 +48,11 @@
   --dot-wont: oklch(0.58 0.015 280);
   --sans: "IBM Plex Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* The line every control in a bar stands on. Each of them is that line with
+     padding round it, so declaring it once is what keeps a search box, a chip
+     and the New button the same height — and a bar the same height whichever
+     of them it is holding. */
+  --bar-line: 17px;
 }
 
 /* Dark: the same design, lit the other way round. Set by the theme switch in
@@ -223,7 +228,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border: 1px solid rgba(var(--line), 0.12); border-radius: 9px; background: var(--surface);
 }
 .search:focus-within { border-color: var(--focus); }
-.search input { border: 0; outline: 0; background: none; width: 100%; font: 400 13px var(--sans); }
+/* A bare input is taller than the line of text beside it, which used to show
+   as the bar — and the table under it — nudging up when ticking a row swapped
+   the search and its buttons for what can be done to the rows you ticked. */
+.search input {
+  border: 0; outline: 0; background: none; width: 100%; font: 400 13px var(--sans);
+  height: var(--bar-line); line-height: var(--bar-line);
+}
 .search svg { color: var(--ter); flex: none; }
 
 .primary {
@@ -231,6 +242,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   white-space: nowrap;
   background: var(--ink); color: var(--surface);
   padding: 8px 15px; border-radius: 9px; font: 500 13px var(--sans);
+  line-height: var(--bar-line);
 }
 .primary:hover { background: var(--ink-hover); }
 
@@ -1115,6 +1127,7 @@ code, pre { user-select: text; }
   padding: 7px 11px; border-radius: 9px;
   border: 1px solid rgba(var(--line), 0.12); background: var(--surface);
   font: 400 13px var(--sans); color: var(--sub); white-space: nowrap;
+  line-height: var(--bar-line);
 }
 .chip:hover { color: var(--ink); border-color: rgba(var(--line), 0.2); }
 .chip.on { color: var(--accent-ink); background: var(--accent-bg); border-color: transparent; }
