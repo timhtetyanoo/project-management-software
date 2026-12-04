@@ -726,8 +726,15 @@ export function App({ backend = overHttp, onPickFolder }: {
 
       {picker === 'settings' && (
         <WorkspaceSettings name={workspace.name} span={workspace.span}
-          onRename={(name) => { setPicker(null); void edit({ op: 'rename', name }); }}
-          onSpan={({ from, to }) => void edit({ op: 'span', from, to }, 'project dates')}
+          onSave={({ name, span }) => {
+            setPicker(null);
+            // In turn, not together: both write the same one file, and two
+            // edits racing for it would leave whichever finished last.
+            void (async () => {
+              if (name !== undefined) await edit({ op: 'rename', name });
+              if (span) await edit({ op: 'span', from: span.from, to: span.to }, 'project dates');
+            })();
+          }}
           onClose={() => setPicker(null)} />
       )}
 

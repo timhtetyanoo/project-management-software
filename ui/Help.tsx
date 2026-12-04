@@ -314,8 +314,8 @@ const HOWTOS: How[] = [
     title: 'Name the project, and say how long it runs',
     steps: [
       'Press the workspace card at the foot of the sidebar and choose **Project settings…**.',
-      'Type a new **Name** and press **Enter** to rename it.',
-      'Set **Runs from** to say how long the project runs. That is the window a Gantt chart draws; leave an end empty and the work itself decides it.',
+      'Change the **Name**, or **Runs from** — how long the project runs, which is the window a Gantt chart draws. Leave an end empty and the work itself decides it.',
+      'Press **Save**. Nothing is written until you do, so you can think better of it by closing the panel instead.',
     ],
     note: 'Both are the workspace\u2019s own. Ids, modules and links are named after neither, so nothing inside changes — and ⌘Z takes either back like any other edit.',
   },

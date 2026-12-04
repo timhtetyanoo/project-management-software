@@ -37,16 +37,20 @@ export function WorkspaceMenu({ path, onSettings, onOpen, onNew, onClose }: {
 /** What the project is called and how long it runs: the two things the
  *  workspace says about itself rather than about anything in it. Both belong
  *  here rather than beside whatever happens to draw them. */
-export function WorkspaceSettings({ name, span, onRename, onSpan, onClose }: {
+export function WorkspaceSettings({ name, span, onSave, onClose }: {
   name: string;
   span: { from?: string; to?: string } | undefined;
-  onRename: (name: string) => void;
-  onSpan: (span: { from: string; to: string }) => void;
+  /** Only what changed. A save that left the dates alone should not write
+   *  them, and should not stand as a step of its own to take back. */
+  onSave: (changes: { name?: string; span?: { from: string; to: string } }) => void;
   onClose: () => void;
 }) {
+  // The whole panel is one form, held until it is saved. Dates that wrote
+  // themselves while a name waited for a button made one panel behave two
+  // ways, and left no way to think better of half of it.
   const [text, setText] = useState(name);
-  const from = span?.from ?? '';
-  const to = span?.to ?? '';
+  const [from, setFrom] = useState(span?.from ?? '');
+  const [to, setTo] = useState(span?.to ?? '');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -54,8 +58,15 @@ export function WorkspaceSettings({ name, span, onRename, onSpan, onClose }: {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const ready = !!text.trim() && text.trim() !== name;
-  const rename = () => { if (ready) onRename(text.trim()); };
+  const named = text.trim();
+  const moved = from !== (span?.from ?? '') || to !== (span?.to ?? '');
+  const renamed = !!named && named !== name;
+  /** Nothing to save, or nothing it could be saved as. */
+  const ready = (renamed || moved) && !!named;
+  const save = () => {
+    if (!ready) return;
+    onSave({ ...(renamed ? { name: named } : {}), ...(moved ? { span: { from, to } } : {}) });
+  };
 
   return (
     <>
@@ -68,22 +79,25 @@ export function WorkspaceSettings({ name, span, onRename, onSpan, onClose }: {
         </div>
         <div className="modal-body">
           <div className="modal-label">Name</div>
-          <div className="newws">
-            <input value={text} autoFocus onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') rename(); }} />
-            <button className="primary" disabled={!ready} onClick={rename}>Rename</button>
-          </div>
+          <input value={text} autoFocus onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
 
           <div className="modal-label">Runs from</div>
           <div className="setrow">
-            <input type="date" value={from} onChange={(e) => onSpan({ from: e.target.value, to })} />
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
             <span>to</span>
-            <input type="date" value={to} onChange={(e) => onSpan({ from, to: e.target.value })} />
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
           </div>
-          <div className="modal-hint">
-            How long the project runs, and so the window a chart of the work draws. Leave an end
-            empty and the work itself decides it. Written to <code>{APP_DIR}/workspace.yaml</code>,
-            with the name — nothing inside the workspace is named after either.
+
+          <div className="modal-foot">
+            <span className="modal-hint">
+              How long the project runs, and so the window a chart of the work draws. Leave an end
+              empty and the work itself decides it. Written to <code>{APP_DIR}/workspace.yaml</code>,
+              with the name — nothing inside the workspace is named after either.
+            </span>
+            <button className="primary" disabled={!ready} onClick={save}>Save</button>
           </div>
         </div>
       </div>
