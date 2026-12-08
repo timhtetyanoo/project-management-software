@@ -1171,11 +1171,15 @@ code, pre { user-select: text; }
 .pop-row:hover { background: rgba(var(--line), 0.05); }
 .pop-row:disabled { opacity: 0.4; cursor: default; }
 .pop-row:disabled:hover { background: none; }
-.tick {
+/* The box drawn in a popover row, saying whether that row is on. Not `.tick`
+   — that is the checkbox a table row is selected with, which is invisible
+   until the row is hovered or ticked, and this one was wearing its opacity:
+   every box in Filter and Columns was blank whatever it held. */
+.pop-tick {
   display: grid; place-items: center; width: 15px; height: 15px; flex: none;
   border: 1px solid rgba(var(--line), 0.2); border-radius: 4px; color: var(--on-accent);
 }
-.tick.on { background: var(--accent); border-color: var(--accent); }
+.pop-tick.on { background: var(--accent); border-color: var(--accent); }
 .pop-action {
   display: block; width: 100%; text-align: left;
   padding: 6px 9px; border-radius: 7px;

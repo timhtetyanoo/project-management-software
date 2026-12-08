@@ -28,6 +28,24 @@ const MIN_WIDTH = 56;
  *  or dragged, and the schema knows nothing of it. */
 const TICK = '26px';
 
+/** The trace link a list groups under, where it has one: the artifact's first
+ *  single-target link in the chain — a need under its stakeholder, a
+ *  deliverable under the activity it comes out of. Grouping is a traceability
+ *  question ("whose needs are these?"), so relations are not candidates, and
+ *  neither is a link that only says one thing is a case of another: a party
+ *  may be classified as a stakeholder, which is a field on the party and no
+ *  reason to break the register into sections.
+ *
+ *  Null for most artifacts, which have no such link. The switch that turns
+ *  grouping on is then not offered at all — a switch that does nothing is
+ *  worse than no switch, since it leaves you wondering what you have
+ *  misunderstood about it. */
+function groupingLink(artifact?: string) {
+  if (!artifact) return null;
+  return Object.values(SCHEMA.traceLinks)
+    .find((l) => l.chain !== false && l.cardinality === 'one' && acceptsFrom(l, artifact)) ?? null;
+}
+
 
 export function TableControls({ type, kind, items, view, setView }: {
   type?: ArtifactDef; kind?: string; view: View; setView: (v: View) => void;
@@ -36,6 +54,7 @@ export function TableControls({ type, kind, items, view, setView }: {
 }) {
   const [open, setOpen] = useState<'columns' | 'filter' | null>(null);
   const columns = columnsFor(type, kind);
+  const groups = groupingLink(type?.key);
   const enums = columns.filter((c) => c.attr?.type === 'enum');
   const activeFilters = Object.values(view.filters).reduce((n, v) => n + v.length, 0);
 
@@ -70,7 +89,7 @@ export function TableControls({ type, kind, items, view, setView }: {
                             ...view,
                             filters: { ...view.filters, [column.key]: toggle(view.filters[column.key] ?? [], value) },
                           })}>
-                          <span className={`tick${on ? ' on' : ''}`}>{on && <Icon name="check" size={12} />}</span>
+                          <span className={`pop-tick${on ? ' on' : ''}`}>{on && <Icon name="check" size={12} />}</span>
                           <Badge value={value} />
                         </button>
                       );
@@ -105,24 +124,32 @@ export function TableControls({ type, kind, items, view, setView }: {
                   return (
                     <button key={column.key} className="pop-row" disabled={last}
                       onClick={() => setView({ ...view, hidden: toggle(view.hidden, column.key) })}>
-                      <span className={`tick${on ? ' on' : ''}`}>{on && <Icon name="check" size={12} />}</span>
+                      <span className={`pop-tick${on ? ' on' : ''}`}>{on && <Icon name="check" size={12} />}</span>
                       {column.label}
                     </button>
                   );
                 })}
               </div>
-              <div className="pop-group">
-                <div className="pop-label">Layout</div>
-                <button className="pop-row" onClick={() => setView({ ...view, grouped: !view.grouped })}>
-                  <span className={`tick${view.grouped ? ' on' : ''}`}>{view.grouped && <Icon name="check" size={12} />}</span>
-                  Group rows
-                </button>
-                {view.sort && (
-                  <button className="pop-action" onClick={() => setView({ ...view, sort: null })}>
-                    Clear sort ({view.sort.key})
-                  </button>
-                )}
-              </div>
+              {(groups || view.sort) && (
+                <div className="pop-group">
+                  <div className="pop-label">Layout</div>
+                  {groups && (
+                    <button className="pop-row" onClick={() => setView({ ...view, grouped: !view.grouped })}>
+                      <span className={`pop-tick${view.grouped ? ' on' : ''}`}>{view.grouped && <Icon name="check" size={12} />}</span>
+                      {/* Named for what the rows gather under, not for the
+                          link's own name: "Group by activity" rather than
+                          "Group by from activity". */}
+                      Group by {((groups.to.length === 1
+                        ? SCHEMA.artifacts[groups.to[0]]?.name : undefined) ?? groups.name).toLowerCase()}
+                    </button>
+                  )}
+                  {view.sort && (
+                    <button className="pop-action" onClick={() => setView({ ...view, sort: null })}>
+                      Clear sort ({view.sort.key})
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </>
         )}
@@ -226,19 +253,11 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
 
   const byId = useMemo(() => new Map(workspace.items.map((i) => [i.id, i])), [workspace.items]);
 
-  /** Rows group under the target of the artifact's first single-target trace
-   *  link in the chain — for needs that is the stakeholder. Grouping is a
-   *  traceability question ("whose needs are these?"), so relations are not
-   *  candidates, and neither is a link that only says one thing is a case of
-   *  another: a party may be classified as a stakeholder, which is a field on
-   *  the party and no reason to break the register into sections. Nothing
-   *  here names an artifact. */
+  /** What the rows group under, where the artifact has anything to group by
+   *  and the switch is on. Nothing here names an artifact. */
   const link = useMemo(
-    () => (type && view.grouped
-      ? Object.values(workspace.schema.traceLinks)
-        .find((l) => l.chain !== false && l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null
-      : null),
-    [workspace.schema.traceLinks, type, view.grouped],
+    () => (view.grouped ? groupingLink(type?.key) : null),
+    [type, view.grouped],
   );
 
   /** The rows, and how deep each one sits. An artifact whose items nest reads
