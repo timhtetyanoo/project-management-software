@@ -3,6 +3,7 @@
 ```yaml
 id: D-6
 registered: 2026-03-03
+due: 2026-09-11
 delivered: 2026-09-18
 produces: A-2
 ```
@@ -23,6 +24,7 @@ What the masonry is actually like, measured with the chamber empty. The thing th
 ```yaml
 id: D-1
 registered: 2026-02-10
+due: 2027-03-12
 produces: A-8
 ```
 
@@ -41,6 +43,7 @@ Both leaves hung, swinging, and watertight against the sill.
 ```yaml
 id: D-2
 registered: 2026-02-10
+due: 2027-02-12
 produces: A-10
 ```
 
@@ -58,6 +61,7 @@ Relay logic, demonstrable to the inspector without taking anyone's word for it.
 ```yaml
 id: D-3
 registered: 2026-02-24
+due: 2027-01-29
 produces: A-11
 ```
 
@@ -75,6 +79,7 @@ One panel in the cabin, with the interlock state visible on it whether or not an
 ```yaml
 id: D-4
 registered: 2026-04-07
+due: 2027-04-30
 produces: A-13
 ```
 
@@ -92,6 +97,7 @@ Without it the lock may not carry traffic, whatever else is finished.
 ```yaml
 id: D-5
 registered: 2026-05-04
+due: 2027-04-23
 ```
 
 Not work in the breakdown and not anybody's activity, but the waterway authority will not take the lock back without it.

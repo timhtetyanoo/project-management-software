@@ -305,8 +305,9 @@ const HOWTOS: How[] = [
     title: 'Track what you hand over, and watch the dates move',
     steps: [
       'Open **Deliverables** and press **New Deliverable**. Name it as the thing handed over, not as the work: *replacement gates, installed*.',
+      'Set **Due** to the day it is owed — what was agreed, which holds still until something else is agreed.',
       'Set **From activity** where it comes out of one. Leave it empty where it does not — a report the funder asks for is a deliverable before it is anybody\'s work — and the list keeps those under **Unassigned**.',
-      'In **Forecasts**, press **Add forecast** each time you are asked when it will land: the day you are asked, and the day you then expect. The first one is the baseline. Nothing is overwritten; each telling is a line of its own.',
+      'In **Forecasts**, press **Add forecast** each time you are asked when it will land: the day you are asked, and the day you then expect. That is the other question — not what was agreed, but what it looks like from here — and the gap between the two is the slip. The first one is the baseline of the series. Nothing is overwritten; each telling is a line of its own.',
       'When it lands, turn **Delivered** on.',
       'Scroll to **Milestone trend analysis** to see every deliverable at once. Hover a line or its name to pick it out; press the name to open it.',
     ],

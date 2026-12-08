@@ -988,9 +988,21 @@ it was then expected. That is a `log` whose `entry` is `date` rather than prose
 - 2026-09-07: 2027-03-26
 ```
 
-The first entry is the baseline. It is kept nowhere else: what was first
-promised is simply the first thing that was said, and a second field holding it
-would only drift from the series it was taken from.
+The first entry is the baseline of the series — what was said the first time
+anybody asked.
+
+Beside the series a deliverable carries a **due** date: the day it is owed.
+These are two questions, not one said twice. Due is what was *agreed*, and it
+holds still until somebody agrees something else; a forecast is what it looks
+like *from here*, and there is a new one every time the question is asked. A
+slip is the distance between them, which is what the trend draws.
+
+This field was once deliberately absent, on the grounds that a second copy of
+the baseline would drift from the series it was taken from. That risk is real
+and the answer is to keep them distinct rather than to go without: due is not a
+copy of the first forecast, and nothing keeps the two in step, because agreeing
+a new date and expecting a different one are different events. Set due once,
+and again only when it is genuinely re-agreed.
 
 The product artifacts form one chain because each really does come from the
 last. A risk and an activity do not stand in that relation, so nothing joins

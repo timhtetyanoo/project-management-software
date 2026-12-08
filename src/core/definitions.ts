@@ -254,6 +254,11 @@ export const SCHEMA: Schema = {
       icon: 'deliverable',
       attributes: {
         registered: { type: 'date', required: true },
+        // The day it is owed. One date, held still: what was agreed, and what
+        // a slip is a slip against. The forecasts below are the other
+        // question — what it looks like from here, asked again each time
+        // somebody asks — and a trend is the distance between the two.
+        due: { type: 'date', description: 'The day it is owed. What was agreed, as against the forecasts, which are what it looks like from here.' },
         // Whether it has been handed over, and the day it was. The same
         // switch a realised risk carries: the question is yes or no, and the
         // day is the answer's small print.
@@ -271,7 +276,7 @@ export const SCHEMA: Schema = {
           description: 'On each day it was asked, the day it was then expected. The first is the baseline.',
         },
       ],
-      page: ['registered', 'produces', 'Description', 'delivered', 'Forecasts'],
+      page: ['registered', 'due', 'produces', 'Description', 'delivered', 'Forecasts'],
       trend: { title: 'Milestone trend analysis', section: 'Forecasts', delivered: 'delivered' },
     },
 
