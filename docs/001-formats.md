@@ -370,6 +370,14 @@ In the item's yaml block, keyed by role, like any other field of the item:
 stakeholder: skipper               # cardinality: one  → scalar
 ```
 
+A trace link is a step in the chain traceability reads — what came from what —
+unless it says `chain: false`. That one flag is for a link that is a
+*reference* rather than a derivation. A party naming the stakeholder it is a
+case of is one: nothing about the stakeholder was worked out from the party,
+and reading it as a step would put the people register in among the coverage
+columns. It still shows on both items' pages and still navigates both ways;
+it simply is not a link in the chain.
+
 ## Relations
 
 At the end of the artifact's own module, under a top-level `# Relations` heading,
@@ -971,8 +979,8 @@ did, which is the only way the second one ever gets written.
 
 **Deliverables** is what the project hands over. Each may say which activity it
 comes out of, and may equally say nothing: a report the funder asks for is a
-deliverable before it is anybody's work. That link is the one optional trace
-link in the schema — `required: false`, and covering nothing in either
+deliverable before it is anybody's work. That is one of the two optional trace
+links in the schema — `required: false`, and covering nothing in either
 direction, so a deliverable that stands alone is not a gap and neither is an
 activity that hands nothing over. Where it is set the list groups under it, so
 the register reads as the breakdown does.

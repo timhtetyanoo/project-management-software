@@ -70,11 +70,12 @@ export const SCHEMA: Schema = {
 
   artifacts: {
     // ── Project ──────────────────────────────────────────────
-    // Declared, and no more than declared. Each one is a page and a module of
-    // its own; what goes inside is still to be designed, and is not assumed to
-    // look like the product half. Nothing here traces anywhere yet: the product
-    // artifacts form one chain because each really does come from the last,
-    // which is not true of a risk and an activity.
+    // Each one is a page and a module of its own, and is not assumed to look
+    // like the product half. Nothing here is a step in that half's chain: the
+    // product artifacts form one because each really does come from the last,
+    // which is not true of a risk and an activity. The one link across is a
+    // party naming the stakeholder it is a case of, and that is a reference
+    // rather than a derivation, so it stays out of the chain.
     party: {
       key: 'party',
       // Stored as parties — named people and organisations, as against the
@@ -133,10 +134,11 @@ export const SCHEMA: Schema = {
       // Who hears what, how, and how often. Regular or when it comes up —
       // "as needed" is a plan too, as long as somebody owns it.
       // Said in the order a register reads: what they are, what they are to
-      // us, how they are reached, when they came in, and where they sit on
-      // the map. Without this the page falls back to grouping by type, which
+      // us, which class of interest they are a case of where they are one,
+      // how they are reached, when they came in, and where they sit on the
+      // map. Without this the page falls back to grouping by type, which
       // puts a party's role in among the numbers.
-      page: ['type', 'role', 'channel', 'registered', 'interest', 'power', 'Description'],
+      page: ['type', 'role', 'represents', 'channel', 'registered', 'interest', 'power', 'Description'],
       plan: {
         title: 'Communication plan',
         columns: [
@@ -476,11 +478,12 @@ export const SCHEMA: Schema = {
       // Only the requirements that matter to the architecture raise a concern.
       covers: false,
     },
-    // The one link in the project half, and the only optional one anywhere: a
-    // deliverable usually comes out of an activity, and sometimes comes from
-    // nowhere in the breakdown at all — a report the funder asks for is a
-    // deliverable before it is work. It covers nothing in either direction,
-    // so an activity that hands nothing over is not a gap.
+    // The two optional links, both in the project half. A deliverable usually
+    // comes out of an activity, and sometimes comes from nowhere in the
+    // breakdown at all — a report the funder asks for is a deliverable before
+    // it is work. Neither covers anything in either direction, so an activity
+    // that hands nothing over is not a gap, and neither is a stakeholder
+    // nobody has put a name to.
     produces: {
       key: 'produces',
       name: 'From activity',
@@ -490,6 +493,27 @@ export const SCHEMA: Schema = {
       cardinality: 'one',
       required: false,
       covers: false,
+    },
+    // A named party may be a case of one of the classes of interest the
+    // product half calls stakeholders — the Harbourmaster is an Operator —
+    // and may equally be neither: a landowner whose field the works cross is
+    // a party to the project and no part of the product's picture of who it
+    // is for. So it is offered and never asked for, and a stakeholder with no
+    // party named against it is not a gap: a class of interest is real before
+    // anybody has put a name to it.
+    represents: {
+      key: 'represents',
+      name: 'Stakeholder',
+      inverse: 'Parties',
+      from: ['party'],
+      to: ['stakeholder'],
+      cardinality: 'one',
+      required: false,
+      covers: false,
+      // A case of, not a step from: nothing about the stakeholder was worked
+      // out from the party, so traceability does not read it as a link in
+      // the chain and the register stays out of the coverage columns.
+      chain: false,
     },
     source: {
       key: 'source',

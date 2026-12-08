@@ -99,6 +99,10 @@ export function traceLayout(schema: Schema): string[][] {
   const root = schema.traceability.scope;
   const upstreamOf = new Map<string, string[]>();
   for (const link of Object.values(schema.traceLinks)) {
+    // A link that is a reference rather than a derivation is no part of the
+    // chain: it still shows on both items' pages, and traceability is about
+    // what came from what.
+    if (link.chain === false) continue;
     for (const from of link.from) {
       upstreamOf.set(from, [...(upstreamOf.get(from) ?? []), ...link.to]);
     }

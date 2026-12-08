@@ -5,6 +5,7 @@ id: P-1
 tag: rws
 type: entity
 role: Sponsor and asset owner
+represents: SH-3
 channel: [email, meeting]
 interest: 97
 power: 83
@@ -20,6 +21,7 @@ id: P-2
 tag: hm
 type: person
 role: Operator of the waterway
+represents: SH-2
 channel: [phone, whatsapp]
 interest: 80
 power: 34
@@ -35,6 +37,7 @@ id: P-3
 tag: insp
 type: entity
 role: Certifying authority
+represents: SH-4
 channel: [meeting]
 interest: 6
 power: 82
@@ -65,6 +68,7 @@ id: P-5
 tag: boa
 type: entity
 role: Represents the traffic
+represents: SH-1
 channel: [email]
 interest: 3
 power: 6

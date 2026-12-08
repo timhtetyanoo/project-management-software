@@ -418,6 +418,14 @@ export interface TraceLinkDef {
    *  requirement raises an architectural concern, so that link does not ask
    *  to cover. A target left uncovered is a gap the traceability view flags. */
   covers: boolean;
+  /** Whether this link is a step in the chain traceability reads — what comes
+   *  from what. Absent means it is, which is what a trace link usually is.
+   *
+   *  A link saying one thing is a *case* of another is not a step. A party
+   *  standing for a stakeholder is a reference, not a derivation: nothing was
+   *  worked out from anything, and reading it as a step would put the people
+   *  register in among the coverage columns. */
+  chain?: boolean;
 }
 
 /** The multiplicities a relation end may hold, in UML's own order. A closed

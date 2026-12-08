@@ -88,13 +88,13 @@ const SOON: { key: string; what: string; holds?: string; example?: string }[] = 
   {
     key: 'party',
     what: 'The people and organisations involved in running the project — a sponsor, a contractor, a regulator — as against the classes of interest the product half calls stakeholders. The two overlap without being the same thing.',
-    holds: 'Whether it is a person or an entity, what it is to the project, every way it prefers to be reached — more than one where more than one is true — where it sits on the stakeholder map, and the date it entered the picture. Its page also carries the map itself and the communication plan.',
+    holds: 'Whether it is a person or an entity, what it is to the project, every way it prefers to be reached — more than one where more than one is true — where it sits on the stakeholder map, and the date it entered the picture. It may also name the **stakeholder** it is a case of, and may equally name none: a landowner whose field the works cross is a party and no part of the product\u2019s picture of who it is for. Its page also carries the map itself and the communication plan.',
     example: 'Waterway authority · Harbourmaster · Hydraulics contractor',
   },
   { key: 'risk', what: 'What could go wrong, how likely it is, what it would cost, and what you mean to do about it.' },
   {
     key: 'activity',
-    what: 'The work, broken down as far as it is worth breaking down. The top level reads as the work packages; anything under one is part of it, as deep as you care to go.',
+    what: 'The work, broken down two levels. The top level reads as the work packages; what sits under one is the work in it.',
     holds: 'What it is part of, when it starts and finishes, and how far along it is. An activity with others under it takes all three from them.',
     example: 'Design and permits › Survey the chamber · Permit application',
   },
@@ -260,7 +260,8 @@ const HOWTOS: How[] = [
   {
     title: 'Place the parties on the stakeholder map',
     steps: [
-      'Open **Stakeholder (party) analysis** and scroll to **Stakeholder map**.',
+      'Open **Stakeholder (party) analysis**. Where a party is a case of one of the **stakeholders** from the product half — the harbourmaster is an operator — name it under **Stakeholder** on the party\u2019s page. Leave it empty where it is not one; the link is offered and never asked for.',
+      'Scroll to **Stakeholder map**.',
       'A new party starts under **Not placed**, below the plane. Drag it from there into the quarter it belongs in. A dot is dragged, not opened — open a party from the list above.',
       'Drag a dot back down onto **Not placed** to take it off the map again.',
       'Press the icon on a dot to open that party. The rest of the dot is the handle it is carried by, which is why the icon has a different cursor.',
