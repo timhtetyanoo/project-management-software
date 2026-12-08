@@ -503,7 +503,7 @@ export const SCHEMA: Schema = {
     // anybody has put a name to it.
     represents: {
       key: 'represents',
-      name: 'Stakeholder',
+      name: 'Instance of',
       inverse: 'Parties',
       from: ['party'],
       to: ['stakeholder'],

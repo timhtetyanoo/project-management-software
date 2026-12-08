@@ -378,6 +378,12 @@ and reading it as a step would put the people register in among the coverage
 columns. It still shows on both items' pages and still navigates both ways;
 it simply is not a link in the chain.
 
+Grouping follows the chain too. A list groups under the target of its first
+single-target trace link — a deliverable under the activity it comes out of,
+a need under its stakeholder — because "whose needs are these?" is a
+traceability question. Classifying a party as a stakeholder is not: it is a
+field on the party, and no reason to break the register into sections.
+
 ## Relations
 
 At the end of the artifact's own module, under a top-level `# Relations` heading,

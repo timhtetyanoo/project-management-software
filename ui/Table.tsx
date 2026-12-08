@@ -227,12 +227,16 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
   const byId = useMemo(() => new Map(workspace.items.map((i) => [i.id, i])), [workspace.items]);
 
   /** Rows group under the target of the artifact's first single-target trace
-   *  link — for needs that is the stakeholder. Grouping is a traceability
-   *  question ("whose needs are these?"), so relations are not candidates.
-   *  Nothing here names an artifact. */
+   *  link in the chain — for needs that is the stakeholder. Grouping is a
+   *  traceability question ("whose needs are these?"), so relations are not
+   *  candidates, and neither is a link that only says one thing is a case of
+   *  another: a party may be classified as a stakeholder, which is a field on
+   *  the party and no reason to break the register into sections. Nothing
+   *  here names an artifact. */
   const link = useMemo(
     () => (type && view.grouped
-      ? Object.values(workspace.schema.traceLinks).find((l) => l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null
+      ? Object.values(workspace.schema.traceLinks)
+        .find((l) => l.chain !== false && l.cardinality === 'one' && acceptsFrom(l, type.key)) ?? null
       : null),
     [workspace.schema.traceLinks, type, view.grouped],
   );
