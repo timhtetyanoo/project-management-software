@@ -509,8 +509,8 @@ select.chip { padding-right: 24px; cursor: pointer; }
 }
 /* A square at whatever width the page gives it, and never so small that a
    name cannot sit on it. */
-.map-plane { min-width: 220px; }
 .map-plane {
+  min-width: 220px;
   position: relative; grid-column: 2; grid-row: 1; aspect-ratio: 1;
   border: 1px solid rgba(var(--line), 0.14); border-radius: 10px;
   background: var(--surface); touch-action: none;
@@ -1194,12 +1194,6 @@ code, pre { user-select: text; }
 .headrow .sorter.on { color: var(--accent-ink); }
 
 .row .date { font: 400 12px var(--mono); color: var(--sub); }
-
-.pop-action {
-  width: 100%; text-align: left; padding: 6px 9px; border-radius: 7px;
-  font: 400 13px var(--sans); color: var(--sub);
-}
-.pop-action:hover { background: rgba(var(--line), 0.05); color: var(--ink); }
 .row { cursor: pointer; }
 
 /* ── problem flags ───────────────────────────────────────── */
