@@ -619,7 +619,7 @@ export function App({ backend = overHttp, onPickFolder }: {
           )}
           {parts.length === 1 && sweeping && bulkBar}
           {modes.length > 1 && (
-            <div className="switch">
+            <div className="modes">
               {modes.map((m) => (
                 <button key={m.key} aria-current={mode === m.key}
                   onClick={() => setView({ ...view, mode: m.key })}>
