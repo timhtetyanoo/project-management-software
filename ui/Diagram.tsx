@@ -135,23 +135,43 @@ function ViewPicker({ plural, every, shown, onItem }: {
   }, [open]);
 
 
+  /** Which of them the menu is showing. A list of everything is a list to
+   *  read; a list of what you typed is a list to tick. Cleared when the menu
+   *  shuts, so it never opens already hiding things. */
+  const [find, setFind] = useState('');
+  const needle = find.trim().toLowerCase();
+  const matching = needle
+    ? every.filter((i) => `${i.id} ${i.tag} ${i.title}`.toLowerCase().includes(needle))
+    : every;
+
   return (
     <div className="viewpicker" ref={ref}>
-      <button className={open ? 'on' : ''} onClick={toggle}>
+      <button className={open ? 'on' : ''} onClick={() => { setFind(''); toggle(); }}>
         <Icon name="columns" size={16} /> {plural}
         <span className="count">{shown.size}/{every.length}</span>
       </button>
       {open && at && (
         <div className="viewpicker-menu"
           style={{ right: at.right, top: at.top, bottom: at.bottom, maxHeight: at.maxHeight }}>
-          {every.map((i) => (
-            <label key={i.id} className="viewpicker-row">
-              <input type="checkbox" checked={shown.has(i.id)}
-                onChange={(e) => onItem(i.id, e.target.checked)} />
-              <span className="num">{i.id}</span>
-              <span className="name">{i.title}</span>
-            </label>
-          ))}
+          <label className="viewpicker-find">
+            <Icon name="search" size={14} />
+            <input autoFocus value={find} placeholder={`Search ${plural.toLowerCase()}…`}
+              onChange={(e) => setFind(e.target.value)} />
+          </label>
+          <div className="viewpicker-list">
+            {matching.map((i) => (
+              <label key={i.id} className="viewpicker-row">
+                <input type="checkbox" checked={shown.has(i.id)}
+                  onChange={(e) => onItem(i.id, e.target.checked)} />
+                <span className="num">{i.id}</span>
+                <span className="name">{i.title}</span>
+              </label>
+            ))}
+            {/* Ticking is still one at a time: what is in the view is a
+                choice per item, and a search that turned into a bulk switch
+                would hand somebody a view they had not looked at. */}
+            {matching.length === 0 && <div className="viewpicker-none">Nothing matches.</div>}
+          </div>
         </div>
       )}
     </div>
@@ -838,9 +858,14 @@ export function Diagram({
           onClick={() => pick({ kind: 'pan' })}>
           <Icon name="hand" size={16} /> Pan
         </button>
+        {/* What it adds is already said by the icon, by the heading over it
+            and by the page you are on. What was not said is that pressing it
+            adds one, which is the thing somebody arriving at the palette is
+            looking for. */}
         <button className={tool.kind === 'item' ? 'on' : ''}
+          title={`Add a ${type.name.toLowerCase()}: press, then press the canvas`}
           onClick={() => pick({ kind: 'item' })}>
-          <Icon name={type.icon} size={16} /> {type.name}
+          <Icon name={type.icon} size={16} /> Add
         </button>
         <button disabled={items.length < 2} onClick={arrange}>
           <Icon name="arrange" size={16} /> Auto layout

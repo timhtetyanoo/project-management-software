@@ -179,7 +179,7 @@ const HOWTOS: How[] = [
     title: 'Draw the domain model',
     steps: [
       'Open **Concepts** and switch to **Diagram**.',
-      'Under **Draw**, pick **Concept** and click the canvas to place one.',
+      'Under **Draw**, press **Add** and click the canvas to place a concept.',
       'Under **Relations**, pick a relation, then drag from one box to another to draw it.',
       'Press **Auto layout** to arrange everything, or drag the boxes yourself.',
     ],
@@ -198,6 +198,7 @@ const HOWTOS: How[] = [
     steps: [
       'On the diagram, select a box — hold **⌘** or **Ctrl** to take several — and press **Scope** to keep them and everything related to them.',
       'Press **Remove** to take the selected boxes out of the view, or **Clear filter** to bring everything back.',
+      'Press **Concepts** under **Filter** to tick them one by one instead. Type in the box at the top to find one in a long list; ticking does not close the menu, so a run of them is a run of presses.',
       'Press **Save view** in the topbar to keep the result under a name; the picker beside it switches between views.',
     ],
     note: 'A view holds which concepts are shown, nothing else. Default always shows them all.',
