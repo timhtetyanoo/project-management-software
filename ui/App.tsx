@@ -608,16 +608,11 @@ export function App({ backend = overHttp, onPickFolder }: {
         <header className="topbar">
           <h1>{kind?.plural ?? type?.pageTitle ?? type?.plural ?? 'Items'}</h1>
           {parts.length === 1 && <span className="total">{items.length}</span>}
-          <span className="spacer" />
-          {/* A page of several sections keeps each section's own controls with
-              it; only the page's own belong up here. */}
-          {parts.length === 1 && !sweeping && (
-            <label className="search">
-              <Icon name="search" size={15} />
-              <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
-          )}
-          {parts.length === 1 && sweeping && bulkBar}
+          {/* Beside the page's name, left of the spacer, because it is about
+              the page rather than about what is on it — and because what sits
+              to the right of it is a different set of controls in each mode.
+              Put it over there and it would shift as you pressed it, which is
+              the one button that must not. */}
           {modes.length > 1 && (
             <div className="modes">
               {modes.map((m) => (
@@ -628,6 +623,16 @@ export function App({ backend = overHttp, onPickFolder }: {
               ))}
             </div>
           )}
+          <span className="spacer" />
+          {/* A page of several sections keeps each section's own controls with
+              it; only the page's own belong up here. */}
+          {parts.length === 1 && !sweeping && (
+            <label className="search">
+              <Icon name="search" size={15} />
+              <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+          )}
+          {parts.length === 1 && sweeping && bulkBar}
           {mode === 'list' && parts.length === 1 && !sweeping
             && <TableControls type={type} kind={kind?.key} items={items} view={view} setView={setView} />}
           {error && <span className="pill bad">{error}</span>}

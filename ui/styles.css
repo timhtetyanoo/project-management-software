@@ -221,10 +221,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .topbar .total { font: 400 13px var(--mono); color: var(--faint); }
 .topbar .spacer { flex: 1; }
 
+/* The search asks for little and takes what is going. A flex line is broken
+   up by each item's basis before anything is allowed to shrink, so a search
+   that asks for its full width first pushes whatever follows it onto a second
+   row — and the bar grows by a row as you switch from one way of looking to
+   another, taking everything under it down with it. Asking for the least it
+   can live with, and growing into the rest, keeps the bar one row in both. */
 .search {
   display: flex; align-items: center; gap: 8px;
   padding: 7px 12px;
-  flex: 0 1 260px; min-width: 148px;
+  flex: 1 1 148px; max-width: 260px;
   border: 1px solid rgba(var(--line), 0.12); border-radius: 9px; background: var(--surface);
 }
 .search:focus-within { border-color: var(--focus); }
