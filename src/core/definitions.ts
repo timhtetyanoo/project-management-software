@@ -104,7 +104,7 @@ export const SCHEMA: Schema = {
         // the communication plan starts from these, and may say otherwise.
         channel: {
           type: 'enum', many: true,
-          values: ['email', 'phone', 'chat', 'video call', 'meeting', 'letter'],
+          values: ['teams', 'email', 'phone', 'whatsapp', 'meeting'],
         },
         // Where the party sits on the map: how much it cares, and how much
         // it can do about it. Each runs between its two extremes and nowhere

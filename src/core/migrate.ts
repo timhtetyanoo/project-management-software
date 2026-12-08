@@ -63,7 +63,75 @@ export const STEPS: Step[] = [
       await flatten(files, 'activities.md', 'parent', 2);
     },
   },
+  {
+    to: 4,
+    what: 'The ways of reaching a party are now Teams, email, phone, WhatsApp and a meeting. '
+      + 'Chat and video call have become Teams. Letter has gone, so a party reached only by post '
+      + 'now says nothing about how it is reached, and a line of the communication plan that went '
+      + 'by post now says nothing under How — set them to whichever of the five is true.',
+    async run(files) {
+      // Named here rather than read from the schema: a step is a record of
+      // one change at the time it was made, and these are the words the
+      // format used then.
+      await rename(files, 'parties.md', ['channel', 'how'], {
+        chat: 'teams', 'video call': 'teams', letter: '',
+      });
+    },
+  },
 ];
+
+/** Put new words in place of old ones, under the given keys, in a module.
+ *
+ *  Only those keys, and only whole values: a key written `how: letter` and a
+ *  description that happens to mention a letter are not the same thing, and a
+ *  step that cannot tell them apart will eventually prove it on somebody's
+ *  prose. A value mapped to the empty string is dropped — it goes from a list
+ *  and leaves a lone value blank, which reads as "not recorded" rather than
+ *  as a word the tool no longer knows. */
+async function rename(
+  files: Files,
+  module: string,
+  keys: string[],
+  words: Record<string, string>,
+): Promise<void> {
+  const text = await files.read(module);
+  if (text === null) return;
+
+  /** The new words for a value, which may be one or a list of them. A word
+   *  with no successor drops out; the rest keep the order they were in. */
+  const put = (held: string): string[] => {
+    const now: string[] = [];
+    for (const one of held.split(',').map((w) => w.trim()).filter(Boolean)) {
+      const to = one in words ? words[one] : one;
+      if (to && !now.includes(to)) now.push(to);
+    }
+    return now;
+  };
+
+  const out: string[] = [];
+  for (const line of text.split('\n')) {
+    // A key on a line of its own, in an item's own block. Where nothing is
+    // left to say, the line goes: an absent key reads as "not recorded",
+    // while `channel: []` reads as somebody having answered "none".
+    const own = /^(\s*)([A-Za-z_]\w*):[ \t]*(.*)$/.exec(line);
+    if (own && keys.includes(own[2])) {
+      const list = own[3].trim().startsWith('[');
+      const now = put(list ? own[3].trim().slice(1, -1) : own[3]);
+      if (now.length > 0) out.push(`${own[1]}${own[2]}: ${list ? `[${now.join(', ')}]` : now[0]}`);
+      continue;
+    }
+    // The same keys inside a flow row — `{ with: P-1, how: meeting, … }`.
+    // Here the key stays and its value empties, because taking the key out
+    // would take a comma or a brace with it.
+    out.push(keys.reduce((held, key) => held.replace(
+      new RegExp(`([{,][ \\t]*)${key}:[ \\t]*([^,}\\n]*)`, 'g'),
+      (_all, lead: string, value: string) => `${lead}${key}: ${put(value)[0] ?? ''}`,
+    ), line));
+  }
+
+  const held = out.join('\n');
+  if (held !== text) await files.write(module, held);
+}
 
 /** Bring a module's breakdown within `depth` levels by cutting the parent off
  *  anything sitting deeper, which lifts it — and everything under it — to the

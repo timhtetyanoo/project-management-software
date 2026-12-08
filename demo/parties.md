@@ -6,8 +6,8 @@ tag: rws
 type: entity
 role: Sponsor and asset owner
 channel: [email, meeting]
-interest: 71
-power: 89
+interest: 97
+power: 83
 registered: 2026-02-03
 ```
 
@@ -20,8 +20,8 @@ id: P-2
 tag: hm
 type: person
 role: Operator of the waterway
-channel: [phone, chat]
-interest: 86
+channel: [phone, whatsapp]
+interest: 80
 power: 34
 registered: 2026-02-10
 ```
@@ -35,9 +35,9 @@ id: P-3
 tag: insp
 type: entity
 role: Certifying authority
-channel: [meeting, letter]
-interest: 22
-power: 58
+channel: [meeting]
+interest: 6
+power: 82
 registered: 2026-02-24
 ```
 
@@ -50,8 +50,8 @@ id: P-4
 tag: acme
 type: entity
 role: Gate fabrication and installation
-channel: [email, video call]
-interest: 56
+channel: [email, teams]
+interest: 90
 power: 71
 registered: 2026-04-07
 ```
@@ -66,8 +66,8 @@ tag: boa
 type: entity
 role: Represents the traffic
 channel: [email]
-interest: 80
-power: 22
+interest: 3
+power: 6
 registered: 2026-03-17
 ```
 
@@ -80,9 +80,9 @@ id: P-6
 tag: muni
 type: entity
 role: Consents and local liaison
-channel: [letter, meeting]
-interest: 24
-power: 28
+channel: [meeting]
+interest: 22
+power: 35
 registered: 2026-03-02
 ```
 
@@ -93,9 +93,9 @@ Owns the towpath and the car park the site compound sits on. Needs to know, and 
 ```yaml
 plan:
   - { with: P-1, about: Progress against the baseline, how: meeting, when: monthly }
-  - { with: P-4, about: Works coordination and the week ahead, how: video call, when: fortnightly }
+  - { with: P-4, about: Works coordination and the week ahead, how: teams, when: fortnightly }
   - { with: P-3, about: Evidence pack for certification, how: meeting, when: at milestones }
   - { with: P-2, about: Closures, how: phone, when: as needed }
   - { with: P-5, about: Bulletin on the works and the expected reopening, how: email, when: quarterly }
-  - { with: P-6, about: Compound, how: letter, when: quarterly }
+  - { with: P-6, about: Compound, how: meeting, when: quarterly }
 ```

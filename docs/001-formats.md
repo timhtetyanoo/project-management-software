@@ -455,7 +455,7 @@ below always show the stored direction, since that is what they edit.
 All a workspace says about itself:
 
 ```yaml
-format: 3
+format: 4
 name: Tuevaart Pound Lock
 span:
   from: 2026-03-01
@@ -492,7 +492,7 @@ says which of two kinds it is:
 
 ```ts
 { to: 2, what: 'The workspace file is called workspace.yaml…', run: async (files) => { … } }
-{ to: 4, what: 'Two artifacts merged into one.', byHand: 'Decide which of the two each item belongs to.' }
+{ to: 9, what: 'Two artifacts merged into one.', byHand: 'Decide which of the two each item belongs to.' }
 ```
 
 One with a `run` is **mechanical** — a key renamed, a scalar that became a
@@ -549,6 +549,15 @@ The step reads its levels the same way `levelOf` in `tree.ts` does, down to an
 item whose parent is missing or part of a loop counting as top level. A step and
 the views disagreeing about what is too deep would leave a file the tool had
 just approved still drawing wrong.
+
+Format 4 is the same kind of thing for a narrowed enum: the ways of reaching a
+party became Teams, email, phone, WhatsApp and a meeting, so chat and video call
+were renamed to Teams and letter was dropped. A word with a successor is
+renamed; one without simply goes, and a key left with nothing to say is not
+written at all — an absent `channel` reads as "not recorded", while
+`channel: []` reads as somebody having answered "none". Inside a plan row the
+key stays and its value empties, because taking the key out would take a comma
+or a brace with it.
 
 **Most changes need no step at all**, and should be shaped so they do not. A new
 optional attribute is simply absent from older files. A changed shape can be

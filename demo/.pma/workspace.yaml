@@ -1,10 +1,10 @@
-format: 2
+format: 4
 name: Tuevaart Pound Lock
 span:
   from: 2026-09-01
   to: 2027-05-31
 numbers:
-  A: 15
+  A: 22
   AC: 4
   AD: 3
   C: 11
