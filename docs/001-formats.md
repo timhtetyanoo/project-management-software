@@ -384,6 +384,13 @@ a need under its stakeholder — because "whose needs are these?" is a
 traceability question. Classifying a party as a stakeholder is not: it is a
 field on the party, and no reason to break the register into sections.
 
+Most artifacts have no such link, and on those the switch that turns grouping
+on is **not offered at all**. A switch that does nothing is worse than no
+switch: it leaves somebody pressing it and wondering what they have
+misunderstood. Where it is offered it is named for what the rows gather under
+— *Group by activity*, not *Group by from activity* — since what you are
+asking for is the shape, not the link that supplies it.
+
 ## Relations
 
 At the end of the artifact's own module, under a top-level `# Relations` heading,
