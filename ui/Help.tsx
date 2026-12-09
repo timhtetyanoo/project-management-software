@@ -219,7 +219,7 @@ const HOWTOS: How[] = [
       '**Columns** hides the ones you are not using and turns row grouping on and off. **Filter** narrows an enum column to the values you want.',
       'Drag the edge of a heading to set that column\'s width. Double-click the edge to let it choose for itself again.',
     ],
-    note: 'The id and the title hold their place when a wide table is scrolled sideways, so you can always tell which row you are reading. All of this is how you look at the table rather than anything about the items, so it stays in this browser and changes no file — and each kind of item remembers its own.',
+    note: 'The id and the title hold their place when a wide table is scrolled sideways, so you can always tell which row you are reading. All of this is how you look at the table rather than anything about the items, so it stays in this browser and changes no file — and each kind of item remembers its own, whether you set it up on that kind\'s own page or in its section of the artifact\'s.',
   },
   {
     title: 'Change a dozen items at once',
@@ -339,7 +339,7 @@ const PARTS: Part[] = [
   { name: 'Artifact', what: 'One kind of thing, one file, one page — Needs, Requirements, Risks. Each tab lists its own down the side.' },
   { name: 'Item', what: 'One entry in an artifact, with an id such as N-3 that never changes, even when you rename, reorder or re-nest it.' },
   { name: 'Breakdown number', what: 'Where an item sits where its artifact nests — A1, A1.1, A1.1.1. Shown in place of the id in the list, and beside it on the item. Unlike the id it moves whenever the shape does.' },
-  { name: 'Kind', what: 'Requirements come in three: functional (FR), quality (QR) and constraint (CR). The id says which, and it is fixed when you make it.' },
+  { name: 'Kind', what: 'Requirements come in three: functional (FR), quality (QR) and constraint (CR). The id says which, and it is fixed when you make it. Press Requirements for all three on one page, a section apiece that rolls up; press one underneath for that kind on its own.' },
   { name: 'Tag', what: 'Your own name for an item — letters, digits and underscores. Unique within its artifact, and how prose names it: @stakeholder.skp.' },
   { name: 'Trace link', what: 'A link between artifacts — a requirement to the needs it meets. It is what the traceability view draws, and what coverage is counted from.' },
   { name: 'Relation', what: 'A link between two concepts — is a kind of, consists of. It describes the domain and is drawn on the diagram; it is not traceability.' },

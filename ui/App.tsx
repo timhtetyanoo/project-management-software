@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, Link, RelationDef, TreeDef, Workspace, TraceLinkDef } from '../src/core/types.ts';
+import type { ArtifactDef, AttributeDef, Diagnostic, DiagramViewRef, Item, KindDef, Link, RelationDef, TreeDef, Workspace, TraceLinkDef } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
 import { Confirm } from './confirm.tsx';
@@ -168,9 +168,12 @@ export function App({ backend = overHttp, onPickFolder }: {
   const goBack = () => setTrail((was) => was.slice(0, -1));
   const trailRef = useRef(trail);
   trailRef.current = trail;
-  /** The rows as the table is showing them, for stepping from one to the next.
-   *  Kept in a ref: it is read by a key handler, never drawn. */
-  const order = useRef<string[]>([]);
+  /** The rows as each table on the page is showing them, by table, for
+   *  stepping from one to the next. One list per table rather than one for
+   *  the page: where a page is a section per kind, the arrows should walk
+   *  down the section the item is in and stop at the end of it, not fall
+   *  into the next kind. Kept in a ref: read by a key handler, never drawn. */
+  const order = useRef<Record<string, string[]>>({});
   /** The rows ticked, for an edit that is about a set of items rather than
    *  one — kept with the table they were ticked in, so a selection made in
    *  one simply does not apply in another. Nothing has to clear it. */
@@ -178,7 +181,16 @@ export function App({ backend = overHttp, onPickFolder }: {
   /** Where the next new item goes, where its artifact nests. Kept while the
    *  page is open so a run of them can go in the same place. */
   const [under, setUnder] = useState('');
-  const onOrder = useCallback((ids: string[]) => { order.current = ids; }, []);
+  /** One sink per table, kept and handed back, so a table is not told its own
+   *  order again on every redraw of the page around it. */
+  const orderSinks = useRef(new Map<string, (ids: string[]) => void>());
+  const onOrderFor = useCallback((table: string) => {
+    const had = orderSinks.current.get(table);
+    if (had) return had;
+    const sink = (ids: string[]) => { order.current[table] = ids; };
+    orderSinks.current.set(table, sink);
+    return sink;
+  }, []);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<'menu' | 'open' | 'new' | 'settings' | null>(null);
@@ -295,9 +307,12 @@ export function App({ backend = overHttp, onPickFolder }: {
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !typing) {
         const at = trailRef.current;
         const only = at.length === 1 && 'item' in at[0] ? at[0].item : null;
-        const where = only ? order.current.indexOf(only) : -1;
-        if (where < 0) return;
-        const next = order.current[where + (e.key === 'ArrowDown' ? 1 : -1)];
+        // The table the item is actually in, which on a page of several is
+        // the one whose rows it is among.
+        const rows = only ? Object.values(order.current).find((list) => list.includes(only)) : undefined;
+        const where = rows && only ? rows.indexOf(only) : -1;
+        if (!rows || where < 0) return;
+        const next = rows[where + (e.key === 'ArrowDown' ? 1 : -1)];
         if (!next) return;
         e.preventDefault();
         setTrail([{ item: next }]);
@@ -358,7 +373,9 @@ export function App({ backend = overHttp, onPickFolder }: {
   const showArtifact = (artifact: string, kind?: string) => {
     setCategoryKey(workspace.schema.artifacts[artifact]?.category ?? null);
     setTypeKey(artifact);
-    if (kind) setKindKey(kind);
+    // Named without a kind, it is the artifact that is meant: its own page,
+    // not whichever kind's table was last open.
+    setKindKey(kind ?? null);
     setSearch('');
     setPage('artifact');
   };
@@ -366,7 +383,12 @@ export function App({ backend = overHttp, onPickFolder }: {
   /** The page as shown. A tab that does not hold the traceability view falls
    *  back to its own first table rather than showing another tab's. */
   const on = page === 'trace' && !showTrace ? 'artifact' : page;
-  const kind = type?.kinds?.find((k) => k.key === kindKey) ?? type?.kinds?.[0];
+  /** One kind's table, where one was picked. No kind means the artifact's own
+   *  page, which is every kind at once, a section apiece. */
+  const kind = type?.kinds?.find((k) => k.key === kindKey);
+  /** The kinds this page is a section apiece of — the artifact's own page —
+   *  or nothing, where it is one kind's table or an artifact with no kinds. */
+  const kindParts = type?.kinds?.length && !kind ? type.kinds : null;
   const all = workspace.items.filter((i) => i.artifact === type?.key && (!kind || i.kind === kind.key));
   const needle = search.trim().toLowerCase();
   const items = needle
@@ -395,58 +417,86 @@ export function App({ backend = overHttp, onPickFolder }: {
     ...(type?.diagram ? [{ key: 'diagram' as const, name: 'Diagram', icon: 'diagram' }] : []),
   ];
 
-  // Each kind is its own table, so remembers its own sort and columns.
-  const viewKey = `${type?.key ?? ''}${kind ? `:${kind.key}` : ''}`;
-  const view = views[viewKey] ?? DEFAULT_VIEW;
+  // Each kind is its own table, so remembers its own sort and columns — and
+  // goes on doing so on the artifact's own page, where its table is a section
+  // of a longer one. The artifact's own key is a table of its own only where
+  // it has no kinds; with kinds it is what the page itself remembers, which
+  // is which sections are rolled up.
+  const viewKeyFor = (k?: string) => `${type?.key ?? ''}${k ? `:${k}` : ''}`;
+  const viewFor = (k?: string) => views[viewKeyFor(k)] ?? DEFAULT_VIEW;
+  const setViewFor = (k: string | undefined, next: View) => {
+    const updated = { ...views, [viewKeyFor(k)]: next };
+    setViews(updated);
+    saveViews(updated);
+  };
+  const view = viewFor(kind?.key);
 
   /** What is actually on screen. A mode remembered for another artifact, or
    *  one since taken away, falls back to the list rather than a blank page. */
   const mode = modes.some((m) => m.key === view.mode) ? view.mode : 'list';
-  const setView = (next: View) => {
-    const updated = { ...views, [viewKey]: next };
-    setViews(updated);
-    saveViews(updated);
-  };
+  const setView = (next: View) => setViewFor(kind?.key, next);
 
-  /** Which of the ticked rows are still here, and still this table's. */
-  const pickedSet = new Set(
-    picked.table === viewKey ? picked.ids.filter((id) => items.some((i) => i.id === id)) : [],
+  /** Which of a table's ticked rows are still here, and still that table's.
+   *  Each kind's section ticks its own, so a sweep over one kind never
+   *  quietly carries a row from another. */
+  const pickedIn = (k: string | undefined, rows: Item[]) => new Set(
+    picked.table === viewKeyFor(k) ? picked.ids.filter((id) => rows.some((i) => i.id === id)) : [],
   );
-  const pick = (ids: string[]) => setPicked({ table: viewKey, ids });
+  const pickFor = (k: string | undefined) => (ids: string[]) => setPicked({ table: viewKeyFor(k), ids });
+  const pickedSet = pickedIn(kind?.key, items);
   /** Rows are ticked, so the bar over the list offers what can be done to
    *  them instead of what can be done to the list. */
   const sweeping = mode === 'list' && pickedSet.size > 0;
-  const bulkBar = (
-    <BulkBar type={type} kind={kind?.key} picked={[...pickedSet]} all={workspace.items}
-      onSet={(name, value) => void edit({ op: 'update-many', ids: [...pickedSet], attributes: { [name]: value } })}
-      onDelete={() => { const ids = [...pickedSet]; pick([]); void edit({ op: 'delete-many', ids }); }}
-      onClear={() => pick([])} />
+  const bulkBarFor = (k: string | undefined, ticked: ReadonlySet<string>) => (
+    <BulkBar type={type} kind={k} picked={[...ticked]} all={workspace.items}
+      onSet={(name, value) => void edit({ op: 'update-many', ids: [...ticked], attributes: { [name]: value } })}
+      onDelete={() => { const ids = [...ticked]; pickFor(k)([]); void edit({ op: 'delete-many', ids }); }}
+      onClear={() => pickFor(k)([])} />
   );
+  const bulkBar = bulkBarFor(kind?.key, pickedSet);
+
+  /** One kind's table, dressed as a part of the page. The whole of what a
+   *  kind's own page shows, bar the search: on the artifact's own page the
+   *  search is the page's, since it is asked of every kind at once. */
+  const tablePart = (k?: KindDef) => {
+    const rows = k ? items.filter((i) => i.kind === k.key) : items;
+    const mine = k ? all.filter((i) => i.kind === k.key) : all;
+    const ticked = pickedIn(k?.key, rows);
+    const theirView = viewFor(k?.key);
+    const setTheirView = (next: View) => setViewFor(k?.key, next);
+    return {
+      key: k?.key ?? 'list',
+      title: k?.plural ?? type?.plural ?? 'Items',
+      count: rows.length,
+      controls: ticked.size > 0 ? bulkBarFor(k?.key, ticked) : (
+        <>
+          {!kindParts && (
+            <label className="search">
+              <Icon name="search" size={15} />
+              <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+          )}
+          <TableControls type={type} kind={k?.key} items={rows} view={theirView} setView={setTheirView} />
+          <NewItem type={type} what={k?.name ?? type?.name ?? 'item'} all={mine} under={under} setUnder={setUnder}
+            onNew={(parent) => type
+              && void edit({ op: 'create', artifact: type.key, kind: k?.key, parent: parent || undefined })} />
+        </>
+      ),
+      body: <Table workspace={workspace} type={type} kind={k?.key} items={rows}
+        view={theirView} setView={setTheirView} onOpen={(id) => goFresh({ item: id })}
+        onOrder={onOrderFor(viewKeyFor(k?.key))}
+        picked={ticked} setPicked={pickFor(k?.key)}
+        onAddUnder={(parent) => type && void edit({ op: 'create', artifact: type.key, kind: k?.key, parent })} />,
+    };
+  };
 
   // The page's parts, in reading order: the items, then each analysis the
   // artifact declares of them. One part alone needs no heading over it.
+  // An artifact with kinds has no one list: its own page is a section per
+  // kind, each its own table, which is how the register is read — all of it
+  // at once, with any part of it rolled out of the way.
   const parts: { key: string; title: string; count?: number; controls?: ReactNode; body: ReactNode }[] = [
-    {
-      key: 'list',
-      title: kind?.plural ?? type?.plural ?? 'Items',
-      count: items.length,
-      controls: sweeping ? bulkBar : (
-        <>
-          <label className="search">
-            <Icon name="search" size={15} />
-            <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
-          <TableControls type={type} kind={kind?.key} items={items} view={view} setView={setView} />
-          <NewItem type={type} what={kind?.name ?? type?.name ?? 'item'} all={all} under={under} setUnder={setUnder}
-            onNew={(parent) => type
-              && void edit({ op: 'create', artifact: type.key, kind: kind?.key, parent: parent || undefined })} />
-        </>
-      ),
-      body: <Table workspace={workspace} type={type} kind={kind?.key} items={items}
-        view={view} setView={setView} onOpen={(id) => goFresh({ item: id })} onOrder={onOrder}
-        picked={pickedSet} setPicked={pick}
-        onAddUnder={(parent) => type && void edit({ op: 'create', artifact: type.key, parent })} />,
-    },
+    ...(kindParts ? kindParts.map((k) => tablePart(k)) : [tablePart(kind)]),
     // The map and the plan read every item, not the ones a search left: the
     // search box belongs to the list it sits in.
     ...(type?.map ? [{
@@ -519,14 +569,18 @@ export function App({ backend = overHttp, onPickFolder }: {
           <Fragment key={n}>
             <nav className={`nav${n > 0 ? ' nav-section' : ''}`}>
               {group.map((t) => t.kinds?.length ? (
-                // An artifact with kinds is a heading over a table per kind.
+                // An artifact with kinds is its own page over a table per
+                // kind. The heading is the page — every kind at once, each a
+                // section — and each kind under it is that one section alone.
                 <Fragment key={t.key}>
-                  <div className="nav-parent">
+                  <button className="nav-parent"
+                    aria-current={on === 'artifact' && t.key === type?.key && !kind}
+                    onClick={() => { setTypeKey(t.key); setKindKey(null); setSearch(''); setPage('artifact'); }}>
                     <Icon name={t.icon} size={16} />
                     {t.plural}
                     {flagged((i) => i.artifact === t.key) && flag}
                     <span className="count">{workspace.items.filter((i) => i.artifact === t.key).length}</span>
-                  </div>
+                  </button>
                   {t.kinds.map((k) => (
                     <button key={k.key} className="nav-child"
                       aria-current={on === 'artifact' && t.key === type?.key && k.key === kind?.key}
@@ -607,7 +661,7 @@ export function App({ backend = overHttp, onPickFolder }: {
         ) : (<>
         <header className="topbar">
           <h1>{kind?.plural ?? type?.pageTitle ?? type?.plural ?? 'Items'}</h1>
-          {parts.length === 1 && <span className="total">{items.length}</span>}
+          {(parts.length === 1 || kindParts) && <span className="total">{items.length}</span>}
           {/* Beside the page's name, left of the spacer, because it is about
               the page rather than about what is on it — and because what sits
               to the right of it is a different set of controls in each mode.
@@ -625,8 +679,10 @@ export function App({ backend = overHttp, onPickFolder }: {
           )}
           <span className="spacer" />
           {/* A page of several sections keeps each section's own controls with
-              it; only the page's own belong up here. */}
-          {parts.length === 1 && !sweeping && (
+              it; only the page's own belong up here. The search is the page's
+              where every section is a kind of the same thing: one box asked of
+              all of them beats one box per section, each asking less. */}
+          {(parts.length === 1 || kindParts) && !sweeping && (
             <label className="search">
               <Icon name="search" size={15} />
               <input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />

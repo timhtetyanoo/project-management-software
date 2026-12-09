@@ -130,6 +130,26 @@ trace links, checks, the traceability view — all three are requirements: a tes
 verifies a `QR-1` as it does an `FR-1`. A requirement is made in its kind's table
 and stays that kind: there is no changing it, so its id never changes.
 
+An artifact with kinds has a page of its own as well as one per kind. The
+artifact's own page is every kind at once — one section apiece, in the order the
+kinds are declared, each rolling up out of the way — because the three kinds are
+one artifact in one file, and reading the requirements usually means reading all
+of them. The sidebar says both: the artifact's name opens the whole of it, and
+each kind under it opens that kind alone.
+
+What belongs to the page and what belongs to a section divides the same way the
+sections do. The **search** is the page's, in the topbar, asked of every section
+at once, since a word is looked for in the requirements rather than in the
+functional ones. **Columns**, **Filter** and **New** are each section's, beside
+its heading, since a column that suits a constraint is not the one that suits a
+quality requirement — and a kind's table keeps the same sort, columns and widths
+whether you set them up on its own page or in its section here, because it is
+the same table either way. Ticking rows works a section at a time, so a sweep
+over functional requirements never quietly carries a constraint along with it,
+and the arrow keys walk the section the open item is in and stop at the end of
+it. Which sections are rolled up is what the artifact's own page remembers,
+alongside the per-kind tables it is made of.
+
 A **constraint** stands alone in the chain. It notes something that limits the
 solution space — "operated from the existing control cabin" — so it has no
 `status` or `priority`: just its title, tag, dates, description, and the needs it
