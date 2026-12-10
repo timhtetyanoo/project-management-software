@@ -24,13 +24,24 @@ async function walk(root: FileSystemDirectoryHandle, path: string, create: boole
 
 const missing = (err: unknown) => (err as { name?: string })?.name === 'NotFoundError';
 
+/** The file moved under the snapshot the browser handed out: written between
+ *  being looked up and being read. Asking again gets the file as it is now. */
+const stale = (err: unknown) => ['NotReadableError', 'InvalidStateError'].includes((err as { name?: string })?.name ?? '');
+
 export function filesIn(root: FileSystemDirectoryHandle, label = root.name): Files {
   return {
     root: label,
     async read(path) {
       try {
         const { dir, name } = await walk(root, path, false);
-        return await (await dir.getFileHandle(name)).getFile().then((f) => f.text());
+        const handle = await dir.getFileHandle(name);
+        for (let tries = 0; ; tries++) {
+          try {
+            return await (await handle.getFile()).text();
+          } catch (err) {
+            if (!stale(err) || tries >= 2) throw err;
+          }
+        }
       } catch (err) {
         if (missing(err)) return null;
         throw err;

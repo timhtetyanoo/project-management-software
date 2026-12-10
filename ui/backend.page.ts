@@ -20,6 +20,17 @@ export function inPage(handle: FileSystemDirectoryHandle): Backend {
   /** The workspace as it stood when the page last read it, cheaply. */
   let mark = '';
 
+  /** One thing at a time in the folder. The browser hands out a file as a
+   *  snapshot and refuses to read it once the file has been written since, so
+   *  a read that overlaps a write fails. Edits, reads and the check for
+   *  changes all take their turn here instead. */
+  let queue: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(run: () => Promise<T>): Promise<T> => {
+    const next = queue.then(run, run);
+    queue = next.catch(() => undefined);
+    return next;
+  };
+
   /** What every file a workspace is made of holds, with null for one that is
    *  not there — so undoing a create knows to take the file away again. */
   const snapshot = async (): Promise<Snapshot> => {
@@ -63,15 +74,16 @@ export function inPage(handle: FileSystemDirectoryHandle): Backend {
   };
 
   return {
-    workspace: read,
+    workspace: () => inTurn(read),
     async changes(since) {
       // Long enough not to spin, short enough that an edit in another window
       // shows up while you are still looking at the screen.
       await new Promise((r) => setTimeout(r, 1200));
-      if (await stamp() !== mark) version += 1;
+      const now = await inTurn(stamp);
+      if (now !== mark) version += 1;
       return { changed: version !== since };
     },
-    async edit(op) {
+    edit: (op) => inTurn(async () => {
       const body = op as { op?: string };
       try {
         // The two that are about which folder is open rather than about what
@@ -98,7 +110,7 @@ export function inPage(handle: FileSystemDirectoryHandle): Backend {
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : String(err) };
       }
-    },
+    }),
     // No paths to browse: another folder comes from the picker.
     browse: () => null,
   };

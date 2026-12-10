@@ -1,6 +1,23 @@
 import { valuesOf, type ArtifactDef, type Item, type PlanDef, type PlanRow, type Workspace } from '../src/core/types.ts';
 import { planValues } from '../src/core/plan.ts';
+import { useEffect, useState } from 'react';
 import { Icon } from './icons.tsx';
+
+/** Text that is only written when it is left. A plan is written whole on
+ *  every change, so writing on every key would rewrite the file once a
+ *  letter, and the writes would trip over one another. */
+function CellText({ value, placeholder, onCommit }: {
+  value: string; placeholder?: string; onCommit: (value: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  useEffect(() => { setText(value); }, [value]);
+  return (
+    <input value={text} placeholder={placeholder}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => text !== value && onCommit(text)}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+  );
+}
 
 /** A plan: a line per thing to be done, rather than per thing that exists.
  *  The columns are the schema's — who, what, how, how often for a
@@ -92,8 +109,8 @@ export function PlanView({ type, plan, rows, items, workspace, onOpen, onWrite }
                         {planValues(type, column).map((v) => <option key={v} value={v}>{cap(v)}</option>)}
                       </select>
                     ) : (
-                      <input value={row[column.key] ?? ''} placeholder={column.name.toLowerCase()}
-                        onChange={(e) => put(at, column.key, e.target.value)} />
+                      <CellText value={row[column.key] ?? ''} placeholder={column.name.toLowerCase()}
+                        onCommit={(text) => put(at, column.key, text)} />
                     )}
                   </td>
                 ))}
