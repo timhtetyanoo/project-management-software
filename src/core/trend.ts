@@ -66,7 +66,7 @@ export function trendWindow(
   if (said.from !== null) days.push(said.from);
   if (said.to !== null) days.push(said.to);
   // A date the project is read against belongs on the chart even where no
-  // line reaches it: that a deliverable is nowhere near the stoppage is the
+  // line reaches it: that a milestone is nowhere near the stoppage is the
   // sort of thing the chart is being asked.
   days.push(...marks);
   // Today belongs on it either way: a chart of how things are going is read

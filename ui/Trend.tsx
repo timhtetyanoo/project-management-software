@@ -125,7 +125,7 @@ export function TrendView({ type, items, trend, span, dates, hidden, onOpen }: {
         {/* The three lines that are not anybody's: where told and expected
             agree, where today is, and the days the project is read against.
             All drawn in the ink the words are, so the only colour on the
-            chart belongs to a deliverable — and told apart by how they are
+            chart belongs to a milestone — and told apart by how they are
             drawn rather than by what colour they are: the diagonal solid,
             today dotted, a date to read against dashed. */}
         <line className="trend-diagonal" x1={x(view.from)} y1={y(view.from)} x2={x(view.to)} y2={y(view.to)} />

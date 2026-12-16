@@ -246,14 +246,18 @@ export const SCHEMA: Schema = {
       },
       gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress', within: true },
     },
-    deliverable: {
-      key: 'deliverable',
-      name: 'Deliverable',
-      plural: 'Deliverables',
+    // A milestone is a date the project is judged by: a thing owed on a day,
+    // asked about again and again, and a trend drawn from the answers. Not
+    // every deliverable is one — an activity notes what it produces on its
+    // own page, and a handful of those are worth tracking here.
+    milestone: {
+      key: 'milestone',
+      name: 'Milestone',
+      plural: 'Milestones',
       category: 'project',
-      module: 'deliverables.md',
-      label: 'D',
-      icon: 'deliverable',
+      module: 'milestones.md',
+      label: 'M',
+      icon: 'milestone',
       attributes: {
         registered: { type: 'date', required: true },
         // The day it is owed. One date, held still: what was agreed, and what
@@ -478,17 +482,17 @@ export const SCHEMA: Schema = {
       // Only the requirements that matter to the architecture raise a concern.
       covers: false,
     },
-    // The two optional links, both in the project half. A deliverable usually
+    // The two optional links, both in the project half. A milestone usually
     // comes out of an activity, and sometimes comes from nowhere in the
-    // breakdown at all — a report the funder asks for is a deliverable before
+    // breakdown at all — a report the funder asks for is owed before
     // it is work. Neither covers anything in either direction, so an activity
     // that hands nothing over is not a gap, and neither is a stakeholder
     // nobody has put a name to.
     produces: {
       key: 'produces',
       name: 'From activity',
-      inverse: 'Delivers',
-      from: ['deliverable'],
+      inverse: 'Milestones',
+      from: ['milestone'],
       to: ['activity'],
       cardinality: 'one',
       required: false,

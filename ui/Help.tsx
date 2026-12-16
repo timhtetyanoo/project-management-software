@@ -98,7 +98,7 @@ const SOON: { key: string; what: string; holds?: string; example?: string }[] = 
     holds: 'What it is part of, when it starts and finishes, and how far along it is. An activity with others under it takes all three from them.',
     example: 'Design and permits › Survey the chamber · Permit application',
   },
-  { key: 'deliverable', what: 'What gets handed over: when it is due, and who accepts it.' },
+  { key: 'milestone', what: 'A date the project is judged by: a thing owed on a day, and the forecasts of when it will land.' },
 ];
 
 const START: How = {
@@ -307,15 +307,15 @@ const HOWTOS: How[] = [
   {
     title: 'Track what you hand over, and watch the dates move',
     steps: [
-      'Open **Deliverables** and press **New Deliverable**. Name it as the thing handed over, not as the work: *replacement gates, installed*.',
+      'Open **Milestones** and press **New Milestone**. Name it as the thing handed over, not as the work: *replacement gates, installed*.',
       'Set **Due** to the day it is owed — what was agreed, which holds still until something else is agreed.',
-      'Set **From activity** where it comes out of one. Leave it empty where it does not — a report the funder asks for is a deliverable before it is anybody\'s work — and the list keeps those under **Unassigned**.',
+      'Set **From activity** where it comes out of one. Leave it empty where it does not — a report the funder asks for is owed before it is anybody\'s work — and the list keeps those under **Unassigned**.',
       'In **Forecasts**, press **Add forecast** each time you are asked when it will land: the day you are asked, and the day you then expect. That is the other question — not what was agreed, but what it looks like from here — and the gap between the two is the slip. The first one is the baseline of the series. Nothing is overwritten; each telling is a line of its own.',
       'When it lands, turn **Delivered** on.',
-      'Scroll to **Milestone trend analysis** to see every deliverable at once. Hover a line or its name to pick it out; press the name to open it.',
+      'Scroll to **Milestone trend analysis** to see every milestone at once. Hover a line or its name to pick it out; press the name to open it.',
       'Too many lines to read? Hover a row in the list above and press the **hide** catch beside its id to take it off the chart, or the one beside a group heading to take that whole activity\'s worth off at once. The row stays in the list, reading quieter, and the same catch puts it back. Nothing is written to a file: it is how you are looking at the chart, like the sort and the hidden columns.',
     ],
-    note: 'Told along the bottom, expected up the side, both the same calendar — so the diagonal is where the two agree. A flat line is a promise being kept, one climbing at the diagonal\'s own angle is losing a week every week, and one falling is being pulled in. A line meets the diagonal on the day the thing is delivered and can never cross it: nothing is expected in the past. The three lines that belong to nobody — the diagonal, today, and each day you read against — are drawn in plain ink and told apart by how they are drawn: solid, dotted, dashed. The only colour on the chart belongs to a deliverable.',
+    note: 'Told along the bottom, expected up the side, both the same calendar — so the diagonal is where the two agree. A flat line is a promise being kept, one climbing at the diagonal\'s own angle is losing a week every week, and one falling is being pulled in. A line meets the diagonal on the day the thing is delivered and can never cross it: nothing is expected in the past. The three lines that belong to nobody — the diagonal, today, and each day you read against — are drawn in plain ink and told apart by how they are drawn: solid, dotted, dashed. The only colour on the chart belongs to a milestone.',
   },
   {
     title: 'Name the project, say how long it runs, and mark the days it turns on',
@@ -325,7 +325,7 @@ const HOWTOS: How[] = [
       'Under **Dates to read against**, press **Add date** for each fixed point the rest is judged by — a stoppage, a hearing, the day the season opens. Give it a day and say what it is. The milestone trend draws each one across the chart, so you can see what is forecast to land either side of it.',
       'Press **Save**. Nothing is written until you do, so you can think better of it by closing the panel instead.',
     ],
-    note: 'All of it is the workspace\u2019s own. A date to read against is not work and not a deliverable: nothing is owed on it and nothing is done on it, which is why it is here rather than in a register. Ids, modules and links are named after none of it, so nothing inside changes — and ⌘Z takes any of it back like any other edit.',
+    note: 'All of it is the workspace\u2019s own. A date to read against is not work and not a milestone: nothing is owed on it and nothing is done on it, which is why it is here rather than in a register. Ids, modules and links are named after none of it, so nothing inside changes — and ⌘Z takes any of it back like any other edit.',
   },
   {
     title: 'Work on the files directly',

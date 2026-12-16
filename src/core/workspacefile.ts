@@ -12,7 +12,7 @@ export const WORKSPACE_FILE = `${APP_DIR}/workspace.yaml`;
  *  Still read, so an older folder opens; rewritten under the current name the
  *  next time the file is written. Droppable once nothing is left on format 1. */
 export const LEGACY_FILE = `${APP_DIR}/project.yaml`;
-export const FORMAT = 5;
+export const FORMAT = 6;
 
 export interface WorkspaceInfo {
   name: string;
@@ -20,7 +20,7 @@ export interface WorkspaceInfo {
    *  as its window — the work itself decides it where this says nothing. */
   span?: { from?: string; to?: string };
   /** Days the project is read against — a stoppage, a hearing, a season's
-   *  end. Not work and not deliverables: nothing is owed on them and nothing
+   *  end. Not work and not milestones: nothing is owed on them and nothing
    *  is done on them. They are the fixed points the rest is judged by, which
    *  is why they belong to the workspace rather than to any one artifact, and
    *  why a chart draws them as a line across everything rather than as

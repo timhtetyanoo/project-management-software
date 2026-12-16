@@ -92,6 +92,27 @@ export const STEPS: Step[] = [
       await widen(files, 'activities.md', 'parent', 'start', 'finish');
     },
   },
+  {
+    to: 6,
+    what: 'Deliverables are called milestones. deliverables.md is milestones.md, and every '
+      + 'D-\u2026 in it is now M-\u2026 \u2014 the same item, with the same number, under the letter the '
+      + 'thing is now called. Links to them and references in prose have been moved with them, '
+      + 'and so have saved views and diagram layouts. An id in a yaml block is a link and has '
+      + 'been changed; an id typed into a sentence is prose and has been left alone, so check '
+      + 'anywhere you wrote one out by hand. A D-\u2026 written down outside the workspace \u2014 in a '
+      + 'commit message, a spreadsheet, an email \u2014 no longer finds anything.',
+    async run(files) {
+      // Named here rather than read from the schema: a step is a record of
+      // one change at the time it was made. These eleven are the modules the
+      // format had then, "deliverables.md" is what the module was called, and
+      // D and M are the labels on either side of the change.
+      const MODULES = [
+        'parties.md', 'risks.md', 'activities.md', 'deliverables.md', 'stakeholders.md',
+        'needs.md', 'concepts.md', 'requirements.md', 'concerns.md', 'decisions.md', 'tests.md',
+      ];
+      await relabel(files, MODULES, 'deliverables.md', 'milestones.md', 'deliverable', 'milestone', 'D', 'M');
+    },
+  },
 ];
 
 /** Put new words in place of old ones, under the given keys, in a module.
@@ -289,6 +310,68 @@ async function widen(
   }
 
   if (moved) await files.write(module, lines.join('\n'));
+}
+
+/** An artifact renamed: its module, the word its references are written with,
+ *  and the letter its ids carry.
+ *
+ *  An id is the one thing this tool otherwise promises never changes, so when
+ *  it does change it has to change *everywhere at once*, and the places it
+ *  can be hiding are worth naming: the module's own `id:`, a link to it from
+ *  another module's yaml, a saved view's list of items, a diagram layout's
+ *  keys, and the workspace's count of how many have been handed out.
+ *
+ *  Ids are moved inside fenced yaml only. There an id is a link and nothing
+ *  else, so changing it is safe. In prose it is a letter and a number someone
+ *  typed, which might be this tool's id and might be a drawing number, and a
+ *  migration that guesses at that quietly is the kind this file exists to
+ *  avoid. References written the tool's own way — `@deliverable.gates` — are
+ *  unambiguous wherever they sit, so those move everywhere. */
+async function relabel(
+  files: Files, modules: string[],
+  module: string, renamed: string,
+  word: string, became: string,
+  label: string, letter: string,
+): Promise<void> {
+  const ids = new RegExp(`\\b${label}-(\\d+)\\b`, 'g');
+  const refs = new RegExp(`@${word}\\.(?=[A-Za-z0-9])`, 'g');
+  const inYaml = (text: string) => text
+    .split(/(```[\s\S]*?```)/g)
+    .map((piece) => (piece.startsWith('```') ? piece.replace(ids, `${letter}-$1`) : piece))
+    .join('');
+  const wholly = (text: string) => text.replace(ids, `${letter}-$1`).replace(refs, `@${became}.`);
+
+  for (const path of modules) {
+    const held = await files.read(path);
+    if (held === null) continue;
+    const next = inYaml(held).replace(refs, `@${became}.`);
+    if (path === module) {
+      await files.write(renamed, next);
+      await files.remove(module);
+    } else if (next !== held) {
+      await files.write(path, next);
+    }
+  }
+
+  // A saved view and a diagram layout are yaml through and through, and are
+  // kept under the artifact's own key, so both the name and the contents move.
+  for (const dir of ['layouts', 'views']) {
+    const at = `${APP_DIR}/${dir}/${word}.yaml`;
+    const held = await files.read(at);
+    if (held === null) continue;
+    await files.write(`${APP_DIR}/${dir}/${became}.yaml`, wholly(held));
+    await files.remove(at);
+  }
+
+  // The count of ids handed out is kept against the letter, so it moves too —
+  // otherwise the next one made would be M-1 over the top of an M-1 that is
+  // already there.
+  const info = await readWorkspaceFile(files);
+  const numbers = info.numbers;
+  if (numbers && label in numbers) {
+    const { [label]: held, ...rest } = numbers;
+    await writeWorkspaceFile(files, { ...info, numbers: { ...rest, [letter]: held } });
+  }
 }
 
 /** Where a workspace stands against the tool reading it. */

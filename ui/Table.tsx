@@ -30,7 +30,7 @@ const TICK = '26px';
 
 /** The trace link a list groups under, where it has one: the artifact's first
  *  single-target link in the chain — a need under its stakeholder, a
- *  deliverable under the activity it comes out of. Grouping is a traceability
+ *  milestone under the activity it comes out of. Grouping is a traceability
  *  question ("whose needs are these?"), so relations are not candidates, and
  *  neither is a link that only says one thing is a case of another: a party
  *  may be classified as a stakeholder, which is a field on the party and no
@@ -360,7 +360,7 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
                 <span className="count">{group.items.length}</span>
                 {/* The whole group at once, which is the point of grouping
                     them: a chart is thinned an activity at a time far more
-                    often than a deliverable at a time. */}
+                    often than a milestone at a time. */}
                 {offChart && (() => {
                   const mine = group.items.map((g) => g.item.id);
                   const off = mine.every((id) => offChart.hidden.has(id));

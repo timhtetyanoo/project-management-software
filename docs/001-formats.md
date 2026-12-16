@@ -399,7 +399,7 @@ columns. It still shows on both items' pages and still navigates both ways;
 it simply is not a link in the chain.
 
 Grouping follows the chain too. A list groups under the target of its first
-single-target trace link — a deliverable under the activity it comes out of,
+single-target trace link — a milestone under the activity it comes out of,
 a need under its stakeholder — because "whose needs are these?" is a
 traceability question. Classifying a party as a stakeholder is not: it is a
 field on the party, and no reason to break the register into sections.
@@ -610,6 +610,34 @@ no span of its own says none still. Repeated until nothing moves, so a widening
 that is itself inside something carries on up rather than stopping a level
 short; and only those two values are rewritten, because a migration that
 reflows the rest of the block is one nobody can read the diff of.
+
+### Moving an id
+
+Format 6 is the hardest kind: it renames an artifact, and the rename reaches
+the ids. Deliverables became Milestones, `deliverables.md` became
+`milestones.md`, and every `D-…` became the `M-…` with the same number.
+
+An id is otherwise the one thing this tool promises never changes — rename an
+item, reorder it, re-nest it, and the id is what it was. So the moment one does
+change, it has to change **everywhere at once**, and the places one can be
+hiding are worth naming: the module's own `id:`, a link to it from another
+module's yaml, a saved view's list of items, a diagram layout's keys, and the
+workspace's count of how many have been handed out. That last one matters more
+than it looks — leave it and the next milestone made is `M-1` over the top of
+an `M-1` already there.
+
+Ids move **inside fenced yaml only**. There an id is a link and nothing else,
+so changing it is safe. In prose it is a letter and a number somebody typed,
+which might be this tool's id and might be a drawing number, and a migration
+that guesses at that quietly is the kind this file exists to avoid. A reference
+written the tool's own way — `@deliverable.gates` — is unambiguous wherever it
+sits, so those move everywhere. The `what` sentence says both things, and tells
+the reader to check anywhere they wrote an id out by hand.
+
+What cannot be fixed is what left the workspace. A `D-4` in a commit message, a
+spreadsheet or somebody's email stops finding anything, and no step can reach
+it. That is the cost of the rename, and the reason it is worth asking about
+before doing it rather than after.
 
 **Most changes need no step at all**, and should be shaped so they do not. A new
 optional attribute is simply absent from older files. A changed shape can be
@@ -960,7 +988,7 @@ A chart of twenty lines over one another is read by taking some of them away.
 The list above it is where that is said, because the list is where they are
 already arranged: one row at a time, or a whole group at once — which is the
 point of grouping them, since a chart is thinned an activity's worth at a time
-far more often than a deliverable at a time.
+far more often than a milestone at a time.
 
 Hidden is **off the chart, not out of the list**. The row stays where it was,
 reading quieter, with its own catch to put it back: a row that vanished would
@@ -991,16 +1019,16 @@ items. Set in **Project settings**, beside the name and the span, and kept in
 the order they were written — a list somebody wrote is a list somebody meant.
 
 On a trend they are drawn **horizontally**, because the side of this chart is
-the day a thing is expected: a line above the stoppage is a deliverable
+the day a thing is expected: a line above the stoppage is a milestone
 forecast to land after it. The window stretches to take one in even where no
-line reaches it, since that a deliverable is nowhere near the stoppage is
+line reaches it, since that a milestone is nowhere near the stoppage is
 exactly the sort of thing the chart is being asked.
 
 ### The lines that belong to nobody
 
 Three of the lines on a trend are not anybody's: the diagonal, today, and each
 day to read against. All three are drawn in **the ink the words are** — the
-only colour on this chart belongs to a deliverable, so a generic line that
+only colour on this chart belongs to a milestone, so a generic line that
 borrowed one read as a line of its own, and the red they used to share read as
 a warning nobody had issued.
 
@@ -1126,15 +1154,23 @@ not happened — and the check says so rather than hiding it.
 The register is then both a list of what might go wrong and a record of what
 did, which is the only way the second one ever gets written.
 
-**Deliverables** is what the project hands over. Each may say which activity it
-comes out of, and may equally say nothing: a report the funder asks for is a
-deliverable before it is anybody's work. That is one of the two optional trace
+**Milestones** are the dates the project is judged by. Each may say which
+activity it comes out of, and may equally say nothing: a report the funder asks
+for is owed before it is anybody's work. That is one of the two optional trace
 links in the schema — `required: false`, and covering nothing in either
-direction, so a deliverable that stands alone is not a gap and neither is an
-activity that hands nothing over. Where it is set the list groups under it, so
-the register reads as the breakdown does.
+direction, so a milestone that stands alone is not a gap and neither is an
+activity that reaches none. Where it is set the list groups under it, so the
+register reads as the breakdown does.
 
-A deliverable keeps a **Forecasts** section: on each day it was asked, the day
+Not everything handed over is one. An activity names what it produces on its
+own page, in a line each, and a handful of those are worth a date, a forecast
+and a place on a chart — those are the milestones. The register is small on
+purpose: a register of everything owed is a register nobody reads.
+
+This artifact was called **Deliverables** until format 6, which renamed it
+along with its module, its label and its ids. See the step for what moved.
+
+A milestone keeps a **Forecasts** section: on each day it was asked, the day
 it was then expected. That is a `log` whose `entry` is `date` rather than prose
 — the same dated list, with a date on both sides of the colon:
 
@@ -1148,7 +1184,7 @@ it was then expected. That is a `log` whose `entry` is `date` rather than prose
 The first entry is the baseline of the series — what was said the first time
 anybody asked.
 
-Beside the series a deliverable carries a **due** date: the day it is owed.
+Beside the series a milestone carries a **due** date: the day it is owed.
 These are two questions, not one said twice. Due is what was *agreed*, and it
 holds still until somebody agrees something else; a forecast is what it looks
 like *from here*, and there is a new one every time the question is asked. A
