@@ -243,6 +243,20 @@ export const SCHEMA: Schema = {
         // How much of it is done, nought to a hundred. An activity with
         // others under it takes theirs, weighted by how long each one runs.
         progress: { type: 'number', default: 0, scale: { min: 0, max: 100, step: 1, unit: '%' } },
+        // What the work is meant to produce, a name each. On a work package
+        // or on the work inside it, because both hand things over and which
+        // level a thing comes out of is the author's to say.
+        //
+        // Deliberately not the milestone register and deliberately not linked
+        // to it. Most of what an activity produces is a drawing, a report, a
+        // signed-off panel — worth writing down beside the work, and not
+        // worth an id, a due date and a line on a chart. The few that are get
+        // made milestones, and say which activity they come out of from their
+        // own side. Nothing here is checked against that: a name is a name.
+        deliverables: {
+          type: 'list',
+          description: 'What this work is meant to produce, a name each. Not the milestone register — these carry no dates and nothing is tracked against them.',
+        },
       },
       gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress', within: true },
     },

@@ -24,7 +24,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, listOf, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { canHold, canNest, childrenOf, treeOrder } from '../src/core/tree.ts';
 import { barOf, boundsOf } from '../src/core/gantt.ts';
@@ -98,6 +98,11 @@ const sameRelation = (a: Relation, b: Relation) =>
 
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** A plural field name said once — "deliverables" as "deliverable" — for the
+ *  places that talk about one entry rather than the field. Crude on purpose:
+ *  it is placeholder text, and a field named something this gets wrong wants
+ *  its own wording rather than a dictionary in here. */
+const one = (s: string) => (s.endsWith('ies') ? `${s.slice(0, -3)}y` : s.endsWith('s') ? s.slice(0, -1) : s);
 
 /** An item's icon, from its artifact's definition. */
 const iconOf = (workspace: Workspace, artifact: string | undefined) =>
@@ -1015,6 +1020,55 @@ function MembersEditor({ value, onCommit }: { value: Member[]; onCommit: (list: 
   );
 }
 
+/** A list of plain names: one box each, a cross to drop one, and a button to
+ *  add another. Enter commits and opens the next, because these are written a
+ *  handful at a time in one sitting — typing a name and reaching for the
+ *  mouse to type the next one would be the slow way round. */
+function NameList({ value, label, onCommit }: {
+  value: string[];
+  /** What one of them is, for the empty boxes and the add button. */
+  label: string;
+  onCommit: (names: string[]) => void;
+}) {
+  const [rows, setRows] = useState<string[]>(value);
+  const [focusLast, setFocusLast] = useState(false);
+  const saved = JSON.stringify(value);
+  useEffect(() => { setRows(JSON.parse(saved)); }, [saved]);
+
+  const commit = (next: string[]) => {
+    const kept = next.map((n) => n.trim()).filter(Boolean);
+    if (JSON.stringify(kept) !== saved) onCommit(kept);
+  };
+  const add = () => { setFocusLast(true); setRows((prev) => [...prev, '']); };
+
+  return (
+    <div className="namelist">
+      {rows.map((name, i) => (
+        <div className="nameline" key={i}>
+          <input value={name} placeholder={label}
+            autoFocus={focusLast && i === rows.length - 1}
+            onChange={(e) => setRows((prev) => prev.map((n, at) => (at === i ? e.target.value : n)))}
+            onBlur={() => commit(rows)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              commit(rows);
+              if (i === rows.length - 1 && rows[i].trim()) add();
+              else (e.target as HTMLInputElement).blur();
+            }} />
+          <button className="iconbtn" title="Remove"
+            onClick={() => { const next = rows.filter((_, at) => at !== i); setRows(next); commit(next); }}>
+            <Icon name="close" size={13} />
+          </button>
+        </div>
+      ))}
+      <button className="member-add" onClick={add}>
+        <Icon name="plus" size={13} /> Add {label}
+      </button>
+    </div>
+  );
+}
+
 /** Saving, switching and deleting the diagram's views. In the topbar, where
  *  the New button would be in a list: on a canvas you make items by drawing
  *  them, so that button has nothing to do here. */
@@ -1172,8 +1226,11 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   const attrs = Object.entries(artifactDef?.attributes ?? {});
   const enums = attrs.filter(([, d]) => d.type === 'enum');
   const dates = attrs.filter(([, d]) => d.type === 'date');
-  const members = attrs.filter(([, d]) => d.type === 'members');
-  const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date' && d.type !== 'members');
+  // Members and lists both run down the page rather than sitting in the
+  // grid of short fields, because either can be a dozen lines long.
+  const members = attrs.filter(([, d]) => d.type === 'members' || d.type === 'list');
+  const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date'
+    && d.type !== 'members' && d.type !== 'list');
   /** Where it sits in the breakdown, for an artifact whose items nest. */
   const outline = useMemo(() => {
     if (!artifactDef?.tree) return '';
@@ -1296,6 +1353,11 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
         ) : def.type === 'members' ? (
           <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
             onCommit={(list) => set(membersValue(list))} />
+        ) : def.type === 'list' ? (
+          // Named by the field it is, singular — "Add deliverable" rather than
+          // "Add item", which would be the tool talking about itself.
+          <NameList key={`${item.id}:${name}`} value={listOf(item.attributes[name])}
+            label={one(name)} onCommit={(names) => set(names)} />
         ) : def.scale ? (
           // An attribute a map reads as one of its axes is set by dragging the
           // item on that map, and only there: two places to say one thing is
@@ -1556,13 +1618,11 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
 
           {rest.map(([name, def]) => attrField(name, def))}
 
-          {members.map(([name, def]) => (
-            <div className="field" key={name}>
-              <FieldLabel info={def.description}>{name}</FieldLabel>
-              <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
-                onCommit={(list) => save({ attributes: { [name]: membersValue(list) } })} />
-            </div>
-          ))}
+          {/* Through attrField like everything else. Drawing the editor again
+              here is how the date bounds came to be missing from exactly the
+              fields that needed them: one field, one place that knows how to
+              draw it. */}
+          {members.map(([name, def]) => attrField(name, def))}
 
           {artifactDef?.scenario
             ? <ScenarioField item={current} save={save} onEditing={setWide} prose={prose} />

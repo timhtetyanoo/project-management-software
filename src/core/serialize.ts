@@ -1,5 +1,5 @@
 import { Document, isSeq } from 'yaml';
-import { membersOf, membersValue, type Item, type Schema } from './types.ts';
+import { listOf, membersOf, membersValue, type Item, type Schema } from './types.ts';
 import { relationsSection } from './relations.ts';
 import { planSection } from './plan.ts';
 import type { PlanRow } from './types.ts';
@@ -38,7 +38,12 @@ function serializeItem(item: Item, schema: Schema): string {
     if (value === undefined || value === null || value === '') continue;
     // A members list with nothing in it is no list at all.
     if (def.type === 'members' && Object.keys(membersValue(membersOf(value))).length === 0) continue;
-    block[name] = def.type === 'members' ? membersValue(membersOf(value)) : value;
+    // A list with nothing in it is no list at all, the same as a members map:
+    // an empty key reads as somebody having answered "none", and nobody did.
+    if (def.type === 'list' && listOf(value).length === 0) continue;
+    block[name] = def.type === 'members' ? membersValue(membersOf(value))
+      : def.type === 'list' ? listOf(value)
+        : value;
   }
 
   // What an item is part of is its own to say, so it is written on the item

@@ -1640,6 +1640,11 @@ code, pre { user-select: text; }
 .field .member .member-name { flex: 3; }
 .field .member .member-type { flex: 2; }
 .member-colon { font: 400 12.5px var(--mono); color: var(--ter); }
+/* A list of plain names: one box a line, the same shape as a members list
+   with the type half taken away. */
+.namelist { display: flex; flex-direction: column; gap: 6px; }
+.nameline { display: flex; align-items: center; gap: 6px; }
+.field .nameline input { flex: 1; min-width: 0; padding: 6px 9px; }
 .member-add {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
   padding: 4px 2px; font: 400 12px var(--sans); color: var(--sub); cursor: pointer;

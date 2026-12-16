@@ -83,6 +83,12 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       if (def.type === 'members' && (value === null || typeof value !== 'object' || Array.isArray(value))) {
         out.push({ severity: 'error', ...where, message: `"${name}" should be a list of names, each with an optional type — like "length: metres".` });
       }
+      // A name and nothing else. A map here is somebody reaching for a field
+      // that does not exist, and saying so is better than dropping what they
+      // wrote: the fix is either a plain name or an item in a register.
+      if (def.type === 'list' && value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        out.push({ severity: 'error', ...where, message: `"${name}" should be a list of names and nothing else. Anything that needs a date or a state of its own belongs in a register, not here.` });
+      }
     }
 
     for (const [i, text] of splitSections(item.description, artifactDef).entries()) {

@@ -4,8 +4,14 @@
  *  once, in definitions.ts. */
 
 /** `members` is an ordered list of names, each with an optional type — the
- *  attributes of a UML class. Written as a yaml map, name to type. */
-export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool' | 'members';
+ *  attributes of a UML class. Written as a yaml map, name to type.
+ *
+ *  `list` is an ordered list of plain names and nothing else. For the things
+ *  worth writing down but not worth making items of: each one is a name, has
+ *  no id, is not linked to and carries no fields. The moment one of them needs
+ *  a date or a state it is not a list entry any more — it is an item in some
+ *  register, and should be made one. */
+export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool' | 'members' | 'list';
 
 /** One entry of a `members` field. */
 export interface Member { name: string; type: string }
@@ -111,6 +117,20 @@ export function valuesOf(value: unknown): string[] {
   if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
   const one = value === undefined || value === null ? '' : String(value).trim();
   return one ? [one] : [];
+}
+
+/** A `list` value as the names it holds, in file order, whatever shape it was
+ *  read in: trimmed, the empty ones dropped, and no two the same. A single
+ *  name reads as a list of one, so a file written by hand is not punished for
+ *  leaving the brackets off. */
+export function listOf(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : value == null || value === '' ? [] : [value];
+  const out: string[] = [];
+  for (const one of raw) {
+    const name = String(one).trim();
+    if (name && !out.some((had) => had.toLowerCase() === name.toLowerCase())) out.push(name);
+  }
+  return out;
 }
 
 /** Whether an attribute says anything. Nought is something; an empty box is

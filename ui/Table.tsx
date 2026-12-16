@@ -4,7 +4,7 @@ import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
-import { attributeValue, valuesOf } from '../src/core/types.ts';
+import { attributeValue, listOf, valuesOf } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
 import { canHold, treeOrder } from '../src/core/tree.ts';
 import { useDrag } from './drag.ts';
@@ -504,6 +504,12 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, offChart,
   if (column.kind === 'description') return <span {...cell('desc')}>{value}</span>;
   if (!value) return <span {...cell('desc')} />;
   if (column.attr?.type === 'date') return <span {...cell('date')}>{value}</span>;
+  // Names somebody wrote, not values from a list, so they read as prose with
+  // commas between rather than as a row of badges.
+  if (column.attr?.type === 'list') {
+    const names = listOf(attributeValue(item.attributes, column.key, SCHEMA.artifacts[item.artifact]));
+    return <span {...cell('desc')} title={names.join('\n')}>{names.join(', ')}</span>;
+  }
   // One badge per value, so a row says all of what it holds rather than the
   // first of them with the rest hidden behind a comma.
   if (column.attr?.many) {

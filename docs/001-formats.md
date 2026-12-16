@@ -1165,7 +1165,47 @@ register reads as the breakdown does.
 Not everything handed over is one. An activity names what it produces on its
 own page, in a line each, and a handful of those are worth a date, a forecast
 and a place on a chart — those are the milestones. The register is small on
-purpose: a register of everything owed is a register nobody reads.
+purpose: a register of everything owed is a register nobody reads. See
+**a list of names**, below, for the other half of that.
+
+### A list of names
+
+`list` is an attribute whose value is an ordered list of plain names and
+nothing else:
+
+```yaml
+deliverables:
+  - Fabrication drawings
+  - Mill certificates
+  - Works test certificate
+```
+
+An activity carries one, on a work package or on the work inside it, because
+both hand things over and which level a thing comes out of is the author's to
+say.
+
+It is for what is worth writing down and not worth making an item of. Most of
+what an activity produces is a drawing, a report, a signed-off panel: real,
+owed to somebody, and carrying no date of its own, no state, and nothing that
+would ever be linked to it. Giving each one an id, a register and a row would
+be paying the full price of an artifact for a line of text.
+
+So the line of text is the whole of it. A name, nothing else, and **no link to
+the milestone register** — not even where the words match. The few things worth
+a date get made milestones, and say which activity they come out of from their
+own side, which is a trace link and is checked like one. Nothing matches the
+two up, because a name is a name: a tool that quietly decided
+`Fabrication drawings` here and `Fabrication drawings` there were the same
+thing would be inventing a link nobody wrote, and getting it wrong the first
+time somebody renamed one.
+
+The rule for when a list entry has outgrown the list is the useful one: **the
+moment it needs a date or a state, it is not a list entry any more.** It is an
+item in some register, and should be made one.
+
+An empty list is not written at all. A key with nothing under it reads as
+somebody having answered "none", and nobody did — the same reasoning as an
+absent `channel`.
 
 This artifact was called **Deliverables** until format 6, which renamed it
 along with its module, its label and its ids. See the step for what moved.
