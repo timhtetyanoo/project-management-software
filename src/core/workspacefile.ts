@@ -19,6 +19,16 @@ export interface WorkspaceInfo {
   /** How long the project runs, as two dates. What a chart of the work draws
    *  as its window — the work itself decides it where this says nothing. */
   span?: { from?: string; to?: string };
+  /** Days the project is read against — a stoppage, a hearing, a season's
+   *  end. Not work and not deliverables: nothing is owed on them and nothing
+   *  is done on them. They are the fixed points the rest is judged by, which
+   *  is why they belong to the workspace rather than to any one artifact, and
+   *  why a chart draws them as a line across everything rather than as
+   *  another item among the items.
+   *
+   *  Kept in the order given: a list somebody wrote is a list somebody meant,
+   *  and sorting it by date would shuffle it under them as they typed. */
+  dates?: { on: string; name: string }[];
   /** The highest number ever given out under each id label — `N: 8`, `FR: 5`.
    *  Numbering continues from here rather than from what is in the files, so
    *  deleting the last item does not hand its number to the next one. An id
@@ -87,6 +97,18 @@ export async function readWorkspaceFile(files: Files): Promise<WorkspaceInfo> {
       if (Number.isInteger(n) && (n as number) > 0) numbers[label] = n as number;
     }
   }
+  /** A day and what it is. Both are needed: a date with no name is a line
+   *  nobody can read, and a name with no date has nowhere to go. */
+  const dates: { on: string; name: string }[] = [];
+  if (Array.isArray(raw.dates)) {
+    for (const entry of raw.dates as unknown[]) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      const row = entry as Record<string, unknown>;
+      const on = typeof row.on === 'string' ? row.on.trim() : '';
+      const named = typeof row.name === 'string' ? row.name.trim() : '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(on) && named) dates.push({ on, name: named });
+    }
+  }
   const written = raw.span;
   const span: { from?: string; to?: string } = {};
   if (written && typeof written === 'object' && !Array.isArray(written)) {
@@ -98,6 +120,7 @@ export async function readWorkspaceFile(files: Files): Promise<WorkspaceInfo> {
   return {
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Untitled workspace',
     ...(Object.keys(span).length > 0 ? { span } : {}),
+    ...(dates.length > 0 ? { dates } : {}),
     ...(Object.keys(numbers).length > 0 ? { numbers } : {}),
   };
 }
@@ -107,6 +130,17 @@ export async function readWorkspaceFile(files: Files): Promise<WorkspaceInfo> {
 export async function setSpan(files: Files, span: { from?: string; to?: string }): Promise<void> {
   const was = await readWorkspaceFile(files);
   await writeWorkspaceFile(files, { ...was, span: { from: span.from || undefined, to: span.to || undefined } });
+}
+
+/** Say which days the project is read against. The whole list at once: a row
+ *  has no identity of its own — two of them may fall on the same day — so
+ *  there is nothing to address a single edit to. */
+export async function setDates(files: Files, dates: { on: string; name: string }[]): Promise<void> {
+  const was = await readWorkspaceFile(files);
+  const kept = dates
+    .map((d) => ({ on: String(d.on ?? '').trim(), name: String(d.name ?? '').trim() }))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.on) && d.name);
+  await writeWorkspaceFile(files, { ...was, dates: kept });
 }
 
 /** Give the workspace another name, keeping everything else it says about
@@ -123,6 +157,8 @@ export async function writeWorkspaceFile(files: Files, info: WorkspaceInfo): Pro
   const out: Record<string, unknown> = { format: FORMAT, name: info.name };
   const span = Object.fromEntries(Object.entries(info.span ?? {}).filter(([, v]) => v));
   if (Object.keys(span).length > 0) out.span = span;
+  const dates = (info.dates ?? []).filter((d) => d.on && d.name);
+  if (dates.length > 0) out.dates = dates.map((d) => ({ on: d.on, name: d.name }));
   // Sorted, so the file reads the same however the numbers were handed out.
   const numbers = Object.entries(info.numbers ?? {}).filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b));
   if (numbers.length > 0) out.numbers = Object.fromEntries(numbers);

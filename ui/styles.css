@@ -303,11 +303,31 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tickcell { display: flex; align-items: center; justify-content: center; }
 .tick { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--accent); opacity: 0; }
 .row:hover .tick, .row.picked .tick, .headrow:hover .tick, .tick:checked, .tick:focus-visible { opacity: 1; }
+/* Off the chart, not out of the list. The row stays and reads quieter, so
+   what is hidden is still something you can see and put back — a row that
+   vanished would be a row you had to remember. */
+.row.offchart .id, .row.offchart .tag, .row.offchart .name,
+.row.offchart .date, .row.offchart .desc, .row.offchart .badges { opacity: 0.4; }
+.offchart {
+  display: inline-flex; align-items: center; padding: 2px; margin-left: 4px;
+  border-radius: 5px; color: var(--faint); opacity: 0;
+}
+.row:hover .offchart, .group:hover .offchart, .offchart.off, .offchart:focus-visible { opacity: 1; }
+.offchart:hover { color: var(--ink); background: rgba(var(--line), 0.08); }
+.offchart.off { color: var(--ter); }
+.group .offchart { margin-left: 8px; }
+
 .picked-count { font: 500 12.5px var(--sans); color: var(--ink); white-space: nowrap; }
 /* Setting a date over a set: the field sits in the chip rather than beside it,
    so a date reads as one control in the bar the way a menu does. It is always
    empty — it says what to put on the lot of them, not what one of them holds
    — so it shows the browser's own placeholder and nothing of its own. */
+/* The days the project is read against: a day, what it is, and a cross. */
+.marks { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.markrow { display: flex; align-items: center; gap: 8px; width: 100%; }
+.markrow input[type="date"] { flex: none; }
+.markrow input:not([type="date"]) { flex: 1; min-width: 0; }
+
 .bulk-date { gap: 7px; padding-right: 6px; color: var(--sub); }
 .bulk-date input {
   border: 0; outline: 0; background: none; color: var(--ink);
@@ -1023,8 +1043,25 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .trend svg { display: block; max-width: 100%; }
 .trend-rule { stroke: rgba(var(--line), 0.08); stroke-width: 1; }
 .trend-tick { font: 400 10.5px var(--mono); fill: var(--ter); }
-.trend-diagonal { stroke: var(--bad); stroke-width: 1.6; opacity: 0.75; }
-.trend-now { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.5; }
+/* The lines that belong to nobody: where told and expected agree, where today
+   is, and the days the project is read against. All in the ink the words are
+   — the only colour on this chart belongs to a deliverable, so a generic line
+   that borrowed one read as a line of its own. Told apart by how they are
+   drawn, which survives both themes and a black-and-white print: the diagonal
+   solid and heaviest, today dotted, a date to read against dashed. */
+.trend-diagonal { stroke: var(--ink); stroke-width: 1.5; opacity: 0.6; }
+.trend-now { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 1.5 3.5; stroke-linecap: round; opacity: 0.55; }
+.trend-nowlabel { font: 500 10px var(--mono); fill: var(--ink); opacity: 0.55; }
+.trend-mark line {
+  stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 7 4; opacity: 0.55;
+}
+.trend-mark text { font: 500 10.5px var(--sans); fill: var(--ink); opacity: 0.72; }
+/* A label sits over whatever the chart has already drawn there — the diagonal,
+   somebody's line — so it carries the background out around its own letters
+   and stays readable wherever it lands. */
+.trend-nowlabel, .trend-mark text {
+  paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round;
+}
 
 .trend-track { cursor: pointer; --c: oklch(var(--trend-l) var(--trend-c) var(--h)); }
 .trend-line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }

@@ -3,6 +3,13 @@ name: Tuevaart Pound Lock
 span:
   from: 2026-09-01
   to: 2027-05-31
+dates:
+  - on: 2027-02-01
+    name: Winter stoppage begins
+  - on: 2027-03-31
+    name: Navigation season opens
+  - on: 2026-12-18
+    name: Permit decision due
 numbers:
   A: 22
   AC: 4

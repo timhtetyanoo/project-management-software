@@ -10,7 +10,7 @@ export { formatOf, FORMAT } from './workspacefile.ts';
 export type { Snapshot } from './snapshot.ts';
 export { loadWorkspace } from './workspace.ts';
 export { SCHEMA, acceptsFrom, acceptsTo, relatesOn } from './definitions.ts';
-export { LEGACY_FILE, WORKSPACE_FILE, WorkspaceError, readWorkspaceFile, renameWorkspace, setSpan, workspaceFileOf, writeWorkspaceFile } from './workspacefile.ts';
+export { LEGACY_FILE, WORKSPACE_FILE, WorkspaceError, readWorkspaceFile, renameWorkspace, setDates, setSpan, workspaceFileOf, writeWorkspaceFile } from './workspacefile.ts';
 export { dateOf, dayOf, MONTHS, partsOf, today } from './days.ts';
 export { barOf, STANDING, standingOf, windowOf } from './gantt.ts';
 export type { Bar, Standing } from './gantt.ts';

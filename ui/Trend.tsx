@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, Item, TrendDef } from '../src/core/types.ts';
-import { dateOf, MONTHS, partsOf, today } from '../src/core/days.ts';
+import { dateOf, dayOf, MONTHS, partsOf, today } from '../src/core/days.ts';
 import { slipOf, tracksOf, trendWindow, type Track } from '../src/core/trend.ts';
 
 /** The milestone trend: the day a thing was expected, told against the day it
@@ -41,11 +41,17 @@ function ticksFor(from: number, to: number, room: number): { at: number; label: 
     });
 }
 
-export function TrendView({ type, items, trend, span, onOpen }: {
+export function TrendView({ type, items, trend, span, dates, hidden, onOpen }: {
   type: ArtifactDef;
   items: Item[];
   trend: TrendDef;
   span: { from?: string; to?: string } | undefined;
+  /** The days the project is read against, drawn across the chart. */
+  dates: { on: string; name: string }[] | undefined;
+  /** Items the list has taken off the chart. They are still items, and the
+   *  list still shows them: this is about how many lines can be read at once,
+   *  which is the chart's problem and nobody else's. */
+  hidden: ReadonlySet<string>;
   onOpen: (id: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -62,8 +68,24 @@ export function TrendView({ type, items, trend, span, onOpen }: {
   }, []);
 
   const now = today();
-  const tracks = useMemo(() => tracksOf(items, type, trend), [items, type, trend]);
-  const view = useMemo(() => trendWindow(tracks, span, now), [tracks, span, now]);
+  // Every line the items could draw, then the ones left on. A hue is taken
+  // from where a line sits among them all, so hiding one never re-colours the
+  // rest: the line you were following is the colour it was.
+  const every = useMemo(() => tracksOf(items, type, trend), [items, type, trend]);
+  const hueFor = useMemo(() => {
+    const at = new Map(every.map((t, i) => [t.item.id, hueOf(i)]));
+    return (id: string) => at.get(id) ?? 0;
+  }, [every]);
+  const tracks = useMemo(() => every.filter((t) => !hidden.has(t.item.id)), [every, hidden]);
+  // The marks are days with names, in the order the workspace gave them, and
+  // only the ones a date could be read from.
+  const marks = useMemo(() => (dates ?? [])
+    .map((d) => ({ at: dayOf(d.on), name: d.name }))
+    .filter((d): d is { at: number; name: string } => d.at !== null), [dates]);
+  const view = useMemo(
+    () => trendWindow(tracks, span, now, marks.map((m) => m.at)),
+    [tracks, span, now, marks],
+  );
 
   const width = Math.max(320, room);
   // Square-ish, so the diagonal reads as the forty-five degrees it is.
@@ -76,8 +98,11 @@ export function TrendView({ type, items, trend, span, onOpen }: {
   const down = ticksFor(view.from, view.to, plot.w);
   const up = ticksFor(view.from, view.to, plot.h);
 
-  if (tracks.length === 0) {
+  if (every.length === 0) {
     return <div className="emptystate">No {type.plural.toLowerCase()} have been forecast yet.</div>;
+  }
+  if (tracks.length === 0) {
+    return <div className="emptystate">Every forecast {type.name.toLowerCase()} is hidden. Show one in the list above.</div>;
   }
 
   return (
@@ -97,15 +122,33 @@ export function TrendView({ type, items, trend, span, onOpen }: {
           </g>
         ))}
 
-        {/* Where told and expected agree: the day a thing is due now. A line
-            reaches it on the day it lands, and cannot pass it. */}
+        {/* The three lines that are not anybody's: where told and expected
+            agree, where today is, and the days the project is read against.
+            All drawn in the ink the words are, so the only colour on the
+            chart belongs to a deliverable — and told apart by how they are
+            drawn rather than by what colour they are: the diagonal solid,
+            today dotted, a date to read against dashed. */}
         <line className="trend-diagonal" x1={x(view.from)} y1={y(view.from)} x2={x(view.to)} y2={y(view.to)} />
         {now >= view.from && now <= view.to && (
-          <line className="trend-now" x1={x(now)} y1={PAD.top} x2={x(now)} y2={PAD.top + plot.h} />
+          <>
+            <line className="trend-now" x1={x(now)} y1={PAD.top} x2={x(now)} y2={PAD.top + plot.h} />
+            <text className="trend-nowlabel" x={x(now) + 4} y={PAD.top + 10}>Today</text>
+          </>
         )}
+        {marks.map((m, i) => (m.at >= view.from && m.at <= view.to ? (
+          <g key={`m${i}`} className="trend-mark">
+            <line x1={PAD.left} y1={y(m.at)} x2={PAD.left + plot.w} y2={y(m.at)} />
+            {/* Named at the right-hand end, where a line has already been
+                read across, and sitting above its own line so it never lands
+                on the dashes. */}
+            <text x={PAD.left + plot.w - 2} y={y(m.at) - 5} textAnchor="end">
+              {m.name} · {dateOf(m.at)}
+            </text>
+          </g>
+        ) : null))}
 
-        {tracks.map((track, at) => {
-          const hue = hueOf(at);
+        {tracks.map((track) => {
+          const hue = hueFor(track.item.id);
           const points = [
             ...track.forecasts.map((f) => ({ on: f.on, expected: f.expected })),
             // Delivered sits on the diagonal, by definition: on the day it
@@ -131,8 +174,8 @@ export function TrendView({ type, items, trend, span, onOpen }: {
       </svg>
 
       <div className="trend-key">
-        {tracks.map((track, at) => (
-          <button key={track.item.id} style={{ ['--h' as string]: hueOf(at) }}
+        {tracks.map((track) => (
+          <button key={track.item.id} style={{ ['--h' as string]: hueFor(track.item.id) }}
             className={`trend-key-item${lit !== null && lit !== track.item.id ? ' faded' : ''}`}
             onPointerEnter={() => setLit(track.item.id)} onPointerLeave={() => setLit(null)}
             onClick={() => onOpen(track.item.id)}>

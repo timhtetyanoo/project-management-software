@@ -313,17 +313,19 @@ const HOWTOS: How[] = [
       'In **Forecasts**, press **Add forecast** each time you are asked when it will land: the day you are asked, and the day you then expect. That is the other question — not what was agreed, but what it looks like from here — and the gap between the two is the slip. The first one is the baseline of the series. Nothing is overwritten; each telling is a line of its own.',
       'When it lands, turn **Delivered** on.',
       'Scroll to **Milestone trend analysis** to see every deliverable at once. Hover a line or its name to pick it out; press the name to open it.',
+      'Too many lines to read? Hover a row in the list above and press the **hide** catch beside its id to take it off the chart, or the one beside a group heading to take that whole activity\'s worth off at once. The row stays in the list, reading quieter, and the same catch puts it back. Nothing is written to a file: it is how you are looking at the chart, like the sort and the hidden columns.',
     ],
-    note: 'Told along the bottom, expected up the side, both the same calendar — so the diagonal is where the two agree. A flat line is a promise being kept, one climbing at the diagonal\'s own angle is losing a week every week, and one falling is being pulled in. A line meets the diagonal on the day the thing is delivered and can never cross it: nothing is expected in the past.',
+    note: 'Told along the bottom, expected up the side, both the same calendar — so the diagonal is where the two agree. A flat line is a promise being kept, one climbing at the diagonal\'s own angle is losing a week every week, and one falling is being pulled in. A line meets the diagonal on the day the thing is delivered and can never cross it: nothing is expected in the past. The three lines that belong to nobody — the diagonal, today, and each day you read against — are drawn in plain ink and told apart by how they are drawn: solid, dotted, dashed. The only colour on the chart belongs to a deliverable.',
   },
   {
-    title: 'Name the project, and say how long it runs',
+    title: 'Name the project, say how long it runs, and mark the days it turns on',
     steps: [
       'Press the workspace card at the foot of the sidebar and choose **Project settings…**.',
       'Change the **Name**, or **Runs from** — how long the project runs, which is the window a Gantt chart draws. Leave an end empty and the work itself decides it.',
+      'Under **Dates to read against**, press **Add date** for each fixed point the rest is judged by — a stoppage, a hearing, the day the season opens. Give it a day and say what it is. The milestone trend draws each one across the chart, so you can see what is forecast to land either side of it.',
       'Press **Save**. Nothing is written until you do, so you can think better of it by closing the panel instead.',
     ],
-    note: 'Both are the workspace\u2019s own. Ids, modules and links are named after neither, so nothing inside changes — and ⌘Z takes either back like any other edit.',
+    note: 'All of it is the workspace\u2019s own. A date to read against is not work and not a deliverable: nothing is owed on it and nothing is done on it, which is why it is here rather than in a register. Ids, modules and links are named after none of it, so nothing inside changes — and ⌘Z takes any of it back like any other edit.',
   },
   {
     title: 'Work on the files directly',

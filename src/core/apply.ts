@@ -7,7 +7,7 @@ import {
 } from './edit.ts';
 import { forgetNode, readLayout, setNode, setNodes, writeLayout } from './layout.ts';
 import { deleteView, renameView, saveView } from './views.ts';
-import { renameWorkspace, setSpan } from './workspacefile.ts';
+import { renameWorkspace, setDates, setSpan } from './workspacefile.ts';
 
 /** One edit, named and applied. The engine's whole vocabulary of changes in
  *  one place, so every host speaks the same one — a local server and a page
@@ -132,6 +132,10 @@ export async function applyOp(at: Files, body: any): Promise<EditResult> {
     }
     case 'span': {
       await setSpan(at, { from: body.from || undefined, to: body.to || undefined });
+      return {};
+    }
+    case 'dates': {
+      await setDates(at, Array.isArray(body.dates) ? body.dates as { on: string; name: string }[] : []);
       return {};
     }
     case 'rename': {

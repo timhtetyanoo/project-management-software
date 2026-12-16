@@ -39,7 +39,8 @@ export async function loadWorkspace(files: Files): Promise<Workspace> {
 
   return {
     root: files.root, name: info.name,
-    schema: SCHEMA, items, plans, span: info.span, layouts: await readLayouts(files, SCHEMA),
+    schema: SCHEMA, items, plans, span: info.span, dates: info.dates,
+    layouts: await readLayouts(files, SCHEMA),
     views: await readAllViews(files, SCHEMA),
     incoming: computeIncoming(items), diagnostics,
   };

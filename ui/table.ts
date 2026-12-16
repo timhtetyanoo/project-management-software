@@ -53,6 +53,12 @@ export interface View {
   /** Sections of the page rolled up, by key. A per-viewer convenience like the
    *  sort and the hidden columns, so it stays in the browser. */
   closed?: string[];
+  /** Items the chart under the list is not drawing, by id. A chart of many
+   *  lines over one another is read by taking some of them away, and which
+   *  ones is a way of looking rather than anything about the items — so it
+   *  stays in the browser with the sort and the hidden columns, and the list
+   *  goes on showing every one of them. */
+  offChart?: string[];
   /** Items whose children are folded away in the list, by id. Each way of
    *  looking at a breakdown folds its own way: the shape is one shape, but
    *  what you want out of sight in a list of rows is rarely what you want out

@@ -49,7 +49,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', 'delete-many': 'delete', plan: 'plan', span: 'project dates', move: 'move',
+  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', 'delete-many': 'delete', plan: 'plan', span: 'project dates', dates: 'dates to read against', move: 'move',
 };
 
 type EditOp =
@@ -72,6 +72,7 @@ type EditOp =
   | { op: 'rename'; name: string }
   | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
   | { op: 'span'; from: string; to: string }
+  | { op: 'dates'; dates: { on: string; name: string }[] }
   | { op: 'nest'; id: string; parent: string }
   | { op: 'place'; id: string; parent: string; after: string }
   | { op: 'duplicate'; id: string }
@@ -431,6 +432,12 @@ export function App({ backend = overHttp, onPickFolder }: {
     saveViews(updated);
   };
   const view = viewFor(kind?.key);
+  /** What the chart under this page's list is leaving out. Read here so the
+   *  chart part and the list part are given the one set rather than each
+   *  working it out — and plainly rather than remembered, because this sits
+   *  below the returns that hold the page while a workspace is loading, where
+   *  a hook would not be reached every time. */
+  const offChart = new Set(view.offChart ?? []);
 
   /** What is actually on screen. A mode remembered for another artifact, or
    *  one since taken away, falls back to the list rather than a blank page. */
@@ -465,6 +472,9 @@ export function App({ backend = overHttp, onPickFolder }: {
     const ticked = pickedIn(k?.key, rows);
     const theirView = viewFor(k?.key);
     const setTheirView = (next: View) => setViewFor(k?.key, next);
+    // A chart under the list is read by taking lines off it, so the list is
+    // where that is said. Only where there is a chart to take them off.
+    const chartable = !!type?.trend;
     return {
       key: k?.key ?? 'list',
       title: k?.plural ?? type?.plural ?? 'Items',
@@ -487,6 +497,9 @@ export function App({ backend = overHttp, onPickFolder }: {
         view={theirView} setView={setTheirView} onOpen={(id) => goFresh({ item: id })}
         onOrder={onOrderFor(viewKeyFor(k?.key))}
         picked={ticked} setPicked={pickFor(k?.key)}
+        offChart={chartable
+          ? { hidden: offChart, set: (ids) => setTheirView({ ...theirView, offChart: ids }) }
+          : undefined}
         onAddUnder={(parent) => type && void edit({ op: 'create', artifact: type.key, kind: k?.key, parent })} />,
     };
   };
@@ -529,6 +542,7 @@ export function App({ backend = overHttp, onPickFolder }: {
       key: 'trend',
       title: type.trend.title,
       body: <TrendView type={type} items={all} trend={type.trend} span={workspace.span}
+        dates={workspace.dates} hidden={offChart}
         onOpen={(id) => goFresh({ item: id })} />,
     }] : []),
     ...(type?.plan ? [{
@@ -797,14 +811,15 @@ export function App({ backend = overHttp, onPickFolder }: {
       )}
 
       {picker === 'settings' && (
-        <WorkspaceSettings name={workspace.name} span={workspace.span}
-          onSave={({ name, span }) => {
+        <WorkspaceSettings name={workspace.name} span={workspace.span} dates={workspace.dates}
+          onSave={({ name, span, dates }) => {
             setPicker(null);
-            // In turn, not together: both write the same one file, and two
+            // In turn, not together: they write the same one file, and two
             // edits racing for it would leave whichever finished last.
             void (async () => {
               if (name !== undefined) await edit({ op: 'rename', name });
               if (span) await edit({ op: 'span', from: span.from, to: span.to }, 'project dates');
+              if (dates) await edit({ op: 'dates', dates }, 'dates to read against');
             })();
           }}
           onClose={() => setPicker(null)} />
