@@ -2,6 +2,8 @@ import { acceptsFrom, acceptsTo } from './definitions.ts';
 import { refsIn, resolveRef } from './refs.ts';
 import { applies, isSet, isStandalone, hasMultiplicity, valuesOf, isMultiplicity, MULTIPLICITIES, tagProblem } from './types.ts';
 import { loops } from './tree.ts';
+import { boundsOf } from './gantt.ts';
+import { dateOf, dayOf } from './days.ts';
 import type { Diagnostic, Item, Schema } from './types.ts';
 import { splitSections } from './sections.ts';
 import { readTradeoff, tradeoffProblems } from './tradeoff.ts';
@@ -98,6 +100,34 @@ export function check(schema: Schema, items: Item[], moduleOf: Map<string, strin
       const { tradeoff } = readTradeoff(text);
       for (const message of tradeoff ? tradeoffProblems(tradeoff) : []) {
         out.push({ severity: 'warning', ...where, message });
+      }
+    }
+
+    // Where the chart says parts run inside their whole, a file that says
+    // otherwise is a plan at odds with itself rather than a gap in one.
+    //
+    // Asked of the part only, though the rule has two ends: one breach is one
+    // problem, and reporting it on the whole as well would say the same thing
+    // twice in two places and leave the reader looking for a second fault.
+    // The part is where it is said — its own dates are a claim, while a
+    // whole's bar is a summary of what is in it.
+    if (artifactDef.gantt?.within) {
+      const { from: fromKey, to: toKey } = artifactDef.gantt;
+      const from = dayOf(item.attributes[fromKey]);
+      const to = dayOf(item.attributes[toKey]);
+      const bounds = boundsOf(item.id, items, artifactDef.tree, artifactDef.gantt);
+      if (from !== null && to !== null && bounds) {
+        const span = { from: Math.min(from, to), to: Math.max(from, to) };
+        if (span.from < bounds.from || span.to > bounds.to) {
+          const up = item.links.find((l) => l.role === artifactDef.tree?.role)?.to;
+          const name = byId.get(up ?? '')?.title ?? up;
+          out.push({
+            severity: 'error',
+            ...where,
+            message: `"${item.title}" runs outside "${name}", which it is part of: `
+              + `it has to fall between ${dateOf(bounds.from)} and ${dateOf(bounds.to)}.`,
+          });
+        }
       }
     }
 

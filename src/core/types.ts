@@ -321,6 +321,19 @@ export interface GanttDef {
   from: string;
   to: string;
   progress: string;
+  /** Whether what is under something has to run inside it: a part may sit
+   *  anywhere within its whole, and may not begin before it or end after it.
+   *
+   *  Only where the whole says a span of its own. One that says none is not
+   *  claiming a window its parts have to respect — it is leaving the question
+   *  to them, and its bar goes on being read off what is in it.
+   *
+   *  A limit is a thing the plan says, not a thing the views work around: it
+   *  is read wherever a date could be set, so a span that would break it is
+   *  never offered rather than refused after the fact, and read again when a
+   *  workspace is opened, so files written before the limit existed are
+   *  brought into line rather than drawn wrong. */
+  within?: boolean;
 }
 
 /** A milestone trend analysis drawn from the artifact's items: the day each

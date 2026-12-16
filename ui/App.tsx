@@ -27,7 +27,8 @@ import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter }
 import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { canHold, canNest, childrenOf, treeOrder } from '../src/core/tree.ts';
-import { barOf } from '../src/core/gantt.ts';
+import { barOf, boundsOf } from '../src/core/gantt.ts';
+import { dateOf } from '../src/core/days.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -1185,6 +1186,14 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
       ? barOf(item, mine, artifactDef!.tree, artifactDef!.gantt!)?.progress ?? 0
       : null;
     const told = onAxis || rolled !== null;
+    /** Where a chart holds parts inside their whole and this is one of the
+     *  two dates it reads, the days the field will take. The picker greys out
+     *  the rest, so the limit is something you see before you reach it rather
+     *  than a refusal after you have. */
+    const window = artifactDef?.gantt && (name === artifactDef.gantt.from || name === artifactDef.gantt.to)
+      ? boundsOf(item.id, workspace.items.filter((c) => c.artifact === item.artifact),
+        artifactDef.tree, artifactDef.gantt)
+      : null;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (
       <div className="field" key={name}>
@@ -1244,7 +1253,11 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             ) : <span className="switch-off">No</span>}
           </div>
         ) : def.type === 'date' ? (
-          <input type="date" value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
+          <input type="date" value={String(item.attributes[name] ?? '')}
+            min={window ? dateOf(window.from) : undefined}
+            max={window ? dateOf(window.to) : undefined}
+            title={window ? `Within ${dateOf(window.from)} to ${dateOf(window.to)}, which is what this is part of` : undefined}
+            onChange={(e) => set(e.target.value)} />
         ) : def.type === 'members' ? (
           <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
             onCommit={(list) => set(membersValue(list))} />
@@ -1496,15 +1509,13 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
 
           {traceLinks.map((t) => traceField(t))}
 
+          {/* Through attrField, the same as every other field here. It drew
+              its own date input once, which is how an artifact with no page
+              order of its own came to be the one place a date field knew
+              nothing about the window it has to sit in. */}
           {dates.length > 0 && (
             <div className="grid2">
-              {dates.map(([name, def]) => (
-                <div className="field" key={name}>
-                  <FieldLabel missing={def.required && !item.attributes[name]} info={def.description}>{name}</FieldLabel>
-                  <input type="date" value={String(item.attributes[name] ?? '')}
-                    onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
-                </div>
-              ))}
+              {dates.map(([name, def]) => attrField(name, def))}
             </div>
           )}
 

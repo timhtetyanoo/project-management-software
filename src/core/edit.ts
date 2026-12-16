@@ -4,6 +4,8 @@ import { serializeModule } from './serialize.ts';
 import { applies, hasMultiplicity, labelFor, tagProblem } from './types.ts';
 import { readWorkspaceFile, writeWorkspaceFile } from './workspacefile.ts';
 import { branchOf, canHold, nestRefusal } from './tree.ts';
+import { spanRefusal } from './gantt.ts';
+import { dayOf } from './days.ts';
 import type { Item, Multiplicity, PlanRow, Schema, Link } from './types.ts';
 import type { Files } from './files.ts';
 
@@ -22,6 +24,29 @@ export interface ItemPatch {
 interface Loaded {
   schema: Schema;
   modules: Map<string, { path: string; parsed: ParsedModule }>;
+}
+
+/** Refuse a span that breaks the chart's rule about parts and wholes.
+ *
+ *  Read after the edit has been applied to the items in hand but before
+ *  anything is written, so the refusal is about what the file would have said
+ *  rather than about what was asked for — a move and a re-dating reach it the
+ *  same way, and neither has to work out its own consequences first. Nothing
+ *  is written when it throws, so the items in hand are simply dropped. */
+function holdSpan(loaded: Loaded, artifactKey: string, id: string): void {
+  const def = loaded.schema.artifacts[artifactKey];
+  const gantt = def?.gantt;
+  if (!gantt?.within) return;
+  const items = loaded.modules.get(artifactKey)!.parsed.items;
+  const item = items.find((i) => i.id === id);
+  if (!item) return;
+  const from = dayOf(item.attributes[gantt.from]);
+  const to = dayOf(item.attributes[gantt.to]);
+  const span = from !== null && to !== null
+    ? { from: Math.min(from, to), to: Math.max(from, to) }
+    : null;
+  const refusal = spanRefusal(id, span, items, def.tree, gantt);
+  if (refusal) throw new Error(refusal);
 }
 
 /** Every module, parsed. An edit reads the whole workspace because an edit may
@@ -69,6 +94,7 @@ export async function setParent(files: Files, id: string, parentId: string): Pro
   const item = items[index];
   item.links = item.links.filter((l) => !(l.where === 'yaml' && l.role === tree.role));
   if (parentId) item.links.push({ role: tree.role, to: parentId, where: 'yaml' });
+  holdSpan(loaded, artifactKey, id);
   await write(files, loaded, artifactKey);
 }
 
@@ -115,6 +141,7 @@ export async function placeItem(files: Files, id: string, parentId: string, afte
   }
   rest.splice(at, 0, ...moving);
   entry.parsed.items = rest;
+  holdSpan(loaded, artifactKey, id);
   await write(files, loaded, artifactKey);
 }
 
@@ -196,6 +223,7 @@ export async function updateItem(files: Files, id: string, patch: ItemPatch): Pr
   }
   item.links.push(...inlineLinks(item.description));
 
+  holdSpan(loaded, artifactKey, id);
   for (const key of touched) await write(files, loaded, key);
 }
 
@@ -220,6 +248,10 @@ export async function updateItems(files: Files, ids: string[], attributes: Recor
     for (const [k, v] of Object.entries(attributes)) if (v === '' || v === null) delete item.attributes[k];
     touched.add(artifactKey);
   }
+  // Every one of them, after all of them: a sweep that moves a parent and a
+  // part of it in the same breath is one plan, and judging each as it went
+  // would refuse it halfway through for a state it was never left in.
+  for (const id of ids) holdSpan(loaded, find(loaded, id).artifactKey, id);
   for (const key of touched) await write(files, loaded, key);
 }
 

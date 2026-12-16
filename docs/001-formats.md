@@ -600,6 +600,17 @@ written at all — an absent `channel` reads as "not recorded", while
 key stays and its value empties, because taking the key out would take a comma
 or a brace with it.
 
+Format 5 is the third, and the gentlest: the work in a work package now has to
+run inside it, so a package that said a span of its own and did not cover
+everything in it is widened until it does. The span it ends up with is the one
+its bar was already drawn at — the earliest thing in it to the latest — so
+nothing moves on any chart. What changes is that the file now says what the
+chart was showing, which is what the rule is read against. A package that said
+no span of its own says none still. Repeated until nothing moves, so a widening
+that is itself inside something carries on up rather than stopping a level
+short; and only those two values are rewritten, because a migration that
+reflows the rest of the block is one nobody can read the diff of.
+
 **Most changes need no step at all**, and should be shaped so they do not. A new
 optional attribute is simply absent from older files. A changed shape can be
 read both ways and written the new way — `channel: email` still reads where the
@@ -791,7 +802,7 @@ An artifact whose items carry dates may declare a **Gantt chart**: its items
 along a calendar, in the order its tree reads.
 
 ```ts
-gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress' },
+gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress', within: true },
 ```
 
 A bar is about when the work happens, and it has three holds that say the whole
@@ -848,6 +859,48 @@ written on it would take that work off the chart. How far along it is, though,
 is its parts' answer — their progress weighted by how long each one runs, so a
 fortnight finished counts for more than a day. A summary is drawn flatter and is
 not dragged: the way to move it is to move its parts.
+
+### The work in a package runs inside it
+
+`within: true` says that a part may not begin before its whole or end after it.
+It is the plain meaning of a work package: the package is a window of the
+programme, and the work in it happens in that window. A part may sit anywhere
+inside — early, late, with slack at both ends — but not outside.
+
+**Only where the whole says a span of its own.** One that says none is not
+claiming a window at all: it is leaving the question to its parts, and its bar
+goes on being read off them, which is the ordinary case for a package nobody
+has scheduled yet. So the rule is something you opt into by writing dates on
+the package, not something that fights you before you have.
+
+It is measured against the whole's **own** dates, never against its bar. A bar
+is read off what is in it, so measuring a part against it would be measuring it
+against itself: every part would fit, always, and the rule would say nothing.
+Written dates are the only thing here that is a claim rather than a summary —
+and once the parts are inside, the bar and the written dates are the same span,
+which is why giving a package dates does not move its bar.
+
+The rule is read wherever a date could be set, so a span that would break it is
+not offered rather than refused afterwards:
+
+- The **date fields** on a part's page take the whole's window as their limits,
+  so the picker greys out the rest.
+- **Dragging a bar** holds it inside. Carried whole, a bar pushed past an edge
+  slides back against that edge and keeps its length, because dragging is one
+  gesture about one thing — when the work happens — and that is what the hand
+  meant. Only a bar longer than the window it is in gives up length, and then
+  it gives up exactly the overhang. Pulled by an end, that end stops against
+  the edge.
+- **Dropping a bar into a package** that does not run long enough to hold it is
+  not offered, the same way a nesting past the depth limit is not. Beside it is
+  always somewhere it can go.
+- The **write** refuses either way round, as the backstop under all of those: a
+  part stepping outside its whole, and a whole drawn in so far that it no
+  longer covers its parts. The message says which two it is about and what the
+  window is.
+- The **checks** report a file that already says otherwise, once, on the part —
+  one breach is one problem, and reporting it on the whole as well would say
+  the same thing twice and leave the reader hunting a second fault.
 
 ## How a bar stands
 

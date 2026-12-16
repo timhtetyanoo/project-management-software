@@ -2,6 +2,8 @@
 
 ```yaml
 id: A-1
+start: 2026-09-01
+finish: 2026-12-31
 ```
 
 ## Survey the chamber

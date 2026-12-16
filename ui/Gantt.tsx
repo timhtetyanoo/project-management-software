@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item, TreeDef } from '../src/core/types.ts';
-import { barOf, STANDING, standingOf, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
+import { barOf, boundsOf, heldWithin, spanFits, STANDING, standingOf, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
 import { dateOf, MONTHS, partsOf, today } from '../src/core/days.ts';
 import { branchOf, canNest, childrenOf, parentOf, rootsIn, treeOrder, type TreeRow } from '../src/core/tree.ts';
 import { FoldAll } from './fold.tsx';
@@ -77,7 +77,13 @@ function ticksFor(from: number, to: number, grain: Grain, above?: Grain): Tick[]
  *  that: where it starts, where it finishes, and when the lot of it is. How
  *  far along it is belongs to the activity rather than to the calendar, and is
  *  set in its own column beside the name. */
-interface Pull { id: string; edge: 'move' | 'from' | 'to'; was: Bar; x0: number; px: number }
+interface Pull {
+  id: string; edge: 'move' | 'from' | 'to'; was: Bar; x0: number; px: number;
+  /** The span it has to stay inside, where it is part of something that says
+   *  one. Read once, when it is taken hold of: what it is part of does not
+   *  change under a pull. */
+  bounds: { from: number; to: number } | null;
+}
 
 /** Where a pull has got the bar to, in days. */
 type Pulled = { from: number; to: number };
@@ -96,13 +102,21 @@ type Pulled = { from: number; to: number };
  *  rounds to. */
 function pulled(p: Pull, clientX: number, day: number): Pulled {
   const { from, to } = p.was;
+  // Carried whole, it slides back inside and keeps its length; pulled by an
+  // end, that end stops against the edge and the other stays where it was.
+  // Either way the bar never leaves the window, so there is nothing to refuse
+  // when the pointer is let go.
   if (p.edge === 'move') {
     const by = Math.round((clientX - p.x0) / p.px);
-    return { from: from + by, to: to + by };
+    return heldWithin({ from: from + by, to: to + by }, p.bounds);
   }
   // An end pulled past the other stops against it: a bar always has a day in it.
-  if (p.edge === 'from') return { from: Math.min(day, to), to };
-  return { from, to: Math.max(day, from) };
+  if (p.edge === 'from') {
+    const lo = p.bounds ? Math.max(day, p.bounds.from) : day;
+    return { from: Math.min(lo, to), to };
+  }
+  const hi = p.bounds ? Math.min(day, p.bounds.to) : day;
+  return { from, to: Math.max(hi, from) };
 }
 
 /** Where a carried row would land: which line of the reading it sits on, how
@@ -136,6 +150,7 @@ function landingAt(
   held: string,
   items: Item[],
   tree: TreeDef,
+  gantt: GanttDef,
 ): Landing | null {
   if (rows.length === 0 || at.x < 0 || at.x > pane.width) return null;
   const line = Math.min(rows.length - 1, Math.max(0, Math.floor(at.y / pane.rowHeight)));
@@ -158,7 +173,13 @@ function landingAt(
   // what is in hand is itself too tall to fit under it — the middle third
   // means below, not nothing: the row is still somewhere a thing can go, and a
   // band of dead pixels across every row would read as the drag having broken.
-  if (off > third * 2 || !canNest(held, row.item.id, items, tree)) {
+  // The same for a row that could hold it but does not run long enough to:
+  // dropping it in would put work outside the package it is in, which the
+  // write refuses — so the drag does not offer it rather than taking it and
+  // failing. Beside it, on the other hand, is always somewhere it can go.
+  if (off > third * 2
+    || !canNest(held, row.item.id, items, tree)
+    || !spanFits(held, row.item.id, items, tree, gantt)) {
     // Under the whole of what is in it, which is where it will come out.
     const branch = new Set(branchOf(row.item.id, items, tree).map((i) => i.id));
     let end = line;
@@ -281,7 +302,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
 
   const grab = (e: React.PointerEvent, item: Item, bar: Bar, edge: Pull['edge']) => {
     lastX.current = e.clientX;
-    drag.start(e, { id: item.id, edge, was: bar, x0: e.clientX, px });
+    drag.start(e, { id: item.id, edge, was: bar, x0: e.clientX, px, bounds: boundsOf(item.id, items, type.tree, gantt) });
     setLive({ id: item.id, from: bar.from, to: bar.to });
   };
 
@@ -299,7 +320,7 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
     return landingAt(
       { x: e.clientX - box.left, y: e.clientY - box.top },
       { width: box.width, rowHeight: box.height / rows.length },
-      rows, id, items, type.tree,
+      rows, id, items, type.tree, gantt,
     );
   };
 

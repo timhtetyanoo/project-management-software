@@ -78,6 +78,20 @@ export const STEPS: Step[] = [
       });
     },
   },
+  {
+    to: 5,
+    what: 'The work in a work package now has to run inside it: a part may not begin before '
+      + 'its whole or end after it. A package that said a span of its own and did not cover '
+      + 'everything in it has been widened to cover it, which is the span its bar was already '
+      + 'drawn at — so nothing has moved on the chart. A package that said no span of its own '
+      + 'says none still, and goes on taking its bar from what is in it.',
+    async run(files) {
+      // Named here rather than read from the schema: a step is a record of
+      // one change at the time it was made, and "activities.md", `parent`,
+      // `start` and `finish` are what the format said then.
+      await widen(files, 'activities.md', 'parent', 'start', 'finish');
+    },
+  },
 ];
 
 /** Put new words in place of old ones, under the given keys, in a module.
@@ -199,6 +213,82 @@ async function flatten(files: Files, module: string, role: string, depth: number
   }
   if (cut.size === 0) return;
   await files.write(module, lines.filter((_, at) => !cut.has(at)).join('\n'));
+}
+
+/** Widen anything that holds others until it covers them, where it says a span
+ *  of its own at all. One that says none is left alone: it is not claiming a
+ *  window its parts have to sit in, and its bar goes on being read off them.
+ *
+ *  The span each one ends up with is the span its bar was already drawn at —
+ *  the earliest thing in it to the latest — so a chart looks the same after
+ *  this step as before it. What changes is that the file now says what the
+ *  chart was showing, which is what the rule is read against.
+ *
+ *  Repeated until nothing moves, so a widening that is itself inside
+ *  something carries on up rather than stopping one level short.
+ *
+ *  Only the two values go. Rewriting the block through a yaml library would
+ *  reflow every other key in it, and a migration that reformats what it did
+ *  not come for is a migration nobody can read the diff of. */
+async function widen(
+  files: Files,
+  module: string,
+  role: string,
+  from: string,
+  to: string,
+): Promise<void> {
+  const text = await files.read(module);
+  if (text === null) return;
+  const lines = text.split('\n');
+
+  /** Which line of the file carries each of an item's keys. Read as plain
+   *  lines, because at this format that is all they are. */
+  const at = new Map<string, Map<string, number>>();
+  let id = '';
+  lines.forEach((line, n) => {
+    const key = /^(\w+):\s*(.*?)\s*$/.exec(line);
+    if (!key) return;
+    if (key[1] === 'id') { id = key[2]; at.set(id, new Map([['id', n]])); } else if (id) {
+      at.get(id)?.set(key[1], n);
+    }
+  });
+
+  /** A key's value as the lines now stand, which is how a second pass reads
+   *  what the first one wrote. */
+  const value = (of: string, key: string): string | null => {
+    const n = at.get(of)?.get(key);
+    return n === undefined ? null : /^\w+:\s*(.*?)\s*$/.exec(lines[n])![1];
+  };
+  const put = (of: string, key: string, held: string) => {
+    const n = at.get(of)!.get(key)!;
+    lines[n] = `${key}: ${held}`;
+  };
+  /** A plain YYYY-MM-DD compares as a string exactly as it does as a date,
+   *  so nothing here has to become a number and come back. */
+  const dated = (held: string | null) => (held && /^\d{4}-\d{2}-\d{2}$/.test(held) ? held : null);
+
+  let moved = false;
+  for (;;) {
+    let again = false;
+    for (const of of at.keys()) {
+      const own = { from: dated(value(of, from)), to: dated(value(of, to)) };
+      if (!own.from || !own.to) continue;
+      let { from: lo, to: hi } = own;
+      for (const other of at.keys()) {
+        if (value(other, role) !== of) continue;
+        const childFrom = dated(value(other, from));
+        const childTo = dated(value(other, to));
+        if (childFrom && childFrom < lo) lo = childFrom;
+        if (childTo && childTo > hi) hi = childTo;
+      }
+      if (lo !== own.from) { put(of, from, lo); again = true; }
+      if (hi !== own.to) { put(of, to, hi); again = true; }
+    }
+    if (!again) break;
+    moved = true;
+  }
+
+  if (moved) await files.write(module, lines.join('\n'));
 }
 
 /** Where a workspace stands against the tool reading it. */
