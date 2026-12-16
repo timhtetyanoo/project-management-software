@@ -72,6 +72,8 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>;
     case 'scope':
       return <svg {...p}><circle cx="10" cy="10" r="2.6" /><circle cx="10" cy="10" r="6.6" strokeDasharray="2.6 2.6" /></svg>;
+    case 'show':
+      return <svg {...p}><path d="M3 10s2.9-4.5 7-4.5 7 4.5 7 4.5-2.9 4.5-7 4.5S3 10 3 10Z" /><circle cx="10" cy="10" r="1.9" /></svg>;
     case 'hide':
       return <svg {...p}><path d="M3 10s2.9-4.5 7-4.5c1.3 0 2.5.45 3.5 1.1M17 10s-2.9 4.5-7 4.5c-1.3 0-2.5-.45-3.5-1.1" /><path d="m4 16 12-12" /></svg>;
     case 'save':

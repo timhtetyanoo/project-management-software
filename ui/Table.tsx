@@ -366,11 +366,11 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
                   const off = mine.every((id) => offChart.hidden.has(id));
                   return (
                     <button className={`offchart${off ? ' off' : ''}`}
-                      title={off ? 'Put this group back on the chart' : 'Take this group off the chart'}
+                      title={off ? 'Show this group on the chart' : 'Hide this group from the chart'}
                       onClick={() => offChart.set(off
                         ? [...offChart.hidden].filter((id) => !mine.includes(id))
                         : [...new Set([...offChart.hidden, ...mine])])}>
-                      <Icon name="hide" size={13} />
+                      <Icon name={off ? 'hide' : 'show'} size={13} />
                     </button>
                   );
                 })()}
@@ -380,7 +380,7 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
 
             {group.items.map(({ item, depth, parent, number }) => (
               <div key={item.id}
-                className={`row${picked.has(item.id) ? ' picked' : ''}${offChart?.hidden.has(item.id) ? ' offchart' : ''}`}
+                className={`row${picked.has(item.id) ? ' picked' : ''}`}
                 style={{ gridTemplateColumns: grid }} role="button" tabIndex={0}
                 onClick={() => onOpen(item.id)} title={type?.tree ? item.id : undefined}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(item.id); } }}>
@@ -482,14 +482,14 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, offChart,
             <Icon name="plus" size={12} />
           </button>
         )}
-        {/* Off the chart, not out of the list: the row stays, reading a
-            little quieter, so what is hidden is still something you can see
-            and put back. */}
+        {/* Only the chart. The row itself is untouched — same ink, same
+            place — because this says what is drawn below, not what the
+            register holds. The struck eye is the whole of the signal. */}
         {offChart && (
           <button className={`offchart${offChart.off ? ' off' : ''}`}
-            title={offChart.off ? 'Put this back on the chart' : 'Take this off the chart'}
+            title={offChart.off ? 'Show on the chart' : 'Hide from the chart'}
             onClick={(e) => { e.stopPropagation(); offChart.toggle(); }}>
-            <Icon name="hide" size={12} />
+            <Icon name={offChart.off ? 'hide' : 'show'} size={12} />
           </button>
         )}
       </span>

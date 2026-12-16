@@ -303,11 +303,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tickcell { display: flex; align-items: center; justify-content: center; }
 .tick { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--accent); opacity: 0; }
 .row:hover .tick, .row.picked .tick, .headrow:hover .tick, .tick:checked, .tick:focus-visible { opacity: 1; }
-/* Off the chart, not out of the list. The row stays and reads quieter, so
-   what is hidden is still something you can see and put back — a row that
-   vanished would be a row you had to remember. */
-.row.offchart .id, .row.offchart .tag, .row.offchart .name,
-.row.offchart .date, .row.offchart .desc, .row.offchart .badges { opacity: 0.4; }
+/* Off the chart and nothing else. The row is not dimmed, greyed or moved:
+   this says what the chart draws, not what the register holds, and a row that
+   went faint when its line came off would read as a milestone you had lost
+   rather than a line you had put away. The struck-through eye is the whole of
+   the signal. */
 .offchart {
   display: inline-flex; align-items: center; padding: 2px; margin-left: 4px;
   border-radius: 5px; color: var(--faint); opacity: 0;

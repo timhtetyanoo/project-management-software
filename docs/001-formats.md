@@ -990,11 +990,20 @@ already arranged: one row at a time, or a whole group at once — which is the
 point of grouping them, since a chart is thinned an activity's worth at a time
 far more often than a milestone at a time.
 
-Hidden is **off the chart, not out of the list**. The row stays where it was,
-reading quieter, with its own catch to put it back: a row that vanished would
-be a row you had to remember. And it is a way of looking rather than anything
-about the item, so it stays in the browser with the sort and the hidden
-columns, and no file says a word about it.
+Hidden is **off the chart and nothing else**. The row is not removed, dimmed,
+greyed or moved — it is the same row it was, in the same place, in the same
+ink. Only the chart below changes, and a struck-through eye says so.
+
+That took a version to get right. The row was dimmed at first, to show what
+was hidden, and it read as a milestone that had been taken away rather than a
+line that had been put away: the register and the chart are two different
+questions, and an answer to one should not look like an answer to the other.
+A control that quietly degrades the thing it is meant to leave alone is a
+control nobody trusts twice.
+
+It is a way of looking rather than anything about the item, so it stays in the
+browser with the sort and the hidden columns, and no file says a word about
+it.
 
 A hue is taken from where a line sits among **all** of them, not among the ones
 left on. Hiding one would otherwise re-colour the rest, and the line you were
