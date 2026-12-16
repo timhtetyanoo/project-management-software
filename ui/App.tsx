@@ -72,7 +72,7 @@ type EditOp =
   | { op: 'rename'; name: string }
   | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
   | { op: 'span'; from: string; to: string }
-  | { op: 'dates'; dates: { on: string; name: string; hidden?: boolean }[] }
+  | { op: 'dates'; dates: { on: string; name: string }[] }
   | { op: 'nest'; id: string; parent: string }
   | { op: 'place'; id: string; parent: string; after: string }
   | { op: 'duplicate'; id: string }
@@ -102,6 +102,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  *  places that talk about one entry rather than the field. Crude on purpose:
  *  it is placeholder text, and a field named something this gets wrong wants
  *  its own wording rather than a dictionary in here. */
+/** How a notable date is named in a view's list of what a chart leaves out.
+ *  Day and name together, because a date has no id to give. */
+const dateKey = (d: { on: string; name: string }) => `${d.on}|${d.name}`;
 const one = (s: string) => (s.endsWith('ies') ? `${s.slice(0, -3)}y` : s.endsWith('s') ? s.slice(0, -1) : s);
 
 /** An item's icon, from its artifact's definition. */
@@ -443,6 +446,15 @@ export function App({ backend = overHttp, onPickFolder }: {
    *  below the returns that hold the page while a workspace is loading, where
    *  a hook would not be reached every time. */
   const offChart = new Set(view.offChart ?? []);
+  /** Notable dates this page's charts are not drawing, and the ones they are.
+   *  Per page rather than per chart: a page has one chart of a calendar, and
+   *  two sets to keep would be two sets to explain. */
+  const offDates = new Set(view.offDates ?? []);
+  const shownDates = (workspace.dates ?? []).filter((d) => !offDates.has(dateKey(d)));
+  const datesControl = (
+    <ChartDates dates={workspace.dates ?? []} off={offDates}
+      setOff={(keys) => setView({ ...view, offDates: keys })} />
+  );
 
   /** What is actually on screen. A mode remembered for another artifact, or
    *  one since taken away, falls back to the list rather than a blank page. */
@@ -531,8 +543,9 @@ export function App({ backend = overHttp, onPickFolder }: {
     ...(type?.gantt ? [{
       key: 'gantt',
       title: type.gantt.title,
+      controls: datesControl,
       body: <GanttView type={type} items={all} gantt={type.gantt} span={workspace.span}
-        dates={workspace.dates}
+        dates={shownDates}
         zoom={view.zoom || undefined} setZoom={(zoom) => setView({ ...view, zoom })}
         folded={new Set(view.chartFolded ?? [])}
         setFolded={(chartFolded) => setView({ ...view, chartFolded })}
@@ -547,8 +560,9 @@ export function App({ backend = overHttp, onPickFolder }: {
     ...(type?.trend ? [{
       key: 'trend',
       title: type.trend.title,
+      controls: datesControl,
       body: <TrendView type={type} items={all} trend={type.trend} span={workspace.span}
-        dates={workspace.dates} hidden={offChart}
+        dates={shownDates} hidden={offChart}
         onOpen={(id) => goFresh({ item: id })} />,
     }] : []),
     ...(type?.plan ? [{
@@ -1066,6 +1080,67 @@ function NameList({ value, label, onCommit }: {
       <button className="member-add" onClick={add}>
         <Icon name="plus" size={13} /> Add {label}
       </button>
+    </div>
+  );
+}
+
+/** Which of the workspace's notable dates this chart draws.
+ *
+ *  Not an editor: the dates themselves are the project's, written once in
+ *  Project settings. This is the chart asking which of them it should show,
+ *  which is a different question and belongs to whoever is reading the chart —
+ *  the hearing worth a line on the Gantt is often noise on the trend, and a
+ *  date that matters in March is noise in September.
+ *
+ *  So it sits in the chart's own toolbar beside Columns, which is the other
+ *  control of its kind, and it is kept in the browser rather than the file.
+ *  Nothing here changes what anybody else sees.
+ *
+ *  Absent where the workspace has named none: a button whose only answer is
+ *  "nothing yet" is a button in the way. */
+function ChartDates({ dates, off, setOff }: {
+  dates: { on: string; name: string }[];
+  off: ReadonlySet<string>;
+  setOff: (keys: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  if (dates.length === 0) return null;
+  const shown = dates.filter((d) => !off.has(dateKey(d))).length;
+  return (
+    <div className="anchor">
+      <button className={`chip${shown > 0 ? ' on' : ''}`} onClick={() => setOpen(!open)}>
+        <Icon name="mark" size={14} /> Dates ({shown}/{dates.length})
+      </button>
+      {open && (
+        <>
+          <div className="menu-scrim" onClick={() => setOpen(false)} />
+          <div className="popover">
+            <div className="pop-group">
+              {dates.map((d) => {
+                const key = dateKey(d);
+                const on = !off.has(key);
+                return (
+                  <button key={key} className="pop-row plain"
+                    onClick={() => setOff(on ? [...off, key] : [...off].filter((k) => k !== key))}>
+                    <span className={`pop-tick${on ? ' on' : ''}`}>{on && <Icon name="check" size={12} />}</span>
+                    {d.name} <span className="pop-aside">{d.on}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* One button, and it does whichever of the two is left to do.
+                With a single date the tick is already that button. */}
+            {dates.length > 1 && (
+              <div className="pop-group">
+                <button className="pop-action"
+                  onClick={() => setOff(shown === dates.length ? dates.map(dateKey) : [])}>
+                  {shown === dates.length ? 'Hide all' : 'Show all'}
+                </button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

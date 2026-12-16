@@ -322,16 +322,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
    so a date reads as one control in the bar the way a menu does. It is always
    empty — it says what to put on the lot of them, not what one of them holds
    — so it shows the browser's own placeholder and nothing of its own. */
-/* A notable date: drawn or not, a day, what it is, and a cross. One list in
-   a popover beside the chart, so the row has to sit comfortably in one. */
-.marks { display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
-.markrow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px; }
-.markrow .tick { flex: none; opacity: 1; }
-.markrow input:not(.tick) { padding: 5px 7px; font: 400 12px var(--sans); }
-.markrow input[type="date"] { flex: none; font-family: var(--mono); font-size: 11.5px; }
-.markrow input:not([type="date"]):not(.tick) { flex: 1; min-width: 0; }
-.marks .member-add { margin: 4px 0 0 2px; }
-.popover.wide { width: 330px; padding: 6px; }
+/* A notable date, as the project writes it down: a day, what it is, and a
+   cross. Which charts draw it is asked on the charts, not here. */
+.marks { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.markrow { display: flex; align-items: center; gap: 8px; width: 100%; }
+.markrow input[type="date"] { flex: none; }
+.markrow input:not([type="date"]) { flex: 1; min-width: 0; }
+.marks .member-add { margin-top: 2px; align-self: flex-start; }
 
 .bulk-date { gap: 7px; padding-right: 6px; color: var(--sub); }
 .bulk-date input {
@@ -1251,6 +1248,13 @@ code, pre { user-select: text; }
   border: 1px solid rgba(var(--line), 0.2); border-radius: 4px; color: var(--on-accent);
 }
 .pop-tick.on { background: var(--accent); border-color: var(--accent); }
+/* Names somebody wrote, not values from a list: a pop-row capitalises every
+   word, which is right for `in progress` and wrong for a sentence a person
+   typed. */
+.pop-row.plain { text-transform: none; }
+/* The day beside a notable date's name, there to tell two similarly named
+   ones apart rather than to be read first. */
+.pop-aside { margin-left: auto; padding-left: 10px; color: var(--ter); font: 400 11px var(--mono); }
 .pop-action {
   display: block; width: 100%; text-align: left;
   padding: 6px 9px; border-radius: 7px;

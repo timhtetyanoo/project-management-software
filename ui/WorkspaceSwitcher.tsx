@@ -41,13 +41,13 @@ export function WorkspaceMenu({ path, onSettings, onOpen, onNew, onClose }: {
 export function WorkspaceSettings({ name, span, dates, onSave, onClose }: {
   name: string;
   span: { from?: string; to?: string } | undefined;
-  dates: { on: string; name: string; hidden?: boolean }[] | undefined;
+  dates: { on: string; name: string }[] | undefined;
   /** Only what changed. A save that left the dates alone should not write
    *  them, and should not stand as a step of its own to take back. */
   onSave: (changes: {
     name?: string;
     span?: { from: string; to: string };
-    dates?: { on: string; name: string; hidden?: boolean }[];
+    dates?: { on: string; name: string }[];
   }) => void;
   onClose: () => void;
 }) {
@@ -60,7 +60,7 @@ export function WorkspaceSettings({ name, span, dates, onSave, onClose }: {
   // Edited with the blanks in: a row being typed is half a row for as long as
   // it takes to type, and dropping it the moment it is incomplete would take
   // it away mid-word. The blanks are dropped at the save instead.
-  const [marks, setMarks] = useState<{ on: string; name: string; hidden?: boolean }[]>(dates ?? []);
+  const [marks, setMarks] = useState<{ on: string; name: string }[]>(dates ?? []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -76,9 +76,9 @@ export function WorkspaceSettings({ name, span, dates, onSave, onClose }: {
   /** The rows that are whole, which is what would be written. A half-typed
    *  row is simply not one yet. */
   const kept = marks
-    .map((m) => ({ on: m.on.trim(), name: m.name.trim(), ...(m.hidden ? { hidden: true as const } : {}) }))
+    .map((m) => ({ on: m.on.trim(), name: m.name.trim() }))
     .filter((m) => m.on && m.name);
-  const marked = JSON.stringify(kept) !== JSON.stringify(dates ?? []);
+  const marked = JSON.stringify(kept) !== JSON.stringify((dates ?? []).map((d) => ({ on: d.on, name: d.name })));
   /** Nothing to save, or nothing it could be saved as. */
   const ready = (renamed || moved || marked) && !!named;
   const save = () => {
@@ -89,7 +89,7 @@ export function WorkspaceSettings({ name, span, dates, onSave, onClose }: {
       ...(marked ? { dates: kept } : {}),
     });
   };
-  const setMark = (at: number, patch: Partial<{ on: string; name: string; hidden: boolean }>) =>
+  const setMark = (at: number, patch: Partial<{ on: string; name: string }>) =>
     setMarks((was) => was.map((m, i) => (i === at ? { ...m, ...patch } : m)));
 
   return (
@@ -119,12 +119,6 @@ export function WorkspaceSettings({ name, span, dates, onSave, onClose }: {
           <div className="marks">
             {marks.map((m, at) => (
               <div className="markrow" key={at}>
-                {/* Kept either way; drawn only while it is ticked. Charts are
-                    read one question at a time, and a date that matters in
-                    March is noise in September. */}
-                <input type="checkbox" className="tick" checked={m.hidden !== true}
-                  title={m.hidden ? 'Not shown on the charts' : 'Shown on the charts'}
-                  onChange={(e) => setMark(at, { hidden: !e.target.checked })} />
                 <input type="date" value={m.on} aria-label="Day"
                   onChange={(e) => setMark(at, { on: e.target.value })}
                   onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
@@ -145,10 +139,11 @@ export function WorkspaceSettings({ name, span, dates, onSave, onClose }: {
           <div className="modal-foot">
             <span className="modal-hint">
               How long the project runs, and so the window a chart of the work draws. Leave an end
-              empty and the work itself decides it. A notable date is drawn across both the Gantt
-              chart and the milestone trend while it is ticked, so you can see what falls either
-              side of it. Written to <code>{APP_DIR}/workspace.yaml</code>, with the name — nothing
-              inside the workspace is named after any of it.
+              empty and the work itself decides it. A notable date can be drawn across the Gantt
+              chart and the milestone trend, so you can see what falls either side of it; which of
+              them each chart draws is chosen on the chart. Written to{' '}
+              <code>{APP_DIR}/workspace.yaml</code>, with the name — nothing inside the workspace is
+              named after any of it.
             </span>
             <button className="primary" disabled={!ready} onClick={save}>Save</button>
           </div>

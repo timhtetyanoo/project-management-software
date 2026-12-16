@@ -645,7 +645,7 @@ export interface Workspace {
   span?: { from?: string; to?: string };
   /** The days the project is read against — a stoppage, a hearing — each a
    *  day and what it is. A chart draws them across everything it shows. */
-  dates?: { on: string; name: string; hidden?: boolean }[];
+  dates?: { on: string; name: string }[];
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;
   diagnostics: Diagnostic[];

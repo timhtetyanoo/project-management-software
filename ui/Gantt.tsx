@@ -203,11 +203,11 @@ export function GanttView({ type, items, gantt, span, dates, zoom, setZoom, fold
   items: Item[];
   gantt: GanttDef;
   span: { from?: string; to?: string } | undefined;
-  /** The workspace's notable dates, drawn down the chart while they are
-   *  ticked. Vertical here and horizontal on a trend, because this chart
-   *  reads time along the bottom and that one reads it up the side — the same
-   *  fact, drawn against whichever axis is the calendar. */
-  dates: { on: string; name: string; hidden?: boolean }[] | undefined;
+  /** The notable dates this chart is drawing — already filtered to the ones
+   *  chosen for it. Vertical here and horizontal on a trend, because this
+   *  chart reads time along the bottom and that one reads it up the side: the
+   *  same fact, drawn against whichever axis is the calendar. */
+  dates: { on: string; name: string }[] | undefined;
   /** How wide a day is drawn, where that has been chosen. Unset, the whole of
    *  it is fitted to the room there is. */
   zoom?: number;
@@ -269,7 +269,6 @@ export function GanttView({ type, items, gantt, span, dates, zoom, setZoom, fold
   // window is the project's span, which is a thing somebody set on purpose,
   // and widening it to reach a date would quietly re-scale the whole plan.
   const marks = useMemo(() => (dates ?? [])
-    .filter((d) => d.hidden !== true)
     .map((d) => ({ at: dayOf(d.on), name: d.name }))
     .filter((d): d is { at: number; name: string } => d.at !== null
       && d.at >= view.from && d.at <= view.to), [dates, view.from, view.to]);

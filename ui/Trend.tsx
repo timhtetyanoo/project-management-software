@@ -47,7 +47,7 @@ export function TrendView({ type, items, trend, span, dates, hidden, onOpen }: {
   trend: TrendDef;
   span: { from?: string; to?: string } | undefined;
   /** The days the project is read against, drawn across the chart. */
-  dates: { on: string; name: string; hidden?: boolean }[] | undefined;
+  dates: { on: string; name: string }[] | undefined;
   /** Items the list has taken off the chart. They are still items, and the
    *  list still shows them: this is about how many lines can be read at once,
    *  which is the chart's problem and nobody else's. */
@@ -79,11 +79,10 @@ export function TrendView({ type, items, trend, span, dates, hidden, onOpen }: {
   const tracks = useMemo(() => every.filter((t) => !hidden.has(t.item.id)), [every, hidden]);
   // The marks are days with names, in the order the workspace gave them, and
   // only the ones a date could be read from.
-  // Kept but unticked means kept and not drawn: it is out of the window too,
-  // so turning one off does not leave the chart stretched to reach a line
-  // that is no longer on it.
+  // Already only the ones this chart draws: a date it is not drawing is out
+  // of the window too, so turning one off does not leave the chart stretched
+  // to reach a line that is no longer on it.
   const marks = useMemo(() => (dates ?? [])
-    .filter((d) => d.hidden !== true)
     .map((d) => ({ at: dayOf(d.on), name: d.name }))
     .filter((d): d is { at: number; name: string } => d.at !== null), [dates]);
   const view = useMemo(

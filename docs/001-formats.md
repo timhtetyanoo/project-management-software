@@ -1034,21 +1034,25 @@ grounds that you should edit a thing where you can see it — but they are not
 the trend's, they are every chart's, and an editor living in one of the charts
 they are drawn on made the other one look like an afterthought.
 
-Each carries a tick. Unticked is **kept and not drawn**: the date stays in the
-file and comes off the charts. A chart is read one question at a time, and a
-date that matters in March is noise in September — the alternative is deleting
-it and typing it again, which is how a workspace loses the things somebody
-bothered to write down. Absent means drawn, so an ordinary file says nothing
-and the key appears only where somebody turned one off:
+**Which charts draw which dates is not in the file.** Settings is where a date
+is written down; each chart asks separately which of them it should show, from
+a control in its own toolbar beside Columns. The same hearing worth a line on
+the Gantt is often noise on the trend, and a date that matters in March is
+noise in September — so it is a way of looking, kept in the browser per chart,
+and the file goes on holding every date somebody wrote down. Nothing anybody
+chooses here changes what anybody else sees.
 
-```yaml
-dates:
-  - on: 2027-02-01
-    name: Hearing
-    hidden: true
-```
+A notable date has no id, so a chart remembers what it is leaving out by day
+and name together. Rename a date and it comes back on, which is the right way
+round: a line you had put away is not a line you would want silently kept away
+from something you have since changed.
 
-They are drawn on **both charts that read a calendar**, against whichever axis
+This went the other way first — a `hidden: true` on the row, in the file, for
+everyone. It is the obvious place to put it and the wrong one: it makes one
+reader's question about one chart into a fact about the project, and it cannot
+say "on the Gantt but not the trend", which is the thing people actually want.
+
+Dates are drawn on **both charts that read a calendar**, against whichever axis
 the calendar is:
 
 - On a **milestone trend**, **horizontally** — the side of that chart is the
