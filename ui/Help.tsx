@@ -316,18 +316,20 @@ const HOWTOS: How[] = [
       'When it lands, turn **Delivered** on.',
       'Scroll to **Milestone trend analysis** to see every milestone at once. Hover a line or its name to pick it out; press the name to open it.',
       'Too many lines to read? Hover a row in the list above and press the **eye** beside its id to take that line off the chart, or the one beside a group heading to take a whole activity\'s worth off at once. It changes the chart and nothing else — the row stays exactly as it was, and the struck-through eye is the only sign, so you never lose sight of a milestone by hiding its line. Press it again to put the line back. Nothing is written to a file: it is how you are looking at the chart, like the sort and the hidden columns.',
-      'Press **Notable dates** in the section\'s toolbar to mark the fixed days the rest is read against — a hearing, the day a season opens. Give each one a day and say what it is, and the chart draws it straight across, so you can see what is forecast to land either side of it. Set here rather than in settings, because this is the only place you can see what adding one does.',
+      'To mark the fixed days the rest is read against, open **Project settings…** from the workspace card and add them under **Notable dates**. Each one is drawn across this chart, so you can see what is forecast to land either side of it — and down the Gantt chart as well, where time runs the other way. Untick one to take it off both charts without losing it.',
     ],
     note: 'Told along the bottom, expected up the side, both the same calendar — so the diagonal is where the two agree. A flat line is a promise being kept, one climbing at the diagonal\'s own angle is losing a week every week, and one falling is being pulled in. A line meets the diagonal on the day the thing is delivered and can never cross it: nothing is expected in the past. The three lines that belong to nobody — the diagonal, today, and each notable date — are drawn in plain ink and told apart by how they are drawn: solid, dotted, dashed. The only colour on the chart belongs to a milestone.',
   },
   {
-    title: 'Name the project and say how long it runs',
+    title: 'Name the project, say how long it runs, and mark the notable dates',
     steps: [
       'Press the workspace card at the foot of the sidebar and choose **Project settings…**.',
       'Change the **Name**, or **Runs from** — how long the project runs, which is the window a Gantt chart draws. Leave an end empty and the work itself decides it.',
+      'Under **Notable dates**, press **Add** for each fixed day the rest is read against — a hearing, the day a season opens. Give it a day and say what it is. Each one is drawn down the Gantt chart and across the milestone trend, so you can see what falls either side of it.',
+      'Untick a date to take it off both charts while keeping it. A chart is read one question at a time, and a date that matters in March is noise in September — untick it rather than deleting something you will only type again.',
       'Press **Save**. Nothing is written until you do, so you can think better of it by closing the panel instead.',
     ],
-    note: 'Both are the workspace\u2019s own, and so are notable dates, which are set beside the chart instead. A notable date is not work and not a milestone: nothing is owed on it and nothing is done on it, which is why it is not in any register. Ids, modules and links are named after none of it, so nothing inside changes — and ⌘Z takes any of it back like any other edit.',
+    note: 'All of it is the workspace\u2019s own. A notable date is not work and not a milestone: nothing is owed on it and nothing is done on it, which is why it is here rather than in a register. Ids, modules and links are named after none of it, so nothing inside changes — and ⌘Z takes any of it back like any other edit.',
   },
   {
     title: 'Work on the files directly',

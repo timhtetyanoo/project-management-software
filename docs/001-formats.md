@@ -1027,18 +1027,44 @@ as a line across everything it shows rather than as another item among the
 items. Kept in the order they were written — a list somebody wrote is a list
 somebody meant.
 
-They are **set beside the chart that draws them**, from the trend section's own
-toolbar, and not in Project settings. Settings held them for one version and it
-was the wrong room: where a line should sit is not a judgement anybody can make
-from a panel with no chart in it. Workspace-level data does not have to be
-edited at the workspace level — it has to be edited where you can see what it
-does.
+Set in **Project settings**, beside the name and the span, because that is what
+they are: something the workspace says about itself rather than about anything
+in it. They were tried in the trend's own toolbar for a version, on the
+grounds that you should edit a thing where you can see it — but they are not
+the trend's, they are every chart's, and an editor living in one of the charts
+they are drawn on made the other one look like an afterthought.
 
-On a trend they are drawn **horizontally**, because the side of this chart is
-the day a thing is expected: a line above one is a milestone forecast to land
-after it. The window stretches to take one in even where no line reaches it,
-since that a milestone is nowhere near one of them is exactly the sort of thing
-the chart is being asked.
+Each carries a tick. Unticked is **kept and not drawn**: the date stays in the
+file and comes off the charts. A chart is read one question at a time, and a
+date that matters in March is noise in September — the alternative is deleting
+it and typing it again, which is how a workspace loses the things somebody
+bothered to write down. Absent means drawn, so an ordinary file says nothing
+and the key appears only where somebody turned one off:
+
+```yaml
+dates:
+  - on: 2027-02-01
+    name: Hearing
+    hidden: true
+```
+
+They are drawn on **both charts that read a calendar**, against whichever axis
+the calendar is:
+
+- On a **milestone trend**, **horizontally** — the side of that chart is the
+  day a thing is expected, so a line above one is a milestone forecast to land
+  after it. The window stretches to take a date in even where no line reaches
+  it, since that a milestone is nowhere near one of them is exactly the sort of
+  thing the chart is being asked.
+- On a **Gantt**, **vertically** — time runs along the bottom there, so the
+  line falls where the day does and the bars either side of it are the work
+  before and after. The window does **not** stretch: a Gantt's window is the
+  project's span, which somebody set on purpose, and widening it to reach a
+  date would quietly re-scale the whole plan. A date outside it is simply not
+  drawn.
+
+Same fact, same dashed plain ink, drawn against whichever axis is the
+calendar.
 
 ### The lines that belong to nobody
 

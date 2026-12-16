@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ArtifactDef, GanttDef, Item, TreeDef } from '../src/core/types.ts';
 import { barOf, boundsOf, heldWithin, spanFits, STANDING, standingOf, windowOf, type Bar, type Standing } from '../src/core/gantt.ts';
-import { dateOf, MONTHS, partsOf, today } from '../src/core/days.ts';
+import { dateOf, dayOf, MONTHS, partsOf, today } from '../src/core/days.ts';
 import { branchOf, canNest, childrenOf, parentOf, rootsIn, treeOrder, type TreeRow } from '../src/core/tree.ts';
 import { FoldAll } from './fold.tsx';
 import { Slider } from './slider.tsx';
@@ -198,11 +198,16 @@ function landingAt(
  *
  *  An activity with others under it is drawn as the summary it is and is not
  *  dragged: its dates are its parts', and the way to move it is to move them. */
-export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, setFolded, onOpen, onAdd, onMove, onProgress, onPlace }: {
+export function GanttView({ type, items, gantt, span, dates, zoom, setZoom, folded, setFolded, onOpen, onAdd, onMove, onProgress, onPlace }: {
   type: ArtifactDef;
   items: Item[];
   gantt: GanttDef;
   span: { from?: string; to?: string } | undefined;
+  /** The workspace's notable dates, drawn down the chart while they are
+   *  ticked. Vertical here and horizontal on a trend, because this chart
+   *  reads time along the bottom and that one reads it up the side — the same
+   *  fact, drawn against whichever axis is the calendar. */
+  dates: { on: string; name: string; hidden?: boolean }[] | undefined;
   /** How wide a day is drawn, where that has been chosen. Unset, the whole of
    *  it is fitted to the room there is. */
   zoom?: number;
@@ -259,6 +264,15 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
   const low = ticksFor(view.from, view.to, grain.low, grain.high);
   const high = ticksFor(view.from, view.to, grain.high);
   const now = today();
+  // Ticked only, and only those the window already reaches. A notable date
+  // does not stretch this chart the way it stretches a trend: the Gantt's
+  // window is the project's span, which is a thing somebody set on purpose,
+  // and widening it to reach a date would quietly re-scale the whole plan.
+  const marks = useMemo(() => (dates ?? [])
+    .filter((d) => d.hidden !== true)
+    .map((d) => ({ at: dayOf(d.on), name: d.name }))
+    .filter((d): d is { at: number; name: string } => d.at !== null
+      && d.at >= view.from && d.at <= view.to), [dates, view.from, view.to]);
   const width = days * px;
 
   /** The width as it stands, kept where a handler can read it without waiting
@@ -497,6 +511,11 @@ export function GanttView({ type, items, gantt, span, zoom, setZoom, folded, set
                 </div>
               );
             })}
+
+            {marks.map((m, i) => (
+              <span key={`m${i}`} className="gantt-mark" style={{ left: left(m.at) + px / 2 }}
+                data-name={m.name} title={`${m.name} · ${dateOf(m.at)}`} />
+            ))}
 
             {now >= view.from && now <= view.to && (
               <span className="gantt-now" style={{ left: left(now) + px / 2 }} />

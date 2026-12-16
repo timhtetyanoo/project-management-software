@@ -322,15 +322,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
    so a date reads as one control in the bar the way a menu does. It is always
    empty — it says what to put on the lot of them, not what one of them holds
    — so it shows the browser's own placeholder and nothing of its own. */
-/* A notable date: a day, what it is, and a cross. Edited in a popover beside
-   the chart that draws it, so the row has to sit comfortably in one. */
-.markrow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 4px; }
-.markrow input { padding: 5px 7px; font: 400 12px var(--sans); }
+/* A notable date: drawn or not, a day, what it is, and a cross. One list in
+   a popover beside the chart, so the row has to sit comfortably in one. */
+.marks { display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
+.markrow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px; }
+.markrow .tick { flex: none; opacity: 1; }
+.markrow input:not(.tick) { padding: 5px 7px; font: 400 12px var(--sans); }
 .markrow input[type="date"] { flex: none; font-family: var(--mono); font-size: 11.5px; }
-.markrow input:not([type="date"]) { flex: 1; min-width: 0; }
-.markrow .iconbtn:disabled { opacity: 0.3; cursor: default; }
-.popover.wide { width: 320px; }
-.pop-none { padding: 4px 8px 6px; color: var(--ter); font: 400 12px var(--sans); }
+.markrow input:not([type="date"]):not(.tick) { flex: 1; min-width: 0; }
+.marks .member-add { margin: 4px 0 0 2px; }
+.popover.wide { width: 330px; padding: 6px; }
 
 .bulk-date { gap: 7px; padding-right: 6px; color: var(--sub); }
 .bulk-date input {
@@ -858,6 +859,23 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .gantt-now::before {
   content: ''; position: absolute; top: 0; left: -3px; width: 7px; height: 7px;
   border-radius: 50%; background: var(--bad); opacity: 0.9;
+}
+/* A notable date, down the chart. Dashed and in plain ink, the same way the
+   trend draws one — told apart from today by how it is drawn rather than by
+   colour, so the two never trade places between the two charts. */
+.gantt-mark {
+  position: absolute; top: 22px; bottom: 0; width: 0; z-index: 2;
+  border-left: 1px dashed var(--ink); opacity: 0.5; pointer-events: none;
+}
+/* Below the calendar band rather than in it: the header is 44px of year and
+   month, and a name written across that covers the one thing the reader needs
+   to place the line by. Carried on its own ground so it stays readable where
+   it lands over a bar. */
+.gantt-mark::before {
+  content: attr(data-name); position: absolute; top: 25px; left: 4px;
+  font: 500 10px var(--sans); color: var(--ink); opacity: 0.9;
+  background: var(--surface); padding: 1px 5px; border-radius: 3px;
+  white-space: nowrap; pointer-events: none;
 }
 
 /* ── a plan: a line per thing to be done, beside the items ─────── */
