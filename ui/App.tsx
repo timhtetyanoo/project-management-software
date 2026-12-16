@@ -49,7 +49,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', 'delete-many': 'delete', plan: 'plan', span: 'project dates', dates: 'dates to read against', move: 'move',
+  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', 'delete-many': 'delete', plan: 'plan', span: 'project dates', dates: 'notable dates', move: 'move',
 };
 
 type EditOp =
@@ -546,6 +546,8 @@ export function App({ backend = overHttp, onPickFolder }: {
     ...(type?.trend ? [{
       key: 'trend',
       title: type.trend.title,
+      controls: <NotableDates dates={workspace.dates ?? []}
+        onSave={(dates) => void edit({ op: 'dates', dates })} />,
       body: <TrendView type={type} items={all} trend={type.trend} span={workspace.span}
         dates={workspace.dates} hidden={offChart}
         onOpen={(id) => goFresh({ item: id })} />,
@@ -816,15 +818,14 @@ export function App({ backend = overHttp, onPickFolder }: {
       )}
 
       {picker === 'settings' && (
-        <WorkspaceSettings name={workspace.name} span={workspace.span} dates={workspace.dates}
-          onSave={({ name, span, dates }) => {
+        <WorkspaceSettings name={workspace.name} span={workspace.span}
+          onSave={({ name, span }) => {
             setPicker(null);
             // In turn, not together: they write the same one file, and two
             // edits racing for it would leave whichever finished last.
             void (async () => {
               if (name !== undefined) await edit({ op: 'rename', name });
               if (span) await edit({ op: 'span', from: span.from, to: span.to }, 'project dates');
-              if (dates) await edit({ op: 'dates', dates }, 'dates to read against');
             })();
           }}
           onClose={() => setPicker(null)} />
@@ -1065,6 +1066,89 @@ function NameList({ value, label, onCommit }: {
       <button className="member-add" onClick={add}>
         <Icon name="plus" size={13} /> Add {label}
       </button>
+    </div>
+  );
+}
+
+/** The days a chart is read against, edited where the chart is.
+ *
+ *  They belong to the workspace rather than to any artifact — nothing is owed
+ *  on a notable date and nothing is done on it — but they are *set* beside the
+ *  chart that draws them, because that is the only place anybody can see what
+ *  adding one does. Settings held them once and it was the wrong room: you
+ *  cannot judge where a line should sit from a panel with no chart in it.
+ *
+ *  Written as they are typed, a whole row at a time. A half-typed row is not a
+ *  row yet, so nothing is written until a day and a name are both there. */
+function NotableDates({ dates, onSave }: {
+  dates: { on: string; name: string }[];
+  onSave: (dates: { on: string; name: string }[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [on, setOn] = useState('');
+  const [what, setWhat] = useState('');
+  const [rows, setRows] = useState(dates);
+  const saved = JSON.stringify(dates);
+  useEffect(() => { setRows(JSON.parse(saved)); }, [saved]);
+
+  const commit = (next: { on: string; name: string }[]) => {
+    const kept = next.map((d) => ({ on: d.on, name: d.name.trim() })).filter((d) => d.on && d.name);
+    if (JSON.stringify(kept) !== saved) onSave(kept);
+  };
+  const add = () => {
+    if (!on || !what.trim()) return;
+    onSave([...dates, { on, name: what.trim() }]);
+    setOn(''); setWhat('');
+  };
+
+  return (
+    <div className="anchor">
+      <button className={`chip${dates.length ? ' on' : ''}`}
+        onClick={() => setOpen(!open)}>
+        <Icon name="mark" size={14} /> Notable dates{dates.length > 0 ? ` (${dates.length})` : ''}
+      </button>
+      {open && (
+        <>
+          <div className="menu-scrim" onClick={() => setOpen(false)} />
+          <div className="popover wide">
+            <div className="pop-group">
+              <div className="pop-label">Drawn across this chart</div>
+              {rows.length === 0 && <div className="pop-none">Nothing yet.</div>}
+              {rows.map((d, at) => (
+                <div className="markrow" key={at}>
+                  <input type="date" value={d.on} aria-label="Day"
+                    onChange={(e) => {
+                      const next = rows.map((r, i) => (i === at ? { ...r, on: e.target.value } : r));
+                      setRows(next); commit(next);
+                    }} />
+                  <input value={d.name} aria-label="What it is"
+                    onChange={(e) => setRows(rows.map((r, i) => (i === at ? { ...r, name: e.target.value } : r)))}
+                    onBlur={() => commit(rows)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+                  <button className="iconbtn" title="Remove this date"
+                    onClick={() => { const next = rows.filter((_, i) => i !== at); setRows(next); commit(next); }}>
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="pop-group">
+              <div className="pop-label">Add one</div>
+              <div className="markrow">
+                <input type="date" value={on} aria-label="Day"
+                  onChange={(e) => setOn(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
+                <input value={what} placeholder="What it is" aria-label="What it is"
+                  onChange={(e) => setWhat(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
+                <button className="iconbtn" title="Add" disabled={!on || !what.trim()} onClick={add}>
+                  <Icon name="plus" size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

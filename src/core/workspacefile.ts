@@ -19,7 +19,8 @@ export interface WorkspaceInfo {
   /** How long the project runs, as two dates. What a chart of the work draws
    *  as its window — the work itself decides it where this says nothing. */
   span?: { from?: string; to?: string };
-  /** Days the project is read against — a stoppage, a hearing, a season's
+  /** Notable dates — the fixed days the project is read against, a hearing,
+   *  a season's
    *  end. Not work and not milestones: nothing is owed on them and nothing
    *  is done on them. They are the fixed points the rest is judged by, which
    *  is why they belong to the workspace rather than to any one artifact, and
@@ -132,7 +133,7 @@ export async function setSpan(files: Files, span: { from?: string; to?: string }
   await writeWorkspaceFile(files, { ...was, span: { from: span.from || undefined, to: span.to || undefined } });
 }
 
-/** Say which days the project is read against. The whole list at once: a row
+/** Say which days are notable. The whole list at once: a row
  *  has no identity of its own — two of them may fall on the same day — so
  *  there is nothing to address a single edit to. */
 export async function setDates(files: Files, dates: { on: string; name: string }[]): Promise<void> {

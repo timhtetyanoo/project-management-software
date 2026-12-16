@@ -322,11 +322,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
    so a date reads as one control in the bar the way a menu does. It is always
    empty — it says what to put on the lot of them, not what one of them holds
    — so it shows the browser's own placeholder and nothing of its own. */
-/* The days the project is read against: a day, what it is, and a cross. */
-.marks { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.markrow { display: flex; align-items: center; gap: 8px; width: 100%; }
-.markrow input[type="date"] { flex: none; }
+/* A notable date: a day, what it is, and a cross. Edited in a popover beside
+   the chart that draws it, so the row has to sit comfortably in one. */
+.markrow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 4px; }
+.markrow input { padding: 5px 7px; font: 400 12px var(--sans); }
+.markrow input[type="date"] { flex: none; font-family: var(--mono); font-size: 11.5px; }
 .markrow input:not([type="date"]) { flex: 1; min-width: 0; }
+.markrow .iconbtn:disabled { opacity: 0.3; cursor: default; }
+.popover.wide { width: 320px; }
+.pop-none { padding: 4px 8px 6px; color: var(--ter); font: 400 12px var(--sans); }
 
 .bulk-date { gap: 7px; padding-right: 6px; color: var(--sub); }
 .bulk-date input {

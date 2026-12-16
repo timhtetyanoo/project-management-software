@@ -65,8 +65,8 @@ export function trendWindow(
   const said = { from: dayOf(span?.from), to: dayOf(span?.to) };
   if (said.from !== null) days.push(said.from);
   if (said.to !== null) days.push(said.to);
-  // A date the project is read against belongs on the chart even where no
-  // line reaches it: that a milestone is nowhere near the stoppage is the
+  // A notable date belongs on the chart even where no line reaches it: that
+  // a milestone is nowhere near one of them is the
   // sort of thing the chart is being asked.
   days.push(...marks);
   // Today belongs on it either way: a chart of how things are going is read

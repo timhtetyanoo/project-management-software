@@ -1009,34 +1009,41 @@ A hue is taken from where a line sits among **all** of them, not among the ones
 left on. Hiding one would otherwise re-colour the rest, and the line you were
 following would be a different colour than it was a moment ago.
 
-### Days to read against
+### Notable dates
 
-The workspace may name days the project is read against — a stoppage, a
-hearing, a season's end:
+The workspace may name notable dates — the fixed days the rest is read
+against, a hearing, a season's end:
 
 ```yaml
 dates:
   - on: 2027-02-01
-    name: Winter stoppage begins
+    name: Hearing
 ```
 
 They belong to the workspace rather than to any artifact, for the same reason
 the project's span does: nothing is owed on them and nothing is done on them.
 They are the fixed points the rest is judged by, which is why a chart draws one
 as a line across everything it shows rather than as another item among the
-items. Set in **Project settings**, beside the name and the span, and kept in
-the order they were written — a list somebody wrote is a list somebody meant.
+items. Kept in the order they were written — a list somebody wrote is a list
+somebody meant.
+
+They are **set beside the chart that draws them**, from the trend section's own
+toolbar, and not in Project settings. Settings held them for one version and it
+was the wrong room: where a line should sit is not a judgement anybody can make
+from a panel with no chart in it. Workspace-level data does not have to be
+edited at the workspace level — it has to be edited where you can see what it
+does.
 
 On a trend they are drawn **horizontally**, because the side of this chart is
-the day a thing is expected: a line above the stoppage is a milestone
-forecast to land after it. The window stretches to take one in even where no
-line reaches it, since that a milestone is nowhere near the stoppage is
-exactly the sort of thing the chart is being asked.
+the day a thing is expected: a line above one is a milestone forecast to land
+after it. The window stretches to take one in even where no line reaches it,
+since that a milestone is nowhere near one of them is exactly the sort of thing
+the chart is being asked.
 
 ### The lines that belong to nobody
 
 Three of the lines on a trend are not anybody's: the diagonal, today, and each
-day to read against. All three are drawn in **the ink the words are** — the
+notable date. All three are drawn in **the ink the words are** — the
 only colour on this chart belongs to a milestone, so a generic line that
 borrowed one read as a line of its own, and the red they used to share read as
 a warning nobody had issued.
@@ -1048,9 +1055,9 @@ are, which survives both themes and a black-and-white print:
 |---|---|---|
 | Diagonal | solid, heaviest | where told and expected agree |
 | Today | dotted, vertical | where the reader is standing |
-| A day to read against | dashed, horizontal | a fixed point the rest is judged by |
+| A notable date | dashed, horizontal | a fixed point the rest is judged by |
 
-Today and the days to read against are named on the chart. A label carries the
+Today and each notable date are named on the chart. A label carries the
 background out around its own letters, so it stays readable wherever it lands —
 over the diagonal, over somebody's line.
 
