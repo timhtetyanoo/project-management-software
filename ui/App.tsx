@@ -894,8 +894,14 @@ function BulkBar({ type, kind, picked, all, onSet, onDelete, onClear }: {
   onClear: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const enums = Object.entries(type?.attributes ?? {})
-    .filter(([, def]) => def.type === 'enum' && !def.hidden && !def.derive && applies(def, kind));
+  const settable = Object.entries(type?.attributes ?? {})
+    .filter(([, def]) => !def.hidden && !def.derive && applies(def, kind));
+  const enums = settable.filter(([, def]) => def.type === 'enum');
+  // A date is as much a sweep as a status is — fifteen registered the same
+  // day, a dozen pushed to the same finish — and it was the one field the bar
+  // could not set. Shown as a date field rather than as a menu, because a
+  // date has no list to choose from.
+  const dates = settable.filter(([, def]) => def.type === 'date');
 
   const chosen = new Set(picked);
   const what = picked.length === 1
@@ -920,6 +926,20 @@ function BulkBar({ type, kind, picked, all, onSet, onDelete, onClear }: {
           {(def.values ?? []).map((v) => <option key={v} value={v}>{cap(v)}</option>)}
           <option value="">— clear —</option>
         </select>
+      ))}
+      {/* The field is always empty: it says what to put on the lot of them,
+          not what any one of them holds. The cross beside it empties them,
+          which is what "— clear —" is to a menu. */}
+      {dates.map(([name]) => (
+        <span key={name} className="chip bulk-date">
+          {cap(name)}
+          <input type="date" value="" title={`Set ${name} on ${picked.length}`}
+            onChange={(e) => e.target.value && onSet(name, e.target.value)} />
+          <button className="bulk-clear" title={`Clear ${name} on ${picked.length}`}
+            onClick={() => onSet(name, '')}>
+            <Icon name="close" size={12} />
+          </button>
+        </span>
       ))}
       <button className="chip bad" onClick={() => setConfirming(true)}>
         <Icon name="trash" size={14} /> Delete

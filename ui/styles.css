@@ -304,6 +304,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tick { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--accent); opacity: 0; }
 .row:hover .tick, .row.picked .tick, .headrow:hover .tick, .tick:checked, .tick:focus-visible { opacity: 1; }
 .picked-count { font: 500 12.5px var(--sans); color: var(--ink); white-space: nowrap; }
+/* Setting a date over a set: the field sits in the chip rather than beside it,
+   so a date reads as one control in the bar the way a menu does. It is always
+   empty — it says what to put on the lot of them, not what one of them holds
+   — so it shows the browser's own placeholder and nothing of its own. */
+.bulk-date { gap: 7px; padding-right: 6px; color: var(--sub); }
+.bulk-date input {
+  border: 0; outline: 0; background: none; color: var(--ink);
+  font: 400 12.5px var(--sans); cursor: pointer;
+  height: var(--bar-line); line-height: var(--bar-line);
+}
+.bulk-clear { display: flex; align-items: center; padding: 3px; border-radius: 6px; color: var(--faint); }
+.bulk-clear:hover { color: var(--ink); background: rgba(var(--line), 0.07); }
 select.chip { padding-right: 24px; cursor: pointer; }
 .chip.bad { color: var(--bad-ink); }
 .chip.bad:hover { color: var(--bad-ink); border-color: var(--bad); background: var(--bad-bg); }

@@ -225,11 +225,11 @@ const HOWTOS: How[] = [
     title: 'Change a dozen items at once',
     steps: [
       'Hover a row and tick the box at its left edge. The box in the heading ticks every row the list is showing.',
-      'The bar above the list becomes what can be done to the ones you ticked: a **Set…** list for each of the item\'s choices.',
-      'Pick a value and every ticked item takes it. **— clear —** empties the field on all of them instead.',
+      'The bar above the list becomes what can be done to the ones you ticked: a **Set…** list for each of the item\'s choices, and a date field for each of its dates.',
+      'Pick a value and every ticked item takes it. **— clear —** empties a choice on all of them; the cross beside a date does the same for a date.',
       'Press **Done**, or go somewhere else, and the ticks are forgotten.',
     ],
-    note: 'Only the fields that are a choice from a list, because that is the edit a set of items can share — a title or a tag names one thing, and putting one on a dozen items names none of them. It is a single change to the files, so ⌘Z takes the whole sweep back in one press.',
+    note: 'Choices and dates, because those are the edits a set of items can share — fifteen registered the same day, a dozen pushed to the same finish. A title or a tag names one thing, and putting one on a dozen items names none of them. It is a single change to the files, so ⌘Z takes the whole sweep back in one press — and a sweep that would break a rule is refused whole, rather than half-applied.',
   },
   {
     title: 'Make one more like this one',
