@@ -316,6 +316,14 @@ export const SCHEMA: Schema = {
           default: 'primary',
           description: 'Primary: uses the system or is directly affected by it. Secondary: affected or involved, but not a direct user.',
         },
+        // Which ones matter most. A separate question from primary or
+        // secondary: a regulator is secondary and often decisive, and not
+        // every primary user is one the project turns on. Off unless switched
+        // on, and written to the file only when it is.
+        key: {
+          type: 'bool', star: true,
+          description: 'A key stakeholder: one whose needs the project especially has to meet. Separate from primary or secondary — a secondary stakeholder such as a regulator can be key. Key stakeholders are starred wherever they are listed.',
+        },
       },
     },
     need: {

@@ -107,6 +107,8 @@ export function valueOf(item: Item, column: Column, items: Item[] = []): string 
       // An attribute holding several reads as all of them, so searching finds
       // a row by any one and sorting puts the same answers together.
       if (column.attr?.many) return valuesOf(raw).join(', ');
+      // On reads as yes; off is nothing, so it sorts and filters with the blanks.
+      if (column.attr?.type === 'bool') return raw === true ? 'yes' : '';
       return raw == null ? '' : String(raw);
     }
   }

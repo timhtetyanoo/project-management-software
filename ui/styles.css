@@ -1134,6 +1134,16 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .switch.on { background: var(--accent); }
 .switch.on .knob { transform: translateX(16px); }
 .switch-off { font: 400 13px var(--sans); color: var(--ter); }
+.switch-on { font: 500 13px var(--sans); color: var(--ink); }
+/* A key item's star: warm, small, and beside the title rather than over it,
+   so a list of them still reads as a list of names. */
+.star { display: inline-flex; vertical-align: -1px; margin-right: 6px; color: var(--dot-should); flex: none; }
+.starpill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font: 500 11px var(--sans); color: var(--warn-ink); background: var(--warn-bg);
+  padding: 2px 7px; border-radius: 99px;
+}
+.starpill svg { color: var(--dot-should); }
 
 /* A number that runs between two ends: the slider, and the figure it is at. */
 .slider { display: flex; align-items: center; gap: 12px; }

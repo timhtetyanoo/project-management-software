@@ -32,7 +32,7 @@ const ABOUT: About[] = [
   {
     key: 'stakeholder',
     what: 'Someone with an interest in the system — who uses it, runs it, owns it or certifies it.',
-    holds: 'A title, a type (primary uses it, secondary is affected by it) and a description.',
+    holds: 'A title, a type (primary uses it, secondary is affected by it), whether it is a **key** stakeholder — starred wherever it is listed, whichever type it is — and a description.',
     chain: 'Nothing traces from a stakeholder. Needs point back at them.',
     example: 'Skipper · Lock operator · Waterway authority',
   },

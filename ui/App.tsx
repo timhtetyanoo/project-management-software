@@ -24,7 +24,7 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, listOf, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { applies, isSet, isStarred, starName, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, listOf, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { canHold, canNest, childrenOf, treeOrder } from '../src/core/tree.ts';
 import { barOf, boundsOf } from '../src/core/gantt.ts';
@@ -1406,6 +1406,19 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             })()}
             {(def.values ?? []).map((v) => <option key={v} value={v}>{cap(v)}</option>)}
           </select>
+        ) : def.type === 'bool' ? (
+          // Off is said by leaving it out of the file, so only what is on is
+          // written down.
+          <div className="switchrow">
+            <button role="switch" aria-checked={item.attributes[name] === true}
+              className={`switch${item.attributes[name] === true ? ' on' : ''}`}
+              onClick={() => set(item.attributes[name] === true ? null : true)}>
+              <span className="knob" />
+            </button>
+            <span className={item.attributes[name] === true ? 'switch-on' : 'switch-off'}>
+              {item.attributes[name] === true ? 'Yes' : 'No'}
+            </span>
+          </div>
         ) : def.type === 'date' && def.toggle ? (
           // On means it happened. The day is the day it was switched on, and
           // stays there to be corrected — the question is "has it?", and
@@ -1633,6 +1646,9 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
           {outline && <span className="num outline" title="Where it sits in the breakdown">{outline}</span>}
           <span className="sep" />
           <span className="kind">{kindDef?.name ?? artifactDef?.name ?? item.artifact}</span>
+          {isStarred(item, artifactDef) && (
+            <span className="starpill"><Icon name="star" size={12} /> {starName(artifactDef)}</span>
+          )}
           {problems.length > 0 && (
             <span className="warnpill" title={problems.map((d) => d.message).join('\n')}>
               <Icon name="warn" size={12} />

@@ -30,6 +30,9 @@ export function Icon({ name, size = 16 }: { name: string; size?: number }) {
       return <svg {...p}><circle cx="10" cy="10" r="6.2" /></svg>;
     case 'concept':
       return <svg {...p}><circle cx="6.5" cy="7" r="2.6" /><circle cx="13.5" cy="13" r="2.6" /><path d="M8.6 8.9 11.4 11.1" /></svg>;
+    // Filled, so it reads as a mark on the thing rather than a button.
+    case 'star':
+      return <svg {...p}><path d="m10 3 2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.8l-4.3 2.3.9-4.8L3.1 8l4.8-.6Z" fill="currentColor" /></svg>;
     // A drop of paint: colouring things by what they are.
     case 'palette':
       return <svg {...p}><path d="M10 3.2c2.6 3.1 4.6 5.6 4.6 8.2a4.6 4.6 0 0 1-9.2 0c0-2.6 2-5.1 4.6-8.2Z" /></svg>;

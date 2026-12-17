@@ -69,11 +69,17 @@ it is given the next number on load and keeps it from its first save.
 
 ## The artifacts so far
 
-**Stakeholder** — `id`, title, `type`, description.
+**Stakeholder** — `id`, title, `type`, `key`, description.
 
 `type` is the stakeholder's classification: `primary` (directly uses or is directly
 affected by the system) or `secondary` (affected or involved, but not a direct
 user).
+
+`key: true` marks a key stakeholder — one whose needs the project especially has
+to meet. It is a separate question from `type`: a secondary stakeholder such as a
+regulator can be key. Written only when it is on; a stakeholder without it is not
+key. It is declared `star: true`, so a key stakeholder is starred wherever its
+title is shown, and the list can be filtered and sorted by it.
 
 **Need** — `id`, title, `status`, `priority`, `stakeholder`, description.
 

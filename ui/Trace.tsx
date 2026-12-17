@@ -7,7 +7,7 @@ import { Badge } from './badges.tsx';
 import { problemsByItem } from './Table.tsx';
 import { summaryOf } from '../src/core/sections.ts';
 import { plainRefs } from '../src/core/refs.ts';
-import { applies, attributeValue, derivedFrom } from '../src/core/types.ts';
+import { applies, attributeValue, derivedFrom, isStarred, starName } from '../src/core/types.ts';
 
 /** What is shown is a per-viewer convenience, like a table's sort: kept in the
  *  browser, never in a file. Guarded, since storage can be blocked. */
@@ -51,7 +51,10 @@ export function Traceability({ workspace, onOpen }: { workspace: Workspace; onOp
   /** Columns as drawn: hidden artifacts drop out, and a column left empty goes. */
   const columns = layout.map((col) => col.filter((a) => shown.has(a))).filter((col) => col.length > 0);
 
-  const scopeItems = workspace.items.filter((i) => i.artifact === scopeArtifact);
+  // Key ones first, so the stakeholders the project turns on are the first
+  // offered; the rest keep their order.
+  const scopeItems = workspace.items.filter((i) => i.artifact === scopeArtifact)
+    .sort((a, b) => Number(isStarred(b, artifacts[scopeArtifact])) - Number(isStarred(a, artifacts[scopeArtifact])));
   // A remembered scope whose item has since been deleted scopes nothing.
   const scopeId = prefs.scope && graph.byId.has(prefs.scope) ? prefs.scope : null;
   const scope = scopeId ? downstream(graph, scopeId) : null;
@@ -134,7 +137,9 @@ export function Traceability({ workspace, onOpen }: { workspace: Workspace; onOp
             <span>{artifacts[scopeArtifact].name}</span>
             <select value={scopeId ?? ''} onChange={(e) => { setPrefs({ ...prefs, scope: e.target.value || null }); setFocusId(null); }}>
               <option value="">All {artifacts[scopeArtifact].plural.toLowerCase()}</option>
-              {scopeItems.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
+              {scopeItems.map((i) => (
+                <option key={i.id} value={i.id}>{isStarred(i, artifacts[scopeArtifact]) ? `★ ${i.title}` : i.title}</option>
+              ))}
             </select>
           </label>
         )}
@@ -203,7 +208,10 @@ export function Traceability({ workspace, onOpen }: { workspace: Workspace; onOp
                               return v ? <Badge key={name} value={v} /> : null;
                             })}
                         </div>
-                        <div className="trace-card-title">{item.title}</div>
+                        <div className="trace-card-title">
+                          {isStarred(item, artifacts[c]) && <span className="star" title={starName(artifacts[c])}><Icon name="star" size={12} /></span>}
+                          {item.title}
+                        </div>
                         {isFocus && (
                           <>
                             {summary(item) && <div className="trace-card-body">{summary(item)}</div>}

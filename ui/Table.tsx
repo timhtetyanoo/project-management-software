@@ -4,7 +4,7 @@ import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
-import { attributeValue, listOf, valuesOf } from '../src/core/types.ts';
+import { attributeValue, isStarred, listOf, starName, valuesOf } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
 import { canHold, treeOrder } from '../src/core/tree.ts';
 import { useDrag } from './drag.ts';
@@ -55,7 +55,8 @@ export function TableControls({ type, kind, items, view, setView }: {
   const [open, setOpen] = useState<'columns' | 'filter' | null>(null);
   const columns = columnsFor(type, kind);
   const groups = groupingLink(type?.key);
-  const enums = columns.filter((c) => c.attr?.type === 'enum');
+  // A switch filters like a list of one value: on.
+  const enums = columns.filter((c) => c.attr?.type === 'enum' || c.attr?.type === 'bool');
   const activeFilters = Object.values(view.filters).reduce((n, v) => n + v.length, 0);
 
   const toggle = (list: string[], value: string) =>
@@ -81,7 +82,7 @@ export function TableControls({ type, kind, items, view, setView }: {
                 {enums.map((column) => (
                   <div key={column.key} className="pop-group">
                     <div className="pop-label">{column.label}</div>
-                    {(column.attr?.values ?? []).map((value) => {
+                    {(column.attr?.type === 'bool' ? ['yes'] : column.attr?.values ?? []).map((value) => {
                       const on = (view.filters[column.key] ?? []).includes(value);
                       return (
                         <button key={value} className="pop-row"
@@ -500,10 +501,19 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, offChart,
   // left edge the way a contents page does. A row that holds others carries
   // the catch that folds them, which is the row's own business rather than a
   // way of opening it.
-  if (column.kind === 'title') return <span {...cell('name')}>{item.title}</span>;
+  if (column.kind === 'title') {
+    const def = SCHEMA.artifacts[item.artifact];
+    return (
+      <span {...cell('name')}>
+        {isStarred(item, def) && <span className="star" title={starName(def)}><Icon name="star" size={13} /></span>}
+        {item.title}
+      </span>
+    );
+  }
   if (column.kind === 'description') return <span {...cell('desc')}>{value}</span>;
   if (!value) return <span {...cell('desc')} />;
   if (column.attr?.type === 'date') return <span {...cell('date')}>{value}</span>;
+  if (column.attr?.type === 'bool') return <span {...cell('')}><Badge value="yes" /></span>;
   // Names somebody wrote, not values from a list, so they read as prose with
   // commas between rather than as a row of badges.
   if (column.attr?.type === 'list') {

@@ -95,6 +95,10 @@ export interface AttributeDef {
    *  named in the stylesheet, so a value with no colour there stays plain.
    *  Only for a single-valued `enum`, and only one per artifact. */
   tint?: boolean;
+  /** Whether an item with this switched on is starred wherever its title is
+   *  shown — the list, its page, traceability cards — so it stands out from
+   *  the rest. Only for `bool`. */
+  star?: boolean;
   /** Whether it shows as a badge on traceability cards. On unless said. */
   onCards?: boolean;
   /** Kept in the file and read by the page, but never shown as a field or a
@@ -140,6 +144,18 @@ export function listOf(value: unknown): string[] {
 
 /** Whether an attribute says anything. Nought is something; an empty box is
  *  not, and neither is a date nobody has set. */
+/** Whether an item carries a star: any `star` switch of its artifact is on. */
+export function isStarred(item: { attributes: Record<string, unknown> }, artifactDef: ArtifactDef | undefined): boolean {
+  return !!artifactDef && Object.entries(artifactDef.attributes)
+    .some(([name, def]) => def.type === 'bool' && def.star && item.attributes[name] === true);
+}
+
+/** What a star stands for, as its switch is named: "Key". */
+export function starName(artifactDef: ArtifactDef | undefined): string {
+  const name = Object.entries(artifactDef?.attributes ?? {}).find(([, def]) => def.type === 'bool' && def.star)?.[0] ?? '';
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 export function isSet(value: unknown): boolean {
   return value !== undefined && value !== null && String(value).trim() !== '';
 }
