@@ -346,6 +346,13 @@ export const SCHEMA: Schema = {
         // A concept's attributes, as in a UML class: shown in the middle
         // compartment of its box.
         attributes: { type: 'members' },
+        // Whether the concept is something built in software or a piece of
+        // hardware. Most of a domain is neither — a reach, a lock cycle — so
+        // it is left empty unless it is one of the two.
+        type: {
+          type: 'enum', values: ['software', 'hardware'], tint: true,
+          description: 'Whether this concept is built as software or is a piece of hardware. Leave it empty for a concept that is neither, such as a place or an event.',
+        },
       },
     },
     requirement: {

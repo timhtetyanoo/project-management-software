@@ -83,7 +83,14 @@ stakeholder who raised the need, and is required — a need nobody holds is a
 defect worth reporting. In the drawer it reads as a plain field, because that is
 what a single-target trace link is.
 
-**Concept** — `id`, title, `attributes`, description.
+**Concept** — `id`, title, `type`, `attributes`, description.
+
+Its `type` says whether it is built as `software` or is a piece of `hardware`,
+and is left out for a concept that is neither — a place, an event, a quantity.
+It is declared `tint: true`, so the diagram washes each typed box in a colour
+of its own: cool for software, warm for hardware. The colour can be switched
+off on the diagram's palette; that choice is the viewer's, kept in the browser,
+not written to the workspace.
 
 A term in the workspace's domain vocabulary. Its `attributes` are a UML class's: a
 list of names, each with an optional type, written as a yaml map in the order

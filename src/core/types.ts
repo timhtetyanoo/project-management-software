@@ -90,6 +90,11 @@ export interface AttributeDef {
      *  is. */
     ends?: [string, string];
   };
+  /** Whether its value colours the item's box on a diagram: each value a
+   *  soft tint of its own, which the diagram can switch off. The values are
+   *  named in the stylesheet, so a value with no colour there stays plain.
+   *  Only for a single-valued `enum`, and only one per artifact. */
+  tint?: boolean;
   /** Whether it shows as a badge on traceability cards. On unless said. */
   onCards?: boolean;
   /** Kept in the file and read by the page, but never shown as a field or a

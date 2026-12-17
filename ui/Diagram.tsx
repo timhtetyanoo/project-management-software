@@ -735,6 +735,26 @@ export function Diagram({
   for (const e of edges) { routeRects.set(e.from, rectOf(e.from)); routeRects.set(e.to, rectOf(e.to)); }
   const routes = routeAll(edges, routeRects);
 
+  /** The attribute that colours the boxes, if the artifact has one, and whether
+   *  the colour is on. On unless switched off; remembered per artifact on
+   *  this browser, since it is how somebody likes to look at the diagram
+   *  rather than anything about the model. */
+  const tint = Object.entries(type.attributes).find(([, def]) => def.tint && def.type === 'enum' && !def.many);
+  const tintKey = `pma.tint.${type.key}`;
+  const [tinted, setTinted] = useState(() => {
+    try { return localStorage.getItem(tintKey) !== 'off'; } catch { return true; }
+  });
+  const switchTint = () => {
+    const next = !tinted;
+    setTinted(next);
+    try { localStorage.setItem(tintKey, next ? 'on' : 'off'); } catch { /* not essential */ }
+  };
+  const tintOf = (item: Item) => {
+    if (!tint || !tinted) return '';
+    const value = item.attributes[tint[0]];
+    return typeof value === 'string' && tint[1].values?.includes(value) ? ` tint tint-${value}` : '';
+  };
+
   return (
     <div className="diagram">
       <div
@@ -810,7 +830,7 @@ export function Diagram({
               <div
                 key={item.id}
                 ref={(el) => { if (el) nodeRefs.current.set(item.id, el); else nodeRefs.current.delete(item.id); }}
-                className={`node${selected ? ' selected' : ''}${live?.at[item.id] ? ' moving' : ''}${b.h ? ' sized' : ''}${linkFrom === item.id ? ' source' : ''}`}
+                className={`node${tintOf(item)}${selected ? ' selected' : ''}${live?.at[item.id] ? ' moving' : ''}${b.h ? ' sized' : ''}${linkFrom === item.id ? ' source' : ''}`}
                 style={{ left: b.x - frame.x, top: b.y - frame.y, width: b.w ?? NODE_W, height: b.h }}
                 onPointerDown={(e) => beginMove(e, item)}
                 onPointerMove={onPointerMove}
@@ -931,6 +951,23 @@ export function Diagram({
         </button>
         {filtered && (
           <div className="palette-note">Showing {shown.size} of {every.length}</div>
+        )}
+
+        {tint && (
+          <>
+            <div className="palette-label">Colour</div>
+            <button className={tinted ? 'on' : ''} aria-pressed={tinted} onClick={switchTint}>
+              <Icon name="palette" size={16} /> By {tint[0]}
+              <Info text={`Tints each box by its ${tint[0]}. Boxes with none stay plain. Switch it off for a plain diagram.`} />
+            </button>
+            {tinted && (
+              <div className="tint-key">
+                {(tint[1].values ?? []).map((v) => (
+                  <span key={v} className={`tint tint-${v}`}><i />{v.charAt(0).toUpperCase() + v.slice(1)}</span>
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <div className="palette-label">Zoom</div>

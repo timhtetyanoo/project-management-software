@@ -46,6 +46,13 @@
   --dot-should: oklch(0.58 0.13 65);
   --dot-could: oklch(0.55 0.12 245);
   --dot-wont: oklch(0.58 0.015 280);
+  /* Diagram boxes tinted by what they are: a quiet wash on the name and a
+     line along the top, never the whole box. Cool for software, warm for
+     hardware, both kept low so a page of them still reads as this design. */
+  --tint-software: oklch(0.58 0.1 250);
+  --tint-software-bg: oklch(0.965 0.018 250);
+  --tint-hardware: oklch(0.62 0.1 65);
+  --tint-hardware-bg: oklch(0.965 0.025 75);
   --sans: "IBM Plex Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   /* The line every control in a bar stands on. Each of them is that line with
@@ -98,6 +105,10 @@
   --dot-should: oklch(0.75 0.13 70);
   --dot-could: oklch(0.7 0.12 245);
   --dot-wont: oklch(0.65 0.015 280);
+  --tint-software: oklch(0.72 0.09 250);
+  --tint-software-bg: oklch(0.29 0.035 255);
+  --tint-hardware: oklch(0.76 0.1 70);
+  --tint-hardware-bg: oklch(0.3 0.04 62);
   }
 }
 
@@ -141,6 +152,10 @@
   --dot-should: oklch(0.75 0.13 70);
   --dot-could: oklch(0.7 0.12 245);
   --dot-wont: oklch(0.65 0.015 280);
+  --tint-software: oklch(0.72 0.09 250);
+  --tint-software-bg: oklch(0.29 0.035 255);
+  --tint-hardware: oklch(0.76 0.1 70);
+  --tint-hardware-bg: oklch(0.3 0.04 62);
 }
 
 * { box-sizing: border-box; }
@@ -1332,6 +1347,19 @@ code, pre { user-select: text; }
   border-bottom: 1px solid rgba(var(--line), 0.18);
 }
 .node-ref { font: 400 10px var(--mono); color: var(--ter); }
+/* Tinted by type: the name compartment washed, and a line along the top. */
+.tint-software { --tint: var(--tint-software); --tint-bg: var(--tint-software-bg); }
+.tint-hardware { --tint: var(--tint-hardware); --tint-bg: var(--tint-hardware-bg); }
+.node.tint { border-top: 3px solid var(--tint); }
+.node.tint .node-name { background: var(--tint-bg); }
+.node.tint.selected { border-top-color: var(--tint); }
+/* The key under the switch: a swatch per value, in the same tint. */
+.tint-key { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 2px 10px 6px; }
+.tint-key .tint { display: inline-flex; align-items: center; gap: 6px; font: 400 12px var(--sans); color: var(--sub); }
+.tint-key .tint i {
+  width: 12px; height: 10px; border-radius: 2px;
+  background: var(--tint-bg); border: 1px solid rgba(var(--line), 0.2); border-top: 3px solid var(--tint);
+}
 /* The attributes compartment: ruled off below the name, left-aligned, one per
    line, as a UML class draws them. It keeps its height; the description is what
    gives way in a box that has been sized smaller. */
