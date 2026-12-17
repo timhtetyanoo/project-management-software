@@ -1,4 +1,4 @@
-format: 4
+format: 6
 name: Tuevaart Pound Lock
 span:
   from: 2026-09-01
@@ -9,8 +9,8 @@ numbers:
   AD: 3
   C: 11
   CR: 1
-  D: 6
   FR: 5
+  M: 6
   N: 8
   P: 6
   QR: 1

@@ -1,7 +1,7 @@
 ## Dry-chamber condition survey
 
 ```yaml
-id: D-6
+id: M-6
 registered: 2026-03-03
 due: 2026-09-11
 delivered: 2026-09-18
@@ -22,7 +22,7 @@ What the masonry is actually like, measured with the chamber empty. The thing th
 ## Replacement gates, installed
 
 ```yaml
-id: D-1
+id: M-1
 registered: 2026-02-10
 due: 2027-03-12
 produces: A-8
@@ -41,7 +41,7 @@ Both leaves hung, swinging, and watertight against the sill.
 ## Hard-wired safety interlock
 
 ```yaml
-id: D-2
+id: M-2
 registered: 2026-02-10
 due: 2027-02-12
 produces: A-10
@@ -59,7 +59,7 @@ Relay logic, demonstrable to the inspector without taking anyone's word for it.
 ## Operator panel
 
 ```yaml
-id: D-3
+id: M-3
 registered: 2026-02-24
 due: 2027-01-29
 produces: A-11
@@ -77,7 +77,7 @@ One panel in the cabin, with the interlock state visible on it whether or not an
 ## Certificate of inspection
 
 ```yaml
-id: D-4
+id: M-4
 registered: 2026-04-07
 due: 2027-04-30
 produces: A-13
@@ -95,7 +95,7 @@ Without it the lock may not carry traffic, whatever else is finished.
 ## Maintenance manual and spares list
 
 ```yaml
-id: D-5
+id: M-5
 registered: 2026-05-04
 due: 2027-04-23
 ```

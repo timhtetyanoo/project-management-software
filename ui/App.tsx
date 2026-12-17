@@ -24,10 +24,11 @@ import { chainArtifacts } from '../src/core/trace.ts';
 import { problemsByItem, Table, TableControls } from './Table.tsx';
 import { DEFAULT_VIEW, type View } from './table.ts';
 import { filterFromView, NO_FILTER, resolveFilter, sameSet, type DiagramFilter } from './view.ts';
-import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
+import { applies, isSet, isStandalone, derivedValue, valuesOf, tagProblem, hasMultiplicity, inverseName, isMultiplicity, listOf, membersOf, membersValue, MULTIPLICITIES, type Member } from '../src/core/types.ts';
 import { acceptsFrom, acceptsTo } from '../src/core/definitions.ts';
 import { canHold, canNest, childrenOf, treeOrder } from '../src/core/tree.ts';
-import { barOf } from '../src/core/gantt.ts';
+import { barOf, boundsOf } from '../src/core/gantt.ts';
+import { dateOf } from '../src/core/days.ts';
 import { APP_KEY, APP_NAME } from '../src/core/app.ts';
 
 type Payload =
@@ -48,7 +49,7 @@ const WORD: Record<string, string> = {
   update: 'edit', create: 'new item', delete: 'delete', link: 'link', unlink: 'unlink',
   multiplicity: 'multiplicity', 'move-relation': 'relation', node: 'move', arrange: 'arrange',
   'save-view': 'save view', 'rename-view': 'rename view', 'delete-view': 'delete view',
-  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', 'delete-many': 'delete', plan: 'plan', span: 'project dates', move: 'move',
+  restore: 'restore', rename: 'rename', place: 'place', duplicate: 'duplicate', 'update-many': 'edit', 'delete-many': 'delete', plan: 'plan', span: 'project dates', dates: 'notable dates', move: 'move',
 };
 
 type EditOp =
@@ -71,6 +72,7 @@ type EditOp =
   | { op: 'rename'; name: string }
   | { op: 'plan'; artifact: string; rows: Record<string, string>[] }
   | { op: 'span'; from: string; to: string }
+  | { op: 'dates'; dates: { on: string; name: string }[] }
   | { op: 'nest'; id: string; parent: string }
   | { op: 'place'; id: string; parent: string; after: string }
   | { op: 'duplicate'; id: string }
@@ -96,6 +98,14 @@ const sameRelation = (a: Relation, b: Relation) =>
 
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** A plural field name said once — "deliverables" as "deliverable" — for the
+ *  places that talk about one entry rather than the field. Crude on purpose:
+ *  it is placeholder text, and a field named something this gets wrong wants
+ *  its own wording rather than a dictionary in here. */
+/** How a notable date is named in a view's list of what a chart leaves out.
+ *  Day and name together, because a date has no id to give. */
+const dateKey = (d: { on: string; name: string }) => `${d.on}|${d.name}`;
+const one = (s: string) => (s.endsWith('ies') ? `${s.slice(0, -3)}y` : s.endsWith('s') ? s.slice(0, -1) : s);
 
 /** An item's icon, from its artifact's definition. */
 const iconOf = (workspace: Workspace, artifact: string | undefined) =>
@@ -430,6 +440,21 @@ export function App({ backend = overHttp, onPickFolder }: {
     saveViews(updated);
   };
   const view = viewFor(kind?.key);
+  /** What the chart under this page's list is leaving out. Read here so the
+   *  chart part and the list part are given the one set rather than each
+   *  working it out — and plainly rather than remembered, because this sits
+   *  below the returns that hold the page while a workspace is loading, where
+   *  a hook would not be reached every time. */
+  const offChart = new Set(view.offChart ?? []);
+  /** Notable dates this page's charts are not drawing, and the ones they are.
+   *  Per page rather than per chart: a page has one chart of a calendar, and
+   *  two sets to keep would be two sets to explain. */
+  const offDates = new Set(view.offDates ?? []);
+  const shownDates = (workspace.dates ?? []).filter((d) => !offDates.has(dateKey(d)));
+  const datesControl = (
+    <ChartDates dates={workspace.dates ?? []} off={offDates}
+      setOff={(keys) => setView({ ...view, offDates: keys })} />
+  );
 
   /** What is actually on screen. A mode remembered for another artifact, or
    *  one since taken away, falls back to the list rather than a blank page. */
@@ -464,6 +489,9 @@ export function App({ backend = overHttp, onPickFolder }: {
     const ticked = pickedIn(k?.key, rows);
     const theirView = viewFor(k?.key);
     const setTheirView = (next: View) => setViewFor(k?.key, next);
+    // A chart under the list is read by taking lines off it, so the list is
+    // where that is said. Only where there is a chart to take them off.
+    const chartable = !!type?.trend;
     return {
       key: k?.key ?? 'list',
       title: k?.plural ?? type?.plural ?? 'Items',
@@ -486,6 +514,9 @@ export function App({ backend = overHttp, onPickFolder }: {
         view={theirView} setView={setTheirView} onOpen={(id) => goFresh({ item: id })}
         onOrder={onOrderFor(viewKeyFor(k?.key))}
         picked={ticked} setPicked={pickFor(k?.key)}
+        offChart={chartable
+          ? { hidden: offChart, set: (ids) => setTheirView({ ...theirView, offChart: ids }) }
+          : undefined}
         onAddUnder={(parent) => type && void edit({ op: 'create', artifact: type.key, kind: k?.key, parent })} />,
     };
   };
@@ -512,7 +543,9 @@ export function App({ backend = overHttp, onPickFolder }: {
     ...(type?.gantt ? [{
       key: 'gantt',
       title: type.gantt.title,
+      controls: datesControl,
       body: <GanttView type={type} items={all} gantt={type.gantt} span={workspace.span}
+        dates={shownDates}
         zoom={view.zoom || undefined} setZoom={(zoom) => setView({ ...view, zoom })}
         folded={new Set(view.chartFolded ?? [])}
         setFolded={(chartFolded) => setView({ ...view, chartFolded })}
@@ -527,7 +560,9 @@ export function App({ backend = overHttp, onPickFolder }: {
     ...(type?.trend ? [{
       key: 'trend',
       title: type.trend.title,
+      controls: datesControl,
       body: <TrendView type={type} items={all} trend={type.trend} span={workspace.span}
+        dates={shownDates} hidden={offChart}
         onOpen={(id) => goFresh({ item: id })} />,
     }] : []),
     ...(type?.plan ? [{
@@ -796,14 +831,15 @@ export function App({ backend = overHttp, onPickFolder }: {
       )}
 
       {picker === 'settings' && (
-        <WorkspaceSettings name={workspace.name} span={workspace.span}
-          onSave={({ name, span }) => {
+        <WorkspaceSettings name={workspace.name} span={workspace.span} dates={workspace.dates}
+          onSave={({ name, span, dates }) => {
             setPicker(null);
-            // In turn, not together: both write the same one file, and two
+            // In turn, not together: they write the same one file, and two
             // edits racing for it would leave whichever finished last.
             void (async () => {
               if (name !== undefined) await edit({ op: 'rename', name });
               if (span) await edit({ op: 'span', from: span.from, to: span.to }, 'project dates');
+              if (dates) await edit({ op: 'dates', dates }, 'notable dates');
             })();
           }}
           onClose={() => setPicker(null)} />
@@ -893,8 +929,14 @@ function BulkBar({ type, kind, picked, all, onSet, onDelete, onClear }: {
   onClear: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const enums = Object.entries(type?.attributes ?? {})
-    .filter(([, def]) => def.type === 'enum' && !def.hidden && !def.derive && applies(def, kind));
+  const settable = Object.entries(type?.attributes ?? {})
+    .filter(([, def]) => !def.hidden && !def.derive && applies(def, kind));
+  const enums = settable.filter(([, def]) => def.type === 'enum');
+  // A date is as much a sweep as a status is — fifteen registered the same
+  // day, a dozen pushed to the same finish — and it was the one field the bar
+  // could not set. Shown as a date field rather than as a menu, because a
+  // date has no list to choose from.
+  const dates = settable.filter(([, def]) => def.type === 'date');
 
   const chosen = new Set(picked);
   const what = picked.length === 1
@@ -919,6 +961,20 @@ function BulkBar({ type, kind, picked, all, onSet, onDelete, onClear }: {
           {(def.values ?? []).map((v) => <option key={v} value={v}>{cap(v)}</option>)}
           <option value="">— clear —</option>
         </select>
+      ))}
+      {/* The field is always empty: it says what to put on the lot of them,
+          not what any one of them holds. The cross beside it empties them,
+          which is what "— clear —" is to a menu. */}
+      {dates.map(([name]) => (
+        <span key={name} className="chip bulk-date">
+          {cap(name)}
+          <input type="date" value="" title={`Set ${name} on ${picked.length}`}
+            onChange={(e) => e.target.value && onSet(name, e.target.value)} />
+          <button className="bulk-clear" title={`Clear ${name} on ${picked.length}`}
+            onClick={() => onSet(name, '')}>
+            <Icon name="close" size={12} />
+          </button>
+        </span>
       ))}
       <button className="chip bad" onClick={() => setConfirming(true)}>
         <Icon name="trash" size={14} /> Delete
@@ -975,6 +1031,116 @@ function MembersEditor({ value, onCommit }: { value: Member[]; onCommit: (list: 
         onClick={() => { setFocusLast(true); setRows((prev) => [...prev, { name: '', type: '' }]); }}>
         <Icon name="plus" size={13} /> Add attribute
       </button>
+    </div>
+  );
+}
+
+/** A list of plain names: one box each, a cross to drop one, and a button to
+ *  add another. Enter commits and opens the next, because these are written a
+ *  handful at a time in one sitting — typing a name and reaching for the
+ *  mouse to type the next one would be the slow way round. */
+function NameList({ value, label, onCommit }: {
+  value: string[];
+  /** What one of them is, for the empty boxes and the add button. */
+  label: string;
+  onCommit: (names: string[]) => void;
+}) {
+  const [rows, setRows] = useState<string[]>(value);
+  const [focusLast, setFocusLast] = useState(false);
+  const saved = JSON.stringify(value);
+  useEffect(() => { setRows(JSON.parse(saved)); }, [saved]);
+
+  const commit = (next: string[]) => {
+    const kept = next.map((n) => n.trim()).filter(Boolean);
+    if (JSON.stringify(kept) !== saved) onCommit(kept);
+  };
+  const add = () => { setFocusLast(true); setRows((prev) => [...prev, '']); };
+
+  return (
+    <div className="namelist">
+      {rows.map((name, i) => (
+        <div className="nameline" key={i}>
+          <input value={name} placeholder={label}
+            autoFocus={focusLast && i === rows.length - 1}
+            onChange={(e) => setRows((prev) => prev.map((n, at) => (at === i ? e.target.value : n)))}
+            onBlur={() => commit(rows)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              commit(rows);
+              if (i === rows.length - 1 && rows[i].trim()) add();
+              else (e.target as HTMLInputElement).blur();
+            }} />
+          <button className="iconbtn" title="Remove"
+            onClick={() => { const next = rows.filter((_, at) => at !== i); setRows(next); commit(next); }}>
+            <Icon name="close" size={13} />
+          </button>
+        </div>
+      ))}
+      <button className="member-add" onClick={add}>
+        <Icon name="plus" size={13} /> Add {label}
+      </button>
+    </div>
+  );
+}
+
+/** Which of the workspace's notable dates this chart draws.
+ *
+ *  Not an editor: the dates themselves are the project's, written once in
+ *  Project settings. This is the chart asking which of them it should show,
+ *  which is a different question and belongs to whoever is reading the chart —
+ *  the hearing worth a line on the Gantt is often noise on the trend, and a
+ *  date that matters in March is noise in September.
+ *
+ *  So it sits in the chart's own toolbar beside Columns, which is the other
+ *  control of its kind, and it is kept in the browser rather than the file.
+ *  Nothing here changes what anybody else sees.
+ *
+ *  Absent where the workspace has named none: a button whose only answer is
+ *  "nothing yet" is a button in the way. */
+function ChartDates({ dates, off, setOff }: {
+  dates: { on: string; name: string }[];
+  off: ReadonlySet<string>;
+  setOff: (keys: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  if (dates.length === 0) return null;
+  const shown = dates.filter((d) => !off.has(dateKey(d))).length;
+  return (
+    <div className="anchor">
+      <button className={`chip${shown > 0 ? ' on' : ''}`} onClick={() => setOpen(!open)}>
+        <Icon name="mark" size={14} /> Dates ({shown}/{dates.length})
+      </button>
+      {open && (
+        <>
+          <div className="menu-scrim" onClick={() => setOpen(false)} />
+          <div className="popover">
+            <div className="pop-group">
+              {dates.map((d) => {
+                const key = dateKey(d);
+                const on = !off.has(key);
+                return (
+                  <button key={key} className="pop-row plain"
+                    onClick={() => setOff(on ? [...off, key] : [...off].filter((k) => k !== key))}>
+                    <span className={`pop-tick${on ? ' on' : ''}`}>{on && <Icon name="check" size={12} />}</span>
+                    {d.name} <span className="pop-aside">{d.on}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* One button, and it does whichever of the two is left to do.
+                With a single date the tick is already that button. */}
+            {dates.length > 1 && (
+              <div className="pop-group">
+                <button className="pop-action"
+                  onClick={() => setOff(shown === dates.length ? dates.map(dateKey) : [])}>
+                  {shown === dates.length ? 'Hide all' : 'Show all'}
+                </button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -1136,8 +1302,11 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
   const attrs = Object.entries(artifactDef?.attributes ?? {});
   const enums = attrs.filter(([, d]) => d.type === 'enum');
   const dates = attrs.filter(([, d]) => d.type === 'date');
-  const members = attrs.filter(([, d]) => d.type === 'members');
-  const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date' && d.type !== 'members');
+  // Members and lists both run down the page rather than sitting in the
+  // grid of short fields, because either can be a dozen lines long.
+  const members = attrs.filter(([, d]) => d.type === 'members' || d.type === 'list');
+  const rest = attrs.filter(([, d]) => d.type !== 'enum' && d.type !== 'date'
+    && d.type !== 'members' && d.type !== 'list');
   /** Where it sits in the breakdown, for an artifact whose items nest. */
   const outline = useMemo(() => {
     if (!artifactDef?.tree) return '';
@@ -1185,6 +1354,14 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
       ? barOf(item, mine, artifactDef!.tree, artifactDef!.gantt!)?.progress ?? 0
       : null;
     const told = onAxis || rolled !== null;
+    /** Where a chart holds parts inside their whole and this is one of the
+     *  two dates it reads, the days the field will take. The picker greys out
+     *  the rest, so the limit is something you see before you reach it rather
+     *  than a refusal after you have. */
+    const window = artifactDef?.gantt && (name === artifactDef.gantt.from || name === artifactDef.gantt.to)
+      ? boundsOf(item.id, workspace.items.filter((c) => c.artifact === item.artifact),
+        artifactDef.tree, artifactDef.gantt)
+      : null;
     const set = (value: unknown) => save({ attributes: { [name]: value } });
     return (
       <div className="field" key={name}>
@@ -1244,10 +1421,19 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
             ) : <span className="switch-off">No</span>}
           </div>
         ) : def.type === 'date' ? (
-          <input type="date" value={String(item.attributes[name] ?? '')} onChange={(e) => set(e.target.value)} />
+          <input type="date" value={String(item.attributes[name] ?? '')}
+            min={window ? dateOf(window.from) : undefined}
+            max={window ? dateOf(window.to) : undefined}
+            title={window ? `Within ${dateOf(window.from)} to ${dateOf(window.to)}, which is what this is part of` : undefined}
+            onChange={(e) => set(e.target.value)} />
         ) : def.type === 'members' ? (
           <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
             onCommit={(list) => set(membersValue(list))} />
+        ) : def.type === 'list' ? (
+          // Named by the field it is, singular — "Add deliverable" rather than
+          // "Add item", which would be the tool talking about itself.
+          <NameList key={`${item.id}:${name}`} value={listOf(item.attributes[name])}
+            label={one(name)} onCommit={(names) => set(names)} />
         ) : def.scale ? (
           // An attribute a map reads as one of its axes is set by dragging the
           // item on that map, and only there: two places to say one thing is
@@ -1496,27 +1682,23 @@ function Drawer({ item, workspace, edit, onOpenRelation, onOpenTradeoff, onOpenI
 
           {traceLinks.map((t) => traceField(t))}
 
+          {/* Through attrField, the same as every other field here. It drew
+              its own date input once, which is how an artifact with no page
+              order of its own came to be the one place a date field knew
+              nothing about the window it has to sit in. */}
           {dates.length > 0 && (
             <div className="grid2">
-              {dates.map(([name, def]) => (
-                <div className="field" key={name}>
-                  <FieldLabel missing={def.required && !item.attributes[name]} info={def.description}>{name}</FieldLabel>
-                  <input type="date" value={String(item.attributes[name] ?? '')}
-                    onChange={(e) => save({ attributes: { [name]: e.target.value } })} />
-                </div>
-              ))}
+              {dates.map(([name, def]) => attrField(name, def))}
             </div>
           )}
 
           {rest.map(([name, def]) => attrField(name, def))}
 
-          {members.map(([name, def]) => (
-            <div className="field" key={name}>
-              <FieldLabel info={def.description}>{name}</FieldLabel>
-              <MembersEditor key={`${item.id}:${name}`} value={membersOf(item.attributes[name])}
-                onCommit={(list) => save({ attributes: { [name]: membersValue(list) } })} />
-            </div>
-          ))}
+          {/* Through attrField like everything else. Drawing the editor again
+              here is how the date bounds came to be missing from exactly the
+              fields that needed them: one field, one place that knows how to
+              draw it. */}
+          {members.map(([name, def]) => attrField(name, def))}
 
           {artifactDef?.scenario
             ? <ScenarioField item={current} save={save} onEditing={setWide} prose={prose} />

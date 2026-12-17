@@ -51,7 +51,12 @@ export function tracksOf(items: Item[], artifactDef: ArtifactDef, trend: TrendDe
 
 /** Every day either axis has to reach. Both axes carry the same range, which
  *  is what makes the diagonal a diagonal. */
-export function trendWindow(tracks: Track[], span: { from?: string; to?: string } | undefined, now: number): { from: number; to: number } {
+export function trendWindow(
+  tracks: Track[],
+  span: { from?: string; to?: string } | undefined,
+  now: number,
+  marks: number[] = [],
+): { from: number; to: number } {
   const days: number[] = [];
   for (const t of tracks) {
     for (const f of t.forecasts) days.push(f.on, f.expected);
@@ -60,6 +65,10 @@ export function trendWindow(tracks: Track[], span: { from?: string; to?: string 
   const said = { from: dayOf(span?.from), to: dayOf(span?.to) };
   if (said.from !== null) days.push(said.from);
   if (said.to !== null) days.push(said.to);
+  // A notable date belongs on the chart even where no line reaches it: that
+  // a milestone is nowhere near one of them is the
+  // sort of thing the chart is being asked.
+  days.push(...marks);
   // Today belongs on it either way: a chart of how things are going is read
   // from where the reader is standing.
   days.push(now);

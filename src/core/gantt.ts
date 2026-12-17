@@ -1,6 +1,6 @@
 import type { GanttDef, Item, TreeDef } from './types.ts';
-import { childrenOf } from './tree.ts';
-import { dayOf, today } from './days.ts';
+import { branchOf, childrenOf, parentOf } from './tree.ts';
+import { dateOf, dayOf, today } from './days.ts';
 
 /** A chart of when the work happens: a bar per activity, laid out along a
  *  calendar. Everything here is dates and arithmetic; what it looks like is
@@ -112,4 +112,115 @@ export function standingOf(bar: Bar, now: number): Standing {
   const spent = now - bar.from + 1;
   const done = (bar.progress / 100) * length;
   return done + 1 < spent ? 'delayed' : 'on-track';
+}
+
+/** The span a part has to stay inside: the whole's own dates, where the chart
+ *  says parts run inside their whole and the whole says a span of its own.
+ *
+ *  Its *own* dates, not its bar. A bar is read off what is in it, so measuring
+ *  a part against it would be measuring it against itself — every part would
+ *  fit, always, and the rule would say nothing. What the parent wrote down is
+ *  the only thing here that is a claim rather than a summary.
+ *
+ *  Null where there is nothing to be inside: no parent, a parent that says no
+ *  span, or a chart that does not ask this of its parts. */
+export function boundsOf(
+  id: string,
+  items: Item[],
+  tree: TreeDef | undefined,
+  gantt: GanttDef,
+): { from: number; to: number } | null {
+  if (!gantt.within || !tree) return null;
+  const item = items.find((i) => i.id === id);
+  const parentId = item && parentOf(item, tree);
+  const parent = parentId ? items.find((i) => i.id === parentId) : undefined;
+  return parent ? ownBar(parent, gantt) : null;
+}
+
+/** A span held to what it is allowed to be, moving it rather than trimming it
+ *  where it will fit and trimming it where it will not.
+ *
+ *  Dragging a bar is one gesture about one thing — when the work happens —
+ *  so a bar pushed past the end of its package slides back to sit against
+ *  that end with its length intact, which is what the hand meant. Only a bar
+ *  longer than the package it is in has to give up length, and then it gives
+ *  up exactly the overhang. */
+export function heldWithin(
+  span: { from: number; to: number },
+  bounds: { from: number; to: number } | null,
+): { from: number; to: number } {
+  if (!bounds) return span;
+  const length = span.to - span.from;
+  if (length >= bounds.to - bounds.from) return { from: bounds.from, to: bounds.to };
+  if (span.from < bounds.from) return { from: bounds.from, to: bounds.from + length };
+  if (span.to > bounds.to) return { from: bounds.to - length, to: bounds.to };
+  return span;
+}
+
+/** Why an item cannot run from `from` to `to`, or null where it can.
+ *
+ *  Both directions of the one rule, because they are the one rule: a part may
+ *  not step outside its whole, and a whole may not be drawn in so far that it
+ *  no longer covers its parts. Said from whichever end the edit came from, so
+ *  the answer is about the thing that was just changed.
+ *
+ *  A part that says no span of its own is not in breach of anything — it has
+ *  not been scheduled yet, which is a gap rather than a conflict, and the
+ *  checks report it as one. */
+export function spanRefusal(
+  id: string,
+  span: { from: number; to: number } | null,
+  items: Item[],
+  tree: TreeDef | undefined,
+  gantt: GanttDef,
+): string | null {
+  if (!gantt.within || !tree || !span) return null;
+  const name = (of: string) => items.find((i) => i.id === of)?.title ?? of;
+
+  const bounds = boundsOf(id, items, tree, gantt);
+  if (bounds && (span.from < bounds.from || span.to > bounds.to)) {
+    const item = items.find((i) => i.id === id);
+    const parentId = item ? parentOf(item, tree) : undefined;
+    return `"${name(id)}" runs outside "${name(parentId!)}", which it is part of: `
+      + `it has to fall between ${dateOf(bounds.from)} and ${dateOf(bounds.to)}.`;
+  }
+
+  // The other way round: the whole being narrowed past something in it.
+  for (const child of childrenOf(id, items, tree)) {
+    const own = ownBar(child, gantt);
+    if (!own) continue;
+    if (own.from < span.from || own.to > span.to) {
+      return `"${name(id)}" would no longer cover "${name(child.id)}", which is part of it `
+        + `and runs from ${dateOf(own.from)} to ${dateOf(own.to)}.`;
+    }
+  }
+  return null;
+}
+
+/** Whether a part's dates would sit inside a prospective whole's — the
+ *  question a drag asks before it offers to drop something into something
+ *  else, so a move that the write would refuse is never offered.
+ *
+ *  Everything travelling is measured, not just the one in hand: a branch moves
+ *  whole, so a package whose own dates fit but whose work does not is a move
+ *  that would land in breach.
+ *
+ *  True where there is nothing to measure: a whole that says no span of its
+ *  own asks nothing of its parts, and a part that says none is not yet
+ *  scheduled. */
+export function spanFits(
+  child: string,
+  under: string,
+  items: Item[],
+  tree: TreeDef | undefined,
+  gantt: GanttDef,
+): boolean {
+  if (!gantt.within || !tree || !under) return true;
+  const parent = items.find((i) => i.id === under);
+  const bounds = parent ? ownBar(parent, gantt) : null;
+  if (!bounds) return true;
+  return branchOf(child, items, tree).every((i) => {
+    const own = ownBar(i, gantt);
+    return !own || (own.from >= bounds.from && own.to <= bounds.to);
+  });
 }

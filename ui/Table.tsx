@@ -4,7 +4,7 @@ import { Badge } from './badges.tsx';
 import { Icon } from './icons.tsx';
 import { acceptsFrom } from '../src/core/definitions.ts';
 import { applyFilters, columnsFor, sortItems, valueOf, type Column, type View } from './table.ts';
-import { attributeValue, valuesOf } from '../src/core/types.ts';
+import { attributeValue, listOf, valuesOf } from '../src/core/types.ts';
 import { SCHEMA } from '../src/core/definitions.ts';
 import { canHold, treeOrder } from '../src/core/tree.ts';
 import { useDrag } from './drag.ts';
@@ -30,7 +30,7 @@ const TICK = '26px';
 
 /** The trace link a list groups under, where it has one: the artifact's first
  *  single-target link in the chain — a need under its stakeholder, a
- *  deliverable under the activity it comes out of. Grouping is a traceability
+ *  milestone under the activity it comes out of. Grouping is a traceability
  *  question ("whose needs are these?"), so relations are not candidates, and
  *  neither is a link that only says one thing is a case of another: a party
  *  may be classified as a stakeholder, which is a field on the party and no
@@ -169,8 +169,11 @@ export function problemsByItem(diagnostics: Diagnostic[]): Map<string, Diagnosti
   return out;
 }
 
-export function Table({ workspace, type, kind, items, view, setView, onOpen, onAddUnder, onOrder, picked, setPicked }: {
+export function Table({ workspace, type, kind, items, view, setView, onOpen, onAddUnder, onOrder, picked, setPicked, offChart }: {
   workspace: Workspace; type?: ArtifactDef; kind?: string; items: Item[];
+  /** Which rows the chart under the list is leaving out, and how to say so.
+   *  Absent where the page has no chart to leave anything out of. */
+  offChart?: { hidden: ReadonlySet<string>; set: (ids: string[]) => void };
   /** Make a new item under this one, where the artifact nests. */
   onAddUnder?: (parent: string) => void;
   view: View; setView: (v: View) => void;
@@ -355,12 +358,29 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
                 <span className="name">{group.header?.title ?? 'Unassigned'}</span>
                 {group.header?.attributes.type != null && <Badge value={String(group.header.attributes.type)} />}
                 <span className="count">{group.items.length}</span>
+                {/* The whole group at once, which is the point of grouping
+                    them: a chart is thinned an activity at a time far more
+                    often than a milestone at a time. */}
+                {offChart && (() => {
+                  const mine = group.items.map((g) => g.item.id);
+                  const off = mine.every((id) => offChart.hidden.has(id));
+                  return (
+                    <button className={`offchart${off ? ' off' : ''}`}
+                      title={off ? 'Show this group on the chart' : 'Hide this group from the chart'}
+                      onClick={() => offChart.set(off
+                        ? [...offChart.hidden].filter((id) => !mine.includes(id))
+                        : [...new Set([...offChart.hidden, ...mine])])}>
+                      <Icon name={off ? 'hide' : 'show'} size={13} />
+                    </button>
+                  );
+                })()}
                 <span className="rule" />
               </div>
             )}
 
             {group.items.map(({ item, depth, parent, number }) => (
-              <div key={item.id} className={`row${picked.has(item.id) ? ' picked' : ''}`}
+              <div key={item.id}
+                className={`row${picked.has(item.id) ? ' picked' : ''}`}
                 style={{ gridTemplateColumns: grid }} role="button" tabIndex={0}
                 onClick={() => onOpen(item.id)} title={type?.tree ? item.id : undefined}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(item.id); } }}>
@@ -387,6 +407,14 @@ export function Table({ workspace, type, kind, items, view, setView, onOpen, onA
                       && canHold(item.id, items, type.tree)
                       ? { name: type.name.toLowerCase(), add: () => onAddUnder(item.id) }
                       : undefined}
+                    offChart={column.kind === 'ref' && offChart
+                      ? {
+                        off: offChart.hidden.has(item.id),
+                        toggle: () => offChart.set(offChart.hidden.has(item.id)
+                          ? [...offChart.hidden].filter((id) => id !== item.id)
+                          : [...offChart.hidden, item.id]),
+                      }
+                      : undefined}
                     problems={problems.get(item.id)} />
                 ))}
               </div>
@@ -404,7 +432,7 @@ function stick(left: number | undefined): CSSProperties | undefined {
   return left === undefined ? undefined : { position: 'sticky', left };
 }
 
-function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems, stick: left }: {
+function Cell({ item, column, all, depth = 0, outline, fold, addUnder, offChart, problems, stick: left }: {
   item: Item; column: Column; all: Item[]; depth?: number;
   /** How far from the left edge it holds still, where it does. */
   stick?: number;
@@ -416,6 +444,9 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems,
   outline?: string;
   /** Where the row holds others, how to show and fold them. */
   fold?: { open: boolean; toggle: () => void };
+  /** Whether the chart under the list is leaving this row out, and how to say
+   *  otherwise. Absent where the page has no chart. */
+  offChart?: { off: boolean; toggle: () => void };
   problems?: Diagnostic[];
 }) {
   // The whole workspace, so a reference in the text reads as the title it names.
@@ -451,6 +482,16 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems,
             <Icon name="plus" size={12} />
           </button>
         )}
+        {/* Only the chart. The row itself is untouched — same ink, same
+            place — because this says what is drawn below, not what the
+            register holds. The struck eye is the whole of the signal. */}
+        {offChart && (
+          <button className={`offchart${offChart.off ? ' off' : ''}`}
+            title={offChart.off ? 'Show on the chart' : 'Hide from the chart'}
+            onClick={(e) => { e.stopPropagation(); offChart.toggle(); }}>
+            <Icon name={offChart.off ? 'hide' : 'show'} size={12} />
+          </button>
+        )}
       </span>
     );
   }
@@ -463,6 +504,12 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, problems,
   if (column.kind === 'description') return <span {...cell('desc')}>{value}</span>;
   if (!value) return <span {...cell('desc')} />;
   if (column.attr?.type === 'date') return <span {...cell('date')}>{value}</span>;
+  // Names somebody wrote, not values from a list, so they read as prose with
+  // commas between rather than as a row of badges.
+  if (column.attr?.type === 'list') {
+    const names = listOf(attributeValue(item.attributes, column.key, SCHEMA.artifacts[item.artifact]));
+    return <span {...cell('desc')} title={names.join('\n')}>{names.join(', ')}</span>;
+  }
   // One badge per value, so a row says all of what it holds rather than the
   // first of them with the rest hidden behind a comma.
   if (column.attr?.many) {

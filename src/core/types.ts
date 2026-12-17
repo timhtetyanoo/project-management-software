@@ -4,8 +4,14 @@
  *  once, in definitions.ts. */
 
 /** `members` is an ordered list of names, each with an optional type — the
- *  attributes of a UML class. Written as a yaml map, name to type. */
-export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool' | 'members';
+ *  attributes of a UML class. Written as a yaml map, name to type.
+ *
+ *  `list` is an ordered list of plain names and nothing else. For the things
+ *  worth writing down but not worth making items of: each one is a name, has
+ *  no id, is not linked to and carries no fields. The moment one of them needs
+ *  a date or a state it is not a list entry any more — it is an item in some
+ *  register, and should be made one. */
+export type AttributeKind = 'text' | 'markdown' | 'enum' | 'number' | 'date' | 'bool' | 'members' | 'list';
 
 /** One entry of a `members` field. */
 export interface Member { name: string; type: string }
@@ -111,6 +117,20 @@ export function valuesOf(value: unknown): string[] {
   if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
   const one = value === undefined || value === null ? '' : String(value).trim();
   return one ? [one] : [];
+}
+
+/** A `list` value as the names it holds, in file order, whatever shape it was
+ *  read in: trimmed, the empty ones dropped, and no two the same. A single
+ *  name reads as a list of one, so a file written by hand is not punished for
+ *  leaving the brackets off. */
+export function listOf(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : value == null || value === '' ? [] : [value];
+  const out: string[] = [];
+  for (const one of raw) {
+    const name = String(one).trim();
+    if (name && !out.some((had) => had.toLowerCase() === name.toLowerCase())) out.push(name);
+  }
+  return out;
 }
 
 /** Whether an attribute says anything. Nought is something; an empty box is
@@ -321,6 +341,19 @@ export interface GanttDef {
   from: string;
   to: string;
   progress: string;
+  /** Whether what is under something has to run inside it: a part may sit
+   *  anywhere within its whole, and may not begin before it or end after it.
+   *
+   *  Only where the whole says a span of its own. One that says none is not
+   *  claiming a window its parts have to respect — it is leaving the question
+   *  to them, and its bar goes on being read off what is in it.
+   *
+   *  A limit is a thing the plan says, not a thing the views work around: it
+   *  is read wherever a date could be set, so a span that would break it is
+   *  never offered rather than refused after the fact, and read again when a
+   *  workspace is opened, so files written before the limit existed are
+   *  brought into line rather than drawn wrong. */
+  within?: boolean;
 }
 
 /** A milestone trend analysis drawn from the artifact's items: the day each
@@ -610,6 +643,9 @@ export interface Workspace {
   plans: Record<string, PlanRow[]>;
   /** How long the project runs, where the workspace says. */
   span?: { from?: string; to?: string };
+  /** The days the project is read against — a stoppage, a hearing — each a
+   *  day and what it is. A chart draws them across everything it shows. */
+  dates?: { on: string; name: string }[];
   /** Computed incoming trace links, keyed by target item id. */
   incoming: Record<string, IncomingLink[]>;
   diagnostics: Diagnostic[];

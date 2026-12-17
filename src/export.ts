@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import {
-  acceptsFrom, applies, attributeValue, isStandalone, plainRefs, readScenario, readTradeoff, valuesOf,
+  acceptsFrom, applies, attributeValue, isStandalone, listOf, plainRefs, readScenario, readTradeoff, valuesOf,
   round, splitSections, STEP_KEYWORDS, storyOf, summaryOf, totals, traceLayout,
   type ArtifactDef, type Item, type Workspace, type Tradeoff,
 } from './core/index.ts';
@@ -102,8 +102,11 @@ function sheetFor(workspace: Workspace, def: ArtifactDef, taken: Set<string>, wo
       if (!applies(a, item.kind)) continue;
       const value = attributeValue(item.attributes, name, def);
       row[`a:${name}`] = a.type === 'date' ? asDate(value)
-        : a.many ? valuesOf(value).map(cap).join(', ')
-          : value == null ? '' : cap(String(value));
+        // Names somebody wrote, not values from a list, so they go in as
+        // written: one per line, which is what the wrapped cell is for.
+        : a.type === 'list' ? listOf(value).join('\n')
+          : a.many ? valuesOf(value).map(cap).join(', ')
+            : value == null ? '' : cap(String(value));
     }
     for (const name of derived) row[`s:${name}`] = item.attributes[name] ? 'yes' : '';
     for (const link of links) {

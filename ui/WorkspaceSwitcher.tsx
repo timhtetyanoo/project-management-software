@@ -34,15 +34,21 @@ export function WorkspaceMenu({ path, onSettings, onOpen, onNew, onClose }: {
   );
 }
 
-/** What the project is called and how long it runs: the two things the
- *  workspace says about itself rather than about anything in it. Both belong
- *  here rather than beside whatever happens to draw them. */
-export function WorkspaceSettings({ name, span, onSave, onClose }: {
+/** What the project is called, how long it runs, and the days it is read
+ *  against: what the workspace says about itself rather than about anything
+ *  in it. All of it belongs here rather than beside whatever happens to draw
+ *  it. */
+export function WorkspaceSettings({ name, span, dates, onSave, onClose }: {
   name: string;
   span: { from?: string; to?: string } | undefined;
+  dates: { on: string; name: string }[] | undefined;
   /** Only what changed. A save that left the dates alone should not write
    *  them, and should not stand as a step of its own to take back. */
-  onSave: (changes: { name?: string; span?: { from: string; to: string } }) => void;
+  onSave: (changes: {
+    name?: string;
+    span?: { from: string; to: string };
+    dates?: { on: string; name: string }[];
+  }) => void;
   onClose: () => void;
 }) {
   // The whole panel is one form, held until it is saved. Dates that wrote
@@ -51,6 +57,10 @@ export function WorkspaceSettings({ name, span, onSave, onClose }: {
   const [text, setText] = useState(name);
   const [from, setFrom] = useState(span?.from ?? '');
   const [to, setTo] = useState(span?.to ?? '');
+  // Edited with the blanks in: a row being typed is half a row for as long as
+  // it takes to type, and dropping it the moment it is incomplete would take
+  // it away mid-word. The blanks are dropped at the save instead.
+  const [marks, setMarks] = useState<{ on: string; name: string }[]>(dates ?? []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -61,12 +71,26 @@ export function WorkspaceSettings({ name, span, onSave, onClose }: {
   const named = text.trim();
   const moved = from !== (span?.from ?? '') || to !== (span?.to ?? '');
   const renamed = !!named && named !== name;
+  /** The rows that are whole, which is what would be written. A half-typed
+   *  row is simply not one yet. */
+  /** The rows that are whole, which is what would be written. A half-typed
+   *  row is simply not one yet. */
+  const kept = marks
+    .map((m) => ({ on: m.on.trim(), name: m.name.trim() }))
+    .filter((m) => m.on && m.name);
+  const marked = JSON.stringify(kept) !== JSON.stringify((dates ?? []).map((d) => ({ on: d.on, name: d.name })));
   /** Nothing to save, or nothing it could be saved as. */
-  const ready = (renamed || moved) && !!named;
+  const ready = (renamed || moved || marked) && !!named;
   const save = () => {
     if (!ready) return;
-    onSave({ ...(renamed ? { name: named } : {}), ...(moved ? { span: { from, to } } : {}) });
+    onSave({
+      ...(renamed ? { name: named } : {}),
+      ...(moved ? { span: { from, to } } : {}),
+      ...(marked ? { dates: kept } : {}),
+    });
   };
+  const setMark = (at: number, patch: Partial<{ on: string; name: string }>) =>
+    setMarks((was) => was.map((m, i) => (i === at ? { ...m, ...patch } : m)));
 
   return (
     <>
@@ -91,11 +115,35 @@ export function WorkspaceSettings({ name, span, onSave, onClose }: {
               onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
           </div>
 
+          <div className="modal-label">Notable dates</div>
+          <div className="marks">
+            {marks.map((m, at) => (
+              <div className="markrow" key={at}>
+                <input type="date" value={m.on} aria-label="Day"
+                  onChange={(e) => setMark(at, { on: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+                <input value={m.name} placeholder="What it is" aria-label="What it is"
+                  onChange={(e) => setMark(at, { name: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+                <button className="iconbtn" title="Remove this date"
+                  onClick={() => setMarks((was) => was.filter((_, i) => i !== at))}>
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+            ))}
+            <button className="member-add" onClick={() => setMarks((was) => [...was, { on: '', name: '' }])}>
+              <Icon name="plus" size={13} /> Add
+            </button>
+          </div>
+
           <div className="modal-foot">
             <span className="modal-hint">
               How long the project runs, and so the window a chart of the work draws. Leave an end
-              empty and the work itself decides it. Written to <code>{APP_DIR}/workspace.yaml</code>,
-              with the name — nothing inside the workspace is named after either.
+              empty and the work itself decides it. A notable date can be drawn across the Gantt
+              chart and the milestone trend, so you can see what falls either side of it; which of
+              them each chart draws is chosen on the chart. Written to{' '}
+              <code>{APP_DIR}/workspace.yaml</code>, with the name — nothing inside the workspace is
+              named after any of it.
             </span>
             <button className="primary" disabled={!ready} onClick={save}>Save</button>
           </div>

@@ -303,7 +303,41 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tickcell { display: flex; align-items: center; justify-content: center; }
 .tick { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--accent); opacity: 0; }
 .row:hover .tick, .row.picked .tick, .headrow:hover .tick, .tick:checked, .tick:focus-visible { opacity: 1; }
+/* Off the chart and nothing else. The row is not dimmed, greyed or moved:
+   this says what the chart draws, not what the register holds, and a row that
+   went faint when its line came off would read as a milestone you had lost
+   rather than a line you had put away. The struck-through eye is the whole of
+   the signal. */
+.offchart {
+  display: inline-flex; align-items: center; padding: 2px; margin-left: 4px;
+  border-radius: 5px; color: var(--faint); opacity: 0;
+}
+.row:hover .offchart, .group:hover .offchart, .offchart.off, .offchart:focus-visible { opacity: 1; }
+.offchart:hover { color: var(--ink); background: rgba(var(--line), 0.08); }
+.offchart.off { color: var(--ter); }
+.group .offchart { margin-left: 8px; }
+
 .picked-count { font: 500 12.5px var(--sans); color: var(--ink); white-space: nowrap; }
+/* Setting a date over a set: the field sits in the chip rather than beside it,
+   so a date reads as one control in the bar the way a menu does. It is always
+   empty — it says what to put on the lot of them, not what one of them holds
+   — so it shows the browser's own placeholder and nothing of its own. */
+/* A notable date, as the project writes it down: a day, what it is, and a
+   cross. Which charts draw it is asked on the charts, not here. */
+.marks { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.markrow { display: flex; align-items: center; gap: 8px; width: 100%; }
+.markrow input[type="date"] { flex: none; }
+.markrow input:not([type="date"]) { flex: 1; min-width: 0; }
+.marks .member-add { margin-top: 2px; align-self: flex-start; }
+
+.bulk-date { gap: 7px; padding-right: 6px; color: var(--sub); }
+.bulk-date input {
+  border: 0; outline: 0; background: none; color: var(--ink);
+  font: 400 12.5px var(--sans); cursor: pointer;
+  height: var(--bar-line); line-height: var(--bar-line);
+}
+.bulk-clear { display: flex; align-items: center; padding: 3px; border-radius: 6px; color: var(--faint); }
+.bulk-clear:hover { color: var(--ink); background: rgba(var(--line), 0.07); }
 select.chip { padding-right: 24px; cursor: pointer; }
 .chip.bad { color: var(--bad-ink); }
 .chip.bad:hover { color: var(--bad-ink); border-color: var(--bad); background: var(--bad-bg); }
@@ -823,6 +857,23 @@ select.chip { padding-right: 24px; cursor: pointer; }
   content: ''; position: absolute; top: 0; left: -3px; width: 7px; height: 7px;
   border-radius: 50%; background: var(--bad); opacity: 0.9;
 }
+/* A notable date, down the chart. Dashed and in plain ink, the same way the
+   trend draws one — told apart from today by how it is drawn rather than by
+   colour, so the two never trade places between the two charts. */
+.gantt-mark {
+  position: absolute; top: 22px; bottom: 0; width: 0; z-index: 2;
+  border-left: 1px dashed var(--ink); opacity: 0.5; pointer-events: none;
+}
+/* Below the calendar band rather than in it: the header is 44px of year and
+   month, and a name written across that covers the one thing the reader needs
+   to place the line by. Carried on its own ground so it stays readable where
+   it lands over a bar. */
+.gantt-mark::before {
+  content: attr(data-name); position: absolute; top: 25px; left: 4px;
+  font: 500 10px var(--sans); color: var(--ink); opacity: 0.9;
+  background: var(--surface); padding: 1px 5px; border-radius: 3px;
+  white-space: nowrap; pointer-events: none;
+}
 
 /* ── a plan: a line per thing to be done, beside the items ─────── */
 .planview { flex: 1; overflow: auto; padding: 10px 26px 40px; }
@@ -1011,8 +1062,25 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .trend svg { display: block; max-width: 100%; }
 .trend-rule { stroke: rgba(var(--line), 0.08); stroke-width: 1; }
 .trend-tick { font: 400 10.5px var(--mono); fill: var(--ter); }
-.trend-diagonal { stroke: var(--bad); stroke-width: 1.6; opacity: 0.75; }
-.trend-now { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.5; }
+/* The lines that belong to nobody: where told and expected agree, where today
+   is, and the days the project is read against. All in the ink the words are
+   — the only colour on this chart belongs to a deliverable, so a generic line
+   that borrowed one read as a line of its own. Told apart by how they are
+   drawn, which survives both themes and a black-and-white print: the diagonal
+   solid and heaviest, today dotted, a date to read against dashed. */
+.trend-diagonal { stroke: var(--ink); stroke-width: 1.5; opacity: 0.6; }
+.trend-now { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 1.5 3.5; stroke-linecap: round; opacity: 0.55; }
+.trend-nowlabel { font: 500 10px var(--mono); fill: var(--ink); opacity: 0.55; }
+.trend-mark line {
+  stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 7 4; opacity: 0.55;
+}
+.trend-mark text { font: 500 10.5px var(--sans); fill: var(--ink); opacity: 0.72; }
+/* A label sits over whatever the chart has already drawn there — the diagonal,
+   somebody's line — so it carries the background out around its own letters
+   and stays readable wherever it lands. */
+.trend-nowlabel, .trend-mark text {
+  paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round;
+}
 
 .trend-track { cursor: pointer; --c: oklch(var(--trend-l) var(--trend-c) var(--h)); }
 .trend-line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -1180,6 +1248,13 @@ code, pre { user-select: text; }
   border: 1px solid rgba(var(--line), 0.2); border-radius: 4px; color: var(--on-accent);
 }
 .pop-tick.on { background: var(--accent); border-color: var(--accent); }
+/* Names somebody wrote, not values from a list: a pop-row capitalises every
+   word, which is right for `in progress` and wrong for a sentence a person
+   typed. */
+.pop-row.plain { text-transform: none; }
+/* The day beside a notable date's name, there to tell two similarly named
+   ones apart rather than to be read first. */
+.pop-aside { margin-left: auto; padding-left: 10px; color: var(--ter); font: 400 11px var(--mono); }
 .pop-action {
   display: block; width: 100%; text-align: left;
   padding: 6px 9px; border-radius: 7px;
@@ -1591,6 +1666,11 @@ code, pre { user-select: text; }
 .field .member .member-name { flex: 3; }
 .field .member .member-type { flex: 2; }
 .member-colon { font: 400 12.5px var(--mono); color: var(--ter); }
+/* A list of plain names: one box a line, the same shape as a members list
+   with the type half taken away. */
+.namelist { display: flex; flex-direction: column; gap: 6px; }
+.nameline { display: flex; align-items: center; gap: 6px; }
+.field .nameline input { flex: 1; min-width: 0; padding: 6px 9px; }
 .member-add {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
   padding: 4px 2px; font: 400 12px var(--sans); color: var(--sub); cursor: pointer;

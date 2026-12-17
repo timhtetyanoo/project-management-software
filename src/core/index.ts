@@ -1,6 +1,6 @@
 export { APP_KEY, APP_NAME, APP_DIR } from './app.ts';
 export type { Files } from './files.ts';
-export { valuesOf } from './types.ts';
+export { listOf, valuesOf } from './types.ts';
 export { applyOp } from './apply.ts';
 export type { EditResult } from './apply.ts';
 export { changed, restoreFiles } from './snapshot.ts';
@@ -10,7 +10,7 @@ export { formatOf, FORMAT } from './workspacefile.ts';
 export type { Snapshot } from './snapshot.ts';
 export { loadWorkspace } from './workspace.ts';
 export { SCHEMA, acceptsFrom, acceptsTo, relatesOn } from './definitions.ts';
-export { LEGACY_FILE, WORKSPACE_FILE, WorkspaceError, readWorkspaceFile, renameWorkspace, setSpan, workspaceFileOf, writeWorkspaceFile } from './workspacefile.ts';
+export { LEGACY_FILE, WORKSPACE_FILE, WorkspaceError, readWorkspaceFile, renameWorkspace, setDates, setSpan, workspaceFileOf, writeWorkspaceFile } from './workspacefile.ts';
 export { dateOf, dayOf, MONTHS, partsOf, today } from './days.ts';
 export { barOf, STANDING, standingOf, windowOf } from './gantt.ts';
 export type { Bar, Standing } from './gantt.ts';

@@ -53,6 +53,24 @@ export interface View {
   /** Sections of the page rolled up, by key. A per-viewer convenience like the
    *  sort and the hidden columns, so it stays in the browser. */
   closed?: string[];
+  /** Items the chart under the list is not drawing, by id. A chart of many
+   *  lines over one another is read by taking some of them away, and which
+   *  ones is a way of looking rather than anything about the items — so it
+   *  stays in the browser with the sort and the hidden columns, and the list
+   *  goes on showing every one of them. */
+  offChart?: string[];
+  /** Notable dates this chart is not drawing, as `day|name`. Which of them
+   *  belong on a chart is a question about the chart and not about the date:
+   *  the same hearing worth a line on the Gantt is often noise on the trend,
+   *  and a date that matters in March is noise in September. So it is a way
+   *  of looking, kept in the browser per chart, and the workspace file goes
+   *  on holding every date somebody wrote down.
+   *
+   *  Keyed by day and name together because a notable date has no id — there
+   *  is nothing to give one to. Rename a date and it comes back on, which is
+   *  the right way round: a line you had put away is not a line you would want
+   *  silently kept away from something you have since changed. */
+  offDates?: string[];
   /** Items whose children are folded away in the list, by id. Each way of
    *  looking at a breakdown folds its own way: the shape is one shape, but
    *  what you want out of sight in a list of rows is rarely what you want out

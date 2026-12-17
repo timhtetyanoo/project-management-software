@@ -2,6 +2,11 @@
 
 ```yaml
 id: A-1
+start: 2026-09-01
+finish: 2026-12-31
+deliverables:
+  - Consented design pack
+  - Planning and navigation consents
 ```
 
 ## Survey the chamber
@@ -11,6 +16,10 @@ id: A-2
 start: 2026-09-07
 finish: 2026-09-18
 progress: 100
+deliverables:
+  - Dry-chamber condition survey
+  - Masonry defect schedule
+  - Photographic record
 parent: A-1
 ```
 
@@ -21,6 +30,9 @@ id: A-3
 start: 2026-09-21
 finish: 2026-10-30
 progress: 70
+deliverables:
+  - Interlock logic diagram
+  - Failure modes and effects analysis
 parent: A-1
 ```
 
@@ -47,6 +59,10 @@ id: A-6
 start: 2026-11-02
 finish: 2027-01-29
 progress: 0
+deliverables:
+  - Fabrication drawings
+  - Mill certificates
+  - Works test certificate
 parent: A-5
 ```
 
@@ -90,6 +106,9 @@ id: A-10
 start: 2026-12-14
 finish: 2027-02-12
 progress: 0
+deliverables:
+  - Wiring schedules
+  - Panel general arrangement
 parent: A-9
 ```
 
@@ -120,6 +139,10 @@ id: A-13
 start: 2027-04-26
 finish: 2027-05-07
 progress: 0
+deliverables:
+  - Operation and maintenance manual
+  - As-built drawings
+  - Training record
 ```
 
 Witnessed cycles with the inspector aboard, then the paperwork that lets the lock carry traffic again.

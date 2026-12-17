@@ -399,7 +399,7 @@ columns. It still shows on both items' pages and still navigates both ways;
 it simply is not a link in the chain.
 
 Grouping follows the chain too. A list groups under the target of its first
-single-target trace link — a deliverable under the activity it comes out of,
+single-target trace link — a milestone under the activity it comes out of,
 a need under its stakeholder — because "whose needs are these?" is a
 traceability question. Classifying a party as a stakeholder is not: it is a
 field on the party, and no reason to break the register into sections.
@@ -600,6 +600,45 @@ written at all — an absent `channel` reads as "not recorded", while
 key stays and its value empties, because taking the key out would take a comma
 or a brace with it.
 
+Format 5 is the third, and the gentlest: the work in a work package now has to
+run inside it, so a package that said a span of its own and did not cover
+everything in it is widened until it does. The span it ends up with is the one
+its bar was already drawn at — the earliest thing in it to the latest — so
+nothing moves on any chart. What changes is that the file now says what the
+chart was showing, which is what the rule is read against. A package that said
+no span of its own says none still. Repeated until nothing moves, so a widening
+that is itself inside something carries on up rather than stopping a level
+short; and only those two values are rewritten, because a migration that
+reflows the rest of the block is one nobody can read the diff of.
+
+### Moving an id
+
+Format 6 is the hardest kind: it renames an artifact, and the rename reaches
+the ids. Deliverables became Milestones, `deliverables.md` became
+`milestones.md`, and every `D-…` became the `M-…` with the same number.
+
+An id is otherwise the one thing this tool promises never changes — rename an
+item, reorder it, re-nest it, and the id is what it was. So the moment one does
+change, it has to change **everywhere at once**, and the places one can be
+hiding are worth naming: the module's own `id:`, a link to it from another
+module's yaml, a saved view's list of items, a diagram layout's keys, and the
+workspace's count of how many have been handed out. That last one matters more
+than it looks — leave it and the next milestone made is `M-1` over the top of
+an `M-1` already there.
+
+Ids move **inside fenced yaml only**. There an id is a link and nothing else,
+so changing it is safe. In prose it is a letter and a number somebody typed,
+which might be this tool's id and might be a drawing number, and a migration
+that guesses at that quietly is the kind this file exists to avoid. A reference
+written the tool's own way — `@deliverable.gates` — is unambiguous wherever it
+sits, so those move everywhere. The `what` sentence says both things, and tells
+the reader to check anywhere they wrote an id out by hand.
+
+What cannot be fixed is what left the workspace. A `D-4` in a commit message, a
+spreadsheet or somebody's email stops finding anything, and no step can reach
+it. That is the cost of the rename, and the reason it is worth asking about
+before doing it rather than after.
+
 **Most changes need no step at all**, and should be shaped so they do not. A new
 optional attribute is simply absent from older files. A changed shape can be
 read both ways and written the new way — `channel: email` still reads where the
@@ -791,7 +830,7 @@ An artifact whose items carry dates may declare a **Gantt chart**: its items
 along a calendar, in the order its tree reads.
 
 ```ts
-gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress' },
+gantt: { title: 'Gantt chart', from: 'start', to: 'finish', progress: 'progress', within: true },
 ```
 
 A bar is about when the work happens, and it has three holds that say the whole
@@ -849,6 +888,48 @@ is its parts' answer — their progress weighted by how long each one runs, so a
 fortnight finished counts for more than a day. A summary is drawn flatter and is
 not dragged: the way to move it is to move its parts.
 
+### The work in a package runs inside it
+
+`within: true` says that a part may not begin before its whole or end after it.
+It is the plain meaning of a work package: the package is a window of the
+programme, and the work in it happens in that window. A part may sit anywhere
+inside — early, late, with slack at both ends — but not outside.
+
+**Only where the whole says a span of its own.** One that says none is not
+claiming a window at all: it is leaving the question to its parts, and its bar
+goes on being read off them, which is the ordinary case for a package nobody
+has scheduled yet. So the rule is something you opt into by writing dates on
+the package, not something that fights you before you have.
+
+It is measured against the whole's **own** dates, never against its bar. A bar
+is read off what is in it, so measuring a part against it would be measuring it
+against itself: every part would fit, always, and the rule would say nothing.
+Written dates are the only thing here that is a claim rather than a summary —
+and once the parts are inside, the bar and the written dates are the same span,
+which is why giving a package dates does not move its bar.
+
+The rule is read wherever a date could be set, so a span that would break it is
+not offered rather than refused afterwards:
+
+- The **date fields** on a part's page take the whole's window as their limits,
+  so the picker greys out the rest.
+- **Dragging a bar** holds it inside. Carried whole, a bar pushed past an edge
+  slides back against that edge and keeps its length, because dragging is one
+  gesture about one thing — when the work happens — and that is what the hand
+  meant. Only a bar longer than the window it is in gives up length, and then
+  it gives up exactly the overhang. Pulled by an end, that end stops against
+  the edge.
+- **Dropping a bar into a package** that does not run long enough to hold it is
+  not offered, the same way a nesting past the depth limit is not. Beside it is
+  always somewhere it can go.
+- The **write** refuses either way round, as the backstop under all of those: a
+  part stepping outside its whole, and a whole drawn in so far that it no
+  longer covers its parts. The message says which two it is about and what the
+  window is.
+- The **checks** report a file that already says otherwise, once, on the part —
+  one breach is one problem, and reporting it on the whole as well would say
+  the same thing twice and leave the reader hunting a second fault.
+
 ## How a bar stands
 
 A bar is coloured by how the work stands against today: **done**, **in progress,
@@ -900,6 +981,115 @@ can never cross it, because nothing is expected in the past.
 Each line carries how far it has moved from what was first said, which is the
 one number a trend is read for. A line is lit by hovering it or its name in the
 key; its name opens it.
+
+### Thinning it from the list
+
+A chart of twenty lines over one another is read by taking some of them away.
+The list above it is where that is said, because the list is where they are
+already arranged: one row at a time, or a whole group at once — which is the
+point of grouping them, since a chart is thinned an activity's worth at a time
+far more often than a milestone at a time.
+
+Hidden is **off the chart and nothing else**. The row is not removed, dimmed,
+greyed or moved — it is the same row it was, in the same place, in the same
+ink. Only the chart below changes, and a struck-through eye says so.
+
+That took a version to get right. The row was dimmed at first, to show what
+was hidden, and it read as a milestone that had been taken away rather than a
+line that had been put away: the register and the chart are two different
+questions, and an answer to one should not look like an answer to the other.
+A control that quietly degrades the thing it is meant to leave alone is a
+control nobody trusts twice.
+
+It is a way of looking rather than anything about the item, so it stays in the
+browser with the sort and the hidden columns, and no file says a word about
+it.
+
+A hue is taken from where a line sits among **all** of them, not among the ones
+left on. Hiding one would otherwise re-colour the rest, and the line you were
+following would be a different colour than it was a moment ago.
+
+### Notable dates
+
+The workspace may name notable dates — the fixed days the rest is read
+against, a hearing, a season's end:
+
+```yaml
+dates:
+  - on: 2027-02-01
+    name: Hearing
+```
+
+They belong to the workspace rather than to any artifact, for the same reason
+the project's span does: nothing is owed on them and nothing is done on them.
+They are the fixed points the rest is judged by, which is why a chart draws one
+as a line across everything it shows rather than as another item among the
+items. Kept in the order they were written — a list somebody wrote is a list
+somebody meant.
+
+Set in **Project settings**, beside the name and the span, because that is what
+they are: something the workspace says about itself rather than about anything
+in it. They were tried in the trend's own toolbar for a version, on the
+grounds that you should edit a thing where you can see it — but they are not
+the trend's, they are every chart's, and an editor living in one of the charts
+they are drawn on made the other one look like an afterthought.
+
+**Which charts draw which dates is not in the file.** Settings is where a date
+is written down; each chart asks separately which of them it should show, from
+a control in its own toolbar beside Columns. The same hearing worth a line on
+the Gantt is often noise on the trend, and a date that matters in March is
+noise in September — so it is a way of looking, kept in the browser per chart,
+and the file goes on holding every date somebody wrote down. Nothing anybody
+chooses here changes what anybody else sees.
+
+A notable date has no id, so a chart remembers what it is leaving out by day
+and name together. Rename a date and it comes back on, which is the right way
+round: a line you had put away is not a line you would want silently kept away
+from something you have since changed.
+
+This went the other way first — a `hidden: true` on the row, in the file, for
+everyone. It is the obvious place to put it and the wrong one: it makes one
+reader's question about one chart into a fact about the project, and it cannot
+say "on the Gantt but not the trend", which is the thing people actually want.
+
+Dates are drawn on **both charts that read a calendar**, against whichever axis
+the calendar is:
+
+- On a **milestone trend**, **horizontally** — the side of that chart is the
+  day a thing is expected, so a line above one is a milestone forecast to land
+  after it. The window stretches to take a date in even where no line reaches
+  it, since that a milestone is nowhere near one of them is exactly the sort of
+  thing the chart is being asked.
+- On a **Gantt**, **vertically** — time runs along the bottom there, so the
+  line falls where the day does and the bars either side of it are the work
+  before and after. The window does **not** stretch: a Gantt's window is the
+  project's span, which somebody set on purpose, and widening it to reach a
+  date would quietly re-scale the whole plan. A date outside it is simply not
+  drawn.
+
+Same fact, same dashed plain ink, drawn against whichever axis is the
+calendar.
+
+### The lines that belong to nobody
+
+Three of the lines on a trend are not anybody's: the diagonal, today, and each
+notable date. All three are drawn in **the ink the words are** — the
+only colour on this chart belongs to a milestone, so a generic line that
+borrowed one read as a line of its own, and the red they used to share read as
+a warning nobody had issued.
+
+They are told apart by **how they are drawn** rather than by what colour they
+are, which survives both themes and a black-and-white print:
+
+| Line | Drawn | Says |
+|---|---|---|
+| Diagonal | solid, heaviest | where told and expected agree |
+| Today | dotted, vertical | where the reader is standing |
+| A notable date | dashed, horizontal | a fixed point the rest is judged by |
+
+Today and each notable date are named on the chart. A label carries the
+background out around its own letters, so it stays readable wherever it lands —
+over the diagonal, over somebody's line.
 
 ## A plan
 
@@ -1010,15 +1200,63 @@ not happened — and the check says so rather than hiding it.
 The register is then both a list of what might go wrong and a record of what
 did, which is the only way the second one ever gets written.
 
-**Deliverables** is what the project hands over. Each may say which activity it
-comes out of, and may equally say nothing: a report the funder asks for is a
-deliverable before it is anybody's work. That is one of the two optional trace
+**Milestones** are the dates the project is judged by. Each may say which
+activity it comes out of, and may equally say nothing: a report the funder asks
+for is owed before it is anybody's work. That is one of the two optional trace
 links in the schema — `required: false`, and covering nothing in either
-direction, so a deliverable that stands alone is not a gap and neither is an
-activity that hands nothing over. Where it is set the list groups under it, so
-the register reads as the breakdown does.
+direction, so a milestone that stands alone is not a gap and neither is an
+activity that reaches none. Where it is set the list groups under it, so the
+register reads as the breakdown does.
 
-A deliverable keeps a **Forecasts** section: on each day it was asked, the day
+Not everything handed over is one. An activity names what it produces on its
+own page, in a line each, and a handful of those are worth a date, a forecast
+and a place on a chart — those are the milestones. The register is small on
+purpose: a register of everything owed is a register nobody reads. See
+**a list of names**, below, for the other half of that.
+
+### A list of names
+
+`list` is an attribute whose value is an ordered list of plain names and
+nothing else:
+
+```yaml
+deliverables:
+  - Fabrication drawings
+  - Mill certificates
+  - Works test certificate
+```
+
+An activity carries one, on a work package or on the work inside it, because
+both hand things over and which level a thing comes out of is the author's to
+say.
+
+It is for what is worth writing down and not worth making an item of. Most of
+what an activity produces is a drawing, a report, a signed-off panel: real,
+owed to somebody, and carrying no date of its own, no state, and nothing that
+would ever be linked to it. Giving each one an id, a register and a row would
+be paying the full price of an artifact for a line of text.
+
+So the line of text is the whole of it. A name, nothing else, and **no link to
+the milestone register** — not even where the words match. The few things worth
+a date get made milestones, and say which activity they come out of from their
+own side, which is a trace link and is checked like one. Nothing matches the
+two up, because a name is a name: a tool that quietly decided
+`Fabrication drawings` here and `Fabrication drawings` there were the same
+thing would be inventing a link nobody wrote, and getting it wrong the first
+time somebody renamed one.
+
+The rule for when a list entry has outgrown the list is the useful one: **the
+moment it needs a date or a state, it is not a list entry any more.** It is an
+item in some register, and should be made one.
+
+An empty list is not written at all. A key with nothing under it reads as
+somebody having answered "none", and nobody did — the same reasoning as an
+absent `channel`.
+
+This artifact was called **Deliverables** until format 6, which renamed it
+along with its module, its label and its ids. See the step for what moved.
+
+A milestone keeps a **Forecasts** section: on each day it was asked, the day
 it was then expected. That is a `log` whose `entry` is `date` rather than prose
 — the same dated list, with a date on both sides of the colon:
 
@@ -1032,7 +1270,7 @@ it was then expected. That is a `log` whose `entry` is `date` rather than prose
 The first entry is the baseline of the series — what was said the first time
 anybody asked.
 
-Beside the series a deliverable carries a **due** date: the day it is owed.
+Beside the series a milestone carries a **due** date: the day it is owed.
 These are two questions, not one said twice. Due is what was *agreed*, and it
 holds still until somebody agrees something else; a forecast is what it looks
 like *from here*, and there is a new one every time the question is asked. A
