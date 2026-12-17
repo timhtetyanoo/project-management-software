@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { membersOf, type Item, type ArtifactDef, type Multiplicity, type Workspace } from '../src/core/types.ts';
 import { Icon } from './icons.tsx';
 import { Info } from './info.tsx';
-import { route, type Rect } from './route.ts';
+import { routeAll, type Rect } from './route.ts';
 import { EdgeMarkers, EDGE_STYLE } from './markers.tsx';
 import { resolveFilter, type DiagramFilter } from './view.ts';
 import { autoLayout } from '../src/core/autolayout.ts';
@@ -402,13 +402,16 @@ export function Diagram({
     const g = gestureRef.current;
     if (!g || !surfaceRef.current) return;
     const p = pointIn(e);
+    // Boxes step from one grid line to the next as they are dragged, so they
+    // line up by eye while moving rather than jumping into place on release.
     if (g.kind === 'move') {
-      g.at = { ...g.from, x: p.x - g.grab.x, y: p.y - g.grab.y };
+      const raw = { x: p.x - g.grab.x, y: p.y - g.grab.y };
+      if (Math.abs(raw.x - g.from.x) > 2 || Math.abs(raw.y - g.from.y) > 2) draggedRef.current = true;
+      g.at = { ...g.from, x: snap(raw.x), y: snap(raw.y) };
       const dx = g.at.x - g.from.x;
       const dy = g.at.y - g.from.y;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) draggedRef.current = true;
       const at: Record<string, NodeBox> = { [g.id]: g.at };
-      for (const other of g.others) at[other.id] = { ...other.from, x: other.from.x + dx, y: other.from.y + dy };
+      for (const other of g.others) at[other.id] = { ...other.from, x: snap(other.from.x + dx), y: snap(other.from.y + dy) };
       setLive({ at, kind: 'move' });
       return;
     }
@@ -419,10 +422,10 @@ export function Diagram({
       let { x, y } = from;
       let w = from.w!;
       let h = from.h!;
-      if (dx === 1) w = Math.max(MIN_W, p.x - from.x);
-      if (dx === -1) { x = Math.min(right - MIN_W, p.x); w = right - x; }
-      if (dy === 1) h = Math.max(MIN_H, p.y - from.y);
-      if (dy === -1) { y = Math.min(bottom - MIN_H, p.y); h = bottom - y; }
+      if (dx === 1) w = Math.max(MIN_W, snap(p.x) - from.x);
+      if (dx === -1) { x = Math.min(right - MIN_W, snap(p.x)); w = right - x; }
+      if (dy === 1) h = Math.max(MIN_H, snap(p.y) - from.y);
+      if (dy === -1) { y = Math.min(bottom - MIN_H, snap(p.y)); h = bottom - y; }
       g.at = { x, y, w, h };
     }
     setLive({ at: { [g.id]: g.at }, kind: g.kind });
@@ -725,6 +728,13 @@ export function Diagram({
     [workspace.schema.relations, type.key],
   );
 
+  // Every line is routed with the others in view, so they can keep out of
+  // each other's way. Worked out on each render: a drag moves boxes, and the
+  // lines follow them as they go.
+  const routeRects = new Map<string, Rect>();
+  for (const e of edges) { routeRects.set(e.from, rectOf(e.from)); routeRects.set(e.to, rectOf(e.to)); }
+  const routes = routeAll(edges, routeRects);
+
   return (
     <div className="diagram">
       <div
@@ -759,7 +769,7 @@ export function Diagram({
                 land on the surface. */}
             <g transform={`translate(${-frame.x}, ${-frame.y})`}>
             {edges.map((edge) => {
-              const r = route(rectOf(edge.from), rectOf(edge.to));
+              const r = routes.get(edge.key)!;
               const def = workspace.schema.relations[edge.role];
               const style = EDGE_STYLE[def?.notation ?? 'association'] ?? {};
               const on = selectedEdge?.from === edge.from

@@ -24,11 +24,13 @@ export interface LayoutBox { id: string; w: number; h: number }
 export interface LayoutLine { from: string; to: string; notation: Notation }
 export type Placement = Record<string, { x: number; y: number }>;
 
-const H_GAP = 40;
-/** Room between layers for markers and multiplicities at the line ends. */
-const V_GAP = 80;
+/** Room beside a box for lines that pass it, and for multiplicities. */
+const H_GAP = 60;
+/** Room between layers for markers and multiplicities at the line ends, and
+ *  for the lanes lines turn in when several cross the same gap. */
+const V_GAP = 120;
 /** Air between unconnected groups. */
-const GROUP_GAP = 100;
+const GROUP_GAP = 120;
 const SWEEPS = 12;
 const TRANSPOSE_PASSES = 8;
 
