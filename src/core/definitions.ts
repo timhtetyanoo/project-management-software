@@ -242,7 +242,8 @@ export const SCHEMA: Schema = {
         finish: { type: 'date' },
         // How much of it is done, nought to a hundred. An activity with
         // others under it takes theirs, weighted by how long each one runs.
-        progress: { type: 'number', default: 0, scale: { min: 0, max: 100, step: 1, unit: '%' } },
+        // In fives: a finer figure than that is a guess dressed as a measurement.
+        progress: { type: 'number', default: 0, scale: { min: 0, max: 100, step: 5, unit: '%' } },
         // What the work is meant to produce, a name each. On a work package
         // or on the work inside it, because both hand things over and which
         // level a thing comes out of is the author's to say.

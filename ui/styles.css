@@ -759,6 +759,11 @@ select.chip { padding-right: 24px; cursor: pointer; }
 .fold:hover { background: rgba(var(--line), 0.08); color: var(--ink); }
 .fold.open { transform: rotate(90deg); }
 .fold-gap { width: 16px; flex: none; }
+/* In a list row the catch has to be found to be used: darker, and a bigger
+   target than the arrow it draws. */
+.row .fold { width: 22px; height: 22px; margin-left: -3px; color: var(--sub); }
+.row .fold:hover { background: rgba(var(--line), 0.1); }
+.row .fold-gap { width: 19px; }
 /* Where items nest, the id column carries the shape: the catch at the left
    edge, then the stepping in, then the number. A row with nothing under it
    keeps the catch's room, so the numbers line up down the column. */

@@ -464,9 +464,9 @@ function Cell({ item, column, all, depth = 0, outline, fold, addUnder, offChart,
       <span {...cell(`id${outline !== undefined ? ' nests' : ''}`, depth ? { paddingLeft: depth * 15 } : undefined)}>
         {outline !== undefined && (fold ? (
           <button className={`fold${fold.open ? ' open' : ''}`}
-            title={fold.open ? 'Fold away what is in this' : 'Show what is in this'}
+            title={fold.open ? 'Collapse' : 'Expand'} aria-label={fold.open ? 'Collapse' : 'Expand'} aria-expanded={fold.open}
             onClick={(e) => { e.stopPropagation(); fold.toggle(); }}>
-            <Icon name="right" size={13} />
+            <Icon name="right" size={15} />
           </button>
         ) : <span className="fold-gap" />)}
         {problems && problems.length > 0 && (
