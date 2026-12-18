@@ -408,7 +408,7 @@ export function GanttView({ type, items, gantt, span, dates, zoom, setZoom, fold
             <span className="gantt-landing"
               style={{ top: carry.landing.line * ROW, left: 8 + carry.landing.depth * 15 }} />
           )}
-          {rows.map(({ item, depth, parent }) => {
+          {rows.map(({ item, depth, parent, number }) => {
             const bar = bars.get(item.id);
             const into = carry?.landing?.into && carry.landing.parent === item.id;
             return (
@@ -423,20 +423,19 @@ export function GanttView({ type, items, gantt, span, dates, zoom, setZoom, fold
                 <span className="gantt-label" style={{ paddingLeft: 2 + depth * 15 }}>
                   {parent ? (
                     <button className={`fold${folded.has(item.id) ? '' : ' open'}`}
-                      title={folded.has(item.id) ? 'Show what is in this' : 'Fold away what is in this'}
+                      title={folded.has(item.id) ? 'Expand' : 'Collapse'}
+                      aria-label={folded.has(item.id) ? 'Expand' : 'Collapse'} aria-expanded={!folded.has(item.id)}
                       onClick={() => setFolded(folded.has(item.id)
                         ? [...folded].filter((f) => f !== item.id)
                         : [...folded, item.id])}>
                       <Icon name="right" size={13} />
                     </button>
                   ) : <span className="fold-gap" />}
-                  {/* The id, not the breakdown number the list shows in its
-                      place: the chart has no column saying which item a bar
-                      is, and when the thing beside you is pointing at a bar
-                      and asking about it, what you both need is the name it
-                      will still have tomorrow. */}
+                  {/* The breakdown number, as the list above shows it, so a row
+                      is called the same thing in both. The id, which does not
+                      move when the breakdown does, is on hover. */}
                   <button className="gantt-title" onClick={() => onOpen(item.id)} title={`Open ${item.id}`}>
-                    <span className="gantt-ref">{item.id}</span>
+                    <span className="gantt-ref">{type.tree && number ? `${item.id.split('-')[0]}${number}` : item.id}</span>
                     {item.title}
                   </button>
                 </span>

@@ -20,11 +20,14 @@ export function columnsFor(type?: ArtifactDef, kind?: string): Column[] {
     // Where items nest, this column carries the shape as well as the number:
     // the catch, the stepping in, and a breakdown number that grows a part
     // with every level.
-    { key: 'id', label: 'ID', kind: 'ref', width: type.tree ? '164px' : '84px' },
+    // Where it nests the column shows the breakdown number, not the id — the
+    // id is on hover — so it is headed for what it shows.
+    { key: 'id', label: type.tree ? 'No.' : 'ID', kind: 'ref', width: type.tree ? '164px' : '84px' },
     { key: 'tag', label: 'Tag', kind: 'tag', width: '120px' },
     // Title and description are both flexible, so spare width splits between
     // them. One flexible column alone swallows all the slack and opens a gap.
-    { key: 'title', label: 'Title', kind: 'title', width: 'minmax(150px, 1.4fr)' },
+    // Headed as the chart beside it heads the same names, where there is one.
+    { key: 'title', label: type.gantt ? type.name : 'Title', kind: 'title', width: 'minmax(150px, 1.4fr)' },
     // A members list does not fit a cell; it lives on the item's page and in
     // its diagram box. An attribute a map reads as one of its axes is not a
     // column either: a pair of numbers says nothing in a row, and the map is
